@@ -71,6 +71,7 @@ function drawBattle(tm){
   c.save();c.clearRect(0,0,BW,BH);
   const sk=!set.noShake&&F.shake>.3;
   c.translate(sk?(Math.random()-.5)*F.shake:0,sk?(Math.random()-.5)*F.shake:0);
+  if(F.zoom>0&&!set.lowStim){const z=1+F.zoom*F.zoom*.07,zx=MX-30,zy=GROUND-30;c.translate(zx,zy);c.scale(z,z);c.translate(-zx,-zy);}
   drawWall(c,tm);
   const bob=0,br=Math.floor(tm/520)%2,hw=heroW(),hxx=HX+F.hx+F.hkx;
   c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(hxx+hw/2,GROUND+1,hw*.45,3.5,0,0,7);c.fill();
@@ -92,7 +93,7 @@ function drawBattle(tm){
     c.globalAlpha=1;
     if(M.alpha>.5&&S.mode!=='over'){
       const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-M.h;
-      txt(c,'TURN '+M.turn,MX,y0-10,8,blink?PC.ember:PC.gold);
+      txt(c,S.def?'GUARD!':'TURN '+Math.max(0,M.turn),MX,y0-10,8,blink?PC.ember:PC.gold);
       const dm=intentDmg(M.intent),it=M.intent==='CHARGING'?'CHARGING!':M.intent;
       txt(c,it+(dm?' '+dm:''),MX,y0-20,6,{ATTACK:PC.parch,HEAVY:PC.ember,DEFEND:PC.ice,HEAL:PC.parch,CURSE:PC.violet,CHARGING:PC.ember}[M.intent]||PC.cream);
       if(M.boss||M.elite)txt(c,M.boss?'BOSS  PHASE '+M.phase:'ELITE',MX,y0-30,6,PC.ember);
@@ -101,6 +102,7 @@ function drawBattle(tm){
       if(M.charging&&Math.floor(tm/150)%2)txt(c,'WARNING!',120,30,9,PC.ember);
     }
     drawSlash(c);
+    drawImpact(c);
     if(F.meteor!==null){
       const t=F.meteor,x=BW+20+(MX-BW-20)*t,y=-20+(GROUND-M.h/2+20)*t;
       for(let k=6;k>=0;k--){c.fillStyle=k===0?PC.cream:k<3?PC.gold:PC.ember;c.beginPath();c.arc(x+k*7,y-k*7,10-k*1.2,0,7);c.fill();}
@@ -125,8 +127,23 @@ function drawBattle(tm){
     hpBar(c,132,BH-27,96,M.hp,M.ghost,M.maxHp,PC.crimson);
     txt(c,(M.kr||M.name).slice(0,8)+' '+Math.ceil(M.hp),132,BH-10,7,PC.cream,'left');
   }
-  txt(c,'ATK '+atkE()+(S.perks.length?' · 퍽 '+S.perks.length:''),BW-5,9,6,PC.parch,'right');
-  txt(c,CLS[S.cls].name+(effOf()?' · '+effOf().en:''),5,9,6,PC.gold,'left');
+}
+/* anime-style impact: radial speed lines + crossing slash streaks on combo hits */
+function drawImpact(c){
+  if(set.lowStim)return;
+  const cx=MX,cy=GROUND-M.h/2;
+  if(F.lines>0){
+    const t=1-F.lines;c.save();c.globalAlpha=Math.min(1,F.lines*1.6);
+    for(let i=0;i<18;i++){const a=i/18*6.283+(i%2)*.09,r1=M.w*.6+t*26+(i%3)*4,r2=r1+10+(i%2?8:16);
+      c.strokeStyle=i%3?PC.cream:TCOL[C.tier];c.lineWidth=i%2?1:2;c.beginPath();c.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);c.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);c.stroke();}
+    c.restore();
+  }
+  slashes.forEach(s=>{
+    if(s.t<0)return;const e=Math.min(1,s.t*2.2),f=Math.max(0,1-(s.t-.35)/.65),L=54;
+    const dx=Math.cos(s.a),dy=Math.sin(s.a);c.save();c.globalAlpha=f;
+    c.strokeStyle=PC.ink;c.lineWidth=6;c.beginPath();c.moveTo(cx-dx*L,cy-dy*L);c.lineTo(cx-dx*L+dx*2*L*e,cy-dy*L+dy*2*L*e);c.stroke();
+    c.strokeStyle=s.col;c.lineWidth=4;c.stroke();c.strokeStyle=PC.cream;c.lineWidth=1.5;c.stroke();c.restore();
+  });
 }
 function drawGrid(tm){
   const c=gx;
@@ -210,6 +227,25 @@ function drawGrid(tm){
   if(S.relaxed&&fx.length===0)gt('RELAXED',300,556,12,PC.parch);
   if(rev)gt('MEMORIZE '+Math.max(0,(S.revealUntil-performance.now())/1000).toFixed(1),300,588,14,PC.ice);
   if(play&&left<=.5&&left>0&&Math.floor(tm/120)%2)gt('LAST SECOND!',300,588,16,PC.ember);
+  drawBoardGlow(c,tm);
+}
+/* combo: board edge glows in tier colour (stronger right after a hit); miss: red flash */
+function drawBoardGlow(c,tm){
+  const ls=set.lowStim;
+  if(S.combo>0&&C.n>0){
+    const col=[PC.gold,PC.ice,PC.violet,PC.cream][C.tier],base=Math.min(1,.38+(ls?0:.14*Math.sin(tm/200))+C.glow*.6+C.tier*.08);
+    c.save();
+    for(let i=0;i<4;i++){c.globalAlpha=base*(1-i*.24);c.fillStyle=col;const o=i*6,w=6;c.fillRect(o,o,GS-2*o,w);c.fillRect(o,GS-o-w,GS-2*o,w);c.fillRect(o,o,w,GS-2*o);c.fillRect(GS-o-w,o,w,GS-2*o);}
+    if(!ls){c.globalAlpha=Math.min(1,.7+C.glow*.3);c.strokeStyle=PC.cream;c.lineWidth=6;c.lineCap='butt';c.setLineDash([48,GS-48]);c.lineDashOffset=-tm/(4-Math.min(2,C.tier*.6));c.strokeRect(3,3,GS-6,GS-6);c.lineDashOffset=-tm/(4-Math.min(2,C.tier*.6))+GS*2;c.strokeRect(3,3,GS-6,GS-6);}
+    if(C.glow>0){c.setLineDash([]);c.globalAlpha=C.glow*.35;c.fillStyle=col;c.fillRect(0,0,GS,GS);}
+    c.restore();
+  }
+  if(C.red>0){
+    c.save();
+    for(let i=0;i<5;i++){c.globalAlpha=Math.min(1,C.red*1.2)*(1-i*.2);c.fillStyle=i<2?PC.ember:PC.crimson;const o=i*7,w=7;c.fillRect(o,o,GS-2*o,w);c.fillRect(o,GS-o-w,GS-2*o,w);c.fillRect(o,o,w,GS-2*o);c.fillRect(GS-o-w,o,w,GS-2*o);}
+    c.globalAlpha=C.red*.28;c.fillStyle=PC.crimson;c.fillRect(0,0,GS,GS);
+    c.restore();
+  }
 }
 
 /* ---------- Fx helpers ---------- */
@@ -266,15 +302,19 @@ function drawGridCombo(c){
   grings.forEach(r=>{c.globalAlpha=Math.max(0,Math.min(1,r.life*2.5));c.strokeStyle=r.col;c.lineWidth=r.x?4:5;c.beginPath();c.arc(r.x||300,r.y||52,r.r,0,7);c.stroke();});
   gparts.forEach(q=>{c.globalAlpha=Math.min(1,q.l*2);c.fillStyle=q.c;c.fillRect(Math.round(q.x),Math.round(q.y),6,6);});
   c.globalAlpha=1;
-  if(C.n>0){
+  if(C.n>0&&C.vis>0){
+    const va=Math.min(1,C.vis);c.globalAlpha=va;
     if(C.rays>0){
       const g2=1-C.rays;c.globalAlpha=C.rays;c.strokeStyle=TCOL[C.tier];c.lineWidth=5;c.lineCap='butt';
       for(let i=0;i<12;i++){const a=i*Math.PI/6+.26,r1=30+g2*50,r2=r1+20+C.tier*8;c.beginPath();c.moveTo(300+Math.cos(a)*r1,52+Math.sin(a)*r1*.6);c.lineTo(300+Math.cos(a)*r2,52+Math.sin(a)*r2*.6);c.stroke();}
-      c.globalAlpha=1;
+      c.globalAlpha=va;
     }
-    c.save();c.translate(300,50);const sc=1+C.pop*.6;c.scale(sc,sc);gtxt(c,String(C.n),0,0,46,TCOL[C.tier]);c.restore();
-    gtxt(c,'COMBO',300,96,16,PC.cream);
-    if(C.lt>0){c.globalAlpha=Math.min(1,C.lt*2);gtxt(c,C.label,470,50,18,PC.cream);c.globalAlpha=1;}
+    /* punch-in: starts big & tilted, snaps to size, then fades slowly */
+    const p=C.pop,sc=1+p*p*1.4,rot=-p*.12,rise=(1-Math.min(1,C.vis/2.2))*-10;
+    c.save();c.translate(300,54+rise);c.rotate(rot);c.scale(sc,sc);gtxt(c,String(C.n),0,0,52,TCOL[C.tier]);c.restore();
+    gtxt(c,'COMBO',300,104+rise,17,PC.cream);
+    if(C.lt>0){c.globalAlpha=Math.min(va,C.lt*2);gtxt(c,C.label,470,54,20,TCOL[C.tier]);}
+    c.globalAlpha=1;
   }
   if(C.brk>0){c.globalAlpha=Math.min(1,C.brk*1.5);gtxt(c,'COMBO BREAK',300,52,22,PC.ember);c.globalAlpha=1;}
 }

@@ -9,7 +9,7 @@ const F={hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUn
 const C={n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0};
 const rings=[];
 const TCOL=[PC.gold,PC.ember,PC.crimson,PC.cream];
-const floats=[],parts=[],motes=[];
+const floats=[],parts=[],motes=[],slashes=[];
 const hasLS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true;}catch(e){return false;}})();
 const getBest=()=>hasLS?(+localStorage.getItem('patternDungeonBestComboV32')||0):0;
 
@@ -61,7 +61,7 @@ function advance(){S.stage++;nextFloor();}
 function runQ(){const f=S.q.shift();if(f)f();}
 function startBattle(kind){
   S.kind=kind;spawn(kind);
-  S.combo=0;C.n=0;
+  S.combo=0;C.n=0;C.vis=0;C.red=0;C.glow=0;
   S.timePen=0;S.rounds=0;S.fxHist=[];S.missB=0;S.first=true;S.firstHit=true;S.blockRound=false;S.blockWon=false;
   S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
   S.revenge=0;S.nextBonus=0;S.battleTmp={atk:S.tmpAtk,glyph:S.tmpGlyph};S.tmpAtk=0;S.tmpGlyph=0;
@@ -214,10 +214,14 @@ function nextPattern(){
   updateHUD();
 }
 const thName=()=>{const t=S.threat;return t>=100?'ABYSS':t>=75?'NIGHTMARE':t>=50?'CURSED':t>=25?'DANGER':'SAFE';};
+let hudPerkKey=null;
+/* floors left until the next boss room (boss every 5F); 0 = this floor is the boss */
+const bossLeft=()=>(5-S.stage%5)%5;
 function updateHUD(){
-  $('#hSt').textContent=S.stage+'F';
-  $('#hGold').textContent=S.gold;
-  $('#hCombo').textContent=S.combo;
+  $('#hSt b').textContent=S.stage;
+  $('#hGold b').textContent=S.gold;
+  const bl=bossLeft(),hb=$('#hBoss');hb.classList.toggle('now',bl===0);hb.querySelector('b').textContent=bl?bl:'BOSS';hb.querySelector('small').textContent=bl?'남음':'';
+  const pk=S.perks.join(',');if(hudPerkKey!==pk){hudPerkKey=pk;$('#hPerks').innerHTML=S.perks.length?S.perks.map(id=>perkTag(id)).join(''):'<span class="none">보유 퍽 없음</span>';}
   const l=S.lv,d=$('#hDiff');d.textContent=DIFF[l];d.style.color=DCOL[l];
   $('#hRes').innerHTML=[0,1,2].map(i=>'<i class="pip'+(i<S.cr?' on':'')+'"></i>').join('');
   let st=(S.stage>=6?'위협 '+S.threat+' '+thName():'');
@@ -300,7 +304,12 @@ function resolve(kind){
 }
 
 function comboFx(n){
-  C.n=n;C.pop=1;C.rays=1;C.brk=0;C.tier=n>=10?3:n>=6?2:n>=3?1:0;
+  C.n=n;C.pop=1;C.rays=1;C.brk=0;C.vis=2.2;C.glow=1;C.red=0;
+  F.zoom=1;F.lines=1;F.flash=Math.max(F.flash,.12+.04*Math.min(3,Math.floor(n/3)));
+  const lp=S.seq&&S.seq.length?DP(S.seq[S.seq.length-1]):{x:300,y:330},tc=TCOL[n>=10?3:n>=6?2:n>=3?1:0];
+  grings.push({x:lp.x,y:lp.y,r:22,vr:10+Math.min(8,n),life:.32,col:tc});grings.push({x:lp.x,y:lp.y,r:10,vr:16,life:.22,col:PC.cream});
+  for(let i=0;i<14;i++){const a=i/14*6.283,sp=7+Math.random()*5;gparts.push({x:lp.x,y:lp.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.45,c:i%2?tc:PC.cream});}
+  slashes.push({t:0,a:-.6+Math.random()*.3,col:tc});if(n>=3)slashes.push({t:-.08,a:.7+Math.random()*.3,col:PC.cream});C.tier=n>=10?3:n>=6?2:n>=3?1:0;
   const col=TCOL[C.tier],names={3:'NICE!',5:'GREAT!',8:'FIERCE!',10:'AMAZING!'};
   C.label=names[n]||'';C.lt=C.label?1:0;
   grings.push({r:14,vr:4+C.tier,life:.5,col});
@@ -310,6 +319,7 @@ function comboFx(n){
   if(n%5===0){F.flash=.35;F.shake=Math.max(F.shake,8);}
 }
 function comboBreak(){
+  C.red=1;C.glow=0;C.vis=0;C.rays=0;C.lt=0;
   for(let i=0;i<20;i++)gparts.push({x:300+(Math.random()-.5)*120,y:52,vx:(Math.random()-.5)*8,vy:Math.random()*4-1,l:.8,c:PC.oakL});
   C.n=0;C.pop=0;C.brk=1;
 }
