@@ -71,7 +71,7 @@ function update(dt,tm){
   F.flash=Math.max(0,F.flash-dt*2.5);
   F.hhurt=Math.max(0,F.hhurt-dt);
   F.heal=Math.max(0,F.heal-dt*1.4);
-  C.pop=Math.max(0,C.pop-dt*3);C.brk=Math.max(0,C.brk-dt*1.2);C.rays=Math.max(0,C.rays-dt*2.5);C.lt=Math.max(0,C.lt-dt*.8);
+  C.pop=Math.max(0,C.pop-dt*3);C.vis=Math.max(0,(C.vis||0)-dt);C.glow=Math.max(0,(C.glow||0)-dt*1.6);C.red=Math.max(0,(C.red||0)-dt*.9);F.zoom=Math.max(0,(F.zoom||0)-dt*6);F.lines=Math.max(0,(F.lines||0)-dt*3.2);for(let i=slashes.length-1;i>=0;i--){slashes[i].t+=dt*4;if(slashes[i].t>=1)slashes.splice(i,1);}C.brk=Math.max(0,C.brk-dt*1.2);C.rays=Math.max(0,C.rays-dt*2.5);C.lt=Math.max(0,C.lt-dt*.8);
   /* ghost gauges: hold 0.3s after damage, then drain */
   if(S.ghost<S.hp)S.ghost=S.hp;else if(now>(S.ghostT||0))S.ghost=Math.max(S.hp,S.ghost-S.maxHp*.9*dt);
   if(M){if(M.ghost<M.hp)M.ghost=M.hp;else if(now>(M.ghostT||0))M.ghost=Math.max(M.hp,M.ghost-M.maxHp*.9*dt);}

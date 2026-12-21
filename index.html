@@ -7,19 +7,23 @@
 <title>패턴 던전 (PATTERN DUNGEON) v3.2</title>
 <!-- Neo둥근모 webfont: https://github.com/neodgm/neodgm-webfont (SIL Open Font License 1.1) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3.4">
 </head>
 <body>
 <div id="app">
   <div id="hud">
-    <span id="hSt">1F</span>
-    <span id="hGold"><b class="num gold">0</b>G</span>
-    <span id="hCombo">COMBO <b class="num">0</b></span>
-    <span id="hDiff">EASY</span>
-    <span id="hRes" aria-label="직업 자원"></span>
-    <button id="bMenu" aria-label="일시정지 · 설정 메뉴"><i></i><i></i><i></i></button>
+    <div class="hrow">
+      <span class="hchip" id="hSt" title="현재 층"><b class="num">1</b><small>F</small></span>
+      <span class="hchip boss" id="hBoss" title="보스 방까지 남은 층"><img alt="보스"><b class="num">4</b><small>남음</small></span>
+      <span class="hchip" id="hGold" title="보유 골드"><img alt="골드"><b class="num gold">0</b><small>G</small></span>
+      <span class="hsp"></span>
+      <span id="hDiff">EASY</span>
+      <span id="hRes" aria-label="직업 자원"></span>
+      <button id="bMenu" aria-label="일시정지 · 설정 메뉴"><i></i><i></i><i></i></button>
+    </div>
+    <div id="hPerks" aria-label="보유 퍽"></div>
   </div>
-  <div id="stat"></div>
+  <div id="stat" hidden></div>
   <canvas id="battle"></canvas>
   <div id="gwrap">
     <div id="bar"><div id="barf"></div><span id="tsec" class="num"></span></div>
@@ -55,15 +59,16 @@
   <div id="fade"></div>
 </div>
 
-<script src="js/data.js"></script>
-<script src="js/pattern.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/battle.js"></script>
-<script src="js/rewards.js"></script>
-<script src="js/run.js"></script>
-<script src="js/village.js"></script>
-<script src="js/town.js"></script>
-<script src="js/render.js"></script>
-<script src="js/main.js"></script>
+<script src="js/data.js?v=3.4"></script>
+<script src="js/pattern.js?v=3.4"></script>
+<script src="js/audio.js?v=3.4"></script>
+<script src="js/battle.js?v=3.4"></script>
+<script src="js/rewards.js?v=3.4"></script>
+<script src="js/perkicons.js?v=3.4"></script>
+<script src="js/run.js?v=3.4"></script>
+<script src="js/village.js?v=3.4"></script>
+<script src="js/town.js?v=3.4"></script>
+<script src="js/render.js?v=3.4"></script>
+<script src="js/main.js?v=3.4"></script>
 </body>
 </html>

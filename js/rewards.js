@@ -137,7 +137,7 @@ const ICON={
  heart:[".kk.kk..","krrkrrk.","krwrrrk.","krrrrrk.",".krrrk..","..krk...","...k....","........"]
 };
 const IPAL={k:PC.ink,c:PC.ice,w:PC.cream,y:PC.gold,n:PC.oak,r:PC.crimson,i:PC.violet,d:PC.goldD};
-function drawIcon(cv,key){const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,cv.width,cv.height);const s=Math.floor(cv.width/8);spr(c,ICON[key],0,0,s,false,null,true,IPAL);}
+function drawIcon(cv,key){if(/^p\d+$/.test(key)){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);return drawPerkBadge(c,+key.slice(1),cv.width);}const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,cv.width,cv.height);const s=Math.floor(cv.width/8);spr(c,ICON[key],0,0,s,false,null,true,IPAL);}
 
 /* ---------- Perk drawing ---------- */
 const perkPool=(slot,tiers)=>PERKS.filter(p=>!S.acq.includes(p.id)&&!S.sold.includes(p.id)&&(slot==='any'||(slot==='glyph')===isGlyph(p.id))&&(!tiers||tiers.includes(p.g))&&!(p.g==='L'&&S.stage<=4));
@@ -149,7 +149,7 @@ function drawPerk(slot,tiers,avoid){
   let r=Math.random()*tot,i=0;while(i<av.length-1&&(r-=w[i])>=0)i++;
   return av[i];
 }
-const cPerk=(p,slot)=>({k:'perk',slot,icon:slot==='공격'?'sword':'rune',t:p.name,d:p.d,tag:GNAME[p.g]+' 퍽 · No.'+String(p.id).padStart(3,'0'),rar:p.g,perk:p});
+const cPerk=(p,slot)=>({k:'perk',slot,icon:'p'+p.id,t:p.name,d:p.d,tag:GNAME[p.g]+' 퍽 · No.'+String(p.id).padStart(3,'0'),rar:p.g,perk:p});
 const cAtk1=()=>({k:'atk1',slot:'공격',icon:'sword',t:'숫돌 연마',d:'ATK +1 (영구)',tag:'성장'});
 const cTmpA=()=>({k:'tmpA',slot:'공격',icon:'sword',t:'날카로운 칼날',d:'다음 전투 피해 +8%',tag:'임시'});
 const cTmpG=()=>({k:'tmpG',slot:'문양',icon:'rune',t:'문양 공명',d:'다음 전투 나이트·교차 포함 시 피해 +8%',tag:'임시'});
@@ -186,7 +186,7 @@ function rewardModal(mode){
 }
 function cardHtml(c,i,sel){
   const cant=c.paid&&S.gold<c.price;
-  return '<button class="rcard'+(sel===i?' sel':'')+(sel>=0&&sel!==i?' dim':'')+(c.rar?' r'+c.rar:'')+(c.paid?' paid':'')+'" data-a="rpick" data-i="'+i+'" aria-pressed="'+(sel===i)+'" aria-label="'+c.slot+' '+c.t+'"><em class="slot">'+c.slot+'</em><canvas width="32" height="32" data-ic="'+c.icon+'"></canvas><b>'+c.t+'</b><span>'+c.d+'</span><i class="tag'+(c.paid?' price':'')+(cant?' short':'')+'">'+(c.paid?c.price+'G':(c.tag||'무료'))+'</i>'+(sel===i?'<i class="chk">✔</i>':'')+'</button>';
+  return '<button class="rcard'+(sel===i?' sel':'')+(sel>=0&&sel!==i?' dim':'')+(c.rar?' r'+c.rar:'')+(c.paid?' paid':'')+'" data-a="rpick" data-i="'+i+'" aria-pressed="'+(sel===i)+'" aria-label="'+c.slot+' '+c.t+'"><em class="slot">'+c.slot+'</em><canvas width="40" height="40" data-ic="'+c.icon+'"></canvas><b>'+c.t+'</b><span>'+c.d+'</span><i class="tag'+(c.paid?' price':'')+(cant?' short':'')+'">'+(c.paid?c.price+'G':(c.tag||'무료'))+'</i>'+(sel===i?'<i class="chk">✔</i>':'')+'</button>';
 }
 function renderReward(){
   const r=S.rw,sel=r.sel,c=sel>=0?r.cards[sel]:null;

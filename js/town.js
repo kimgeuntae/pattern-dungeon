@@ -69,7 +69,7 @@ function gateModal(){
   panel('폐광 입구','<p class="say">'+(f>0?f+'층 안전 방으로 돌아갑니다. (몬스터·보상은 다시 생성되지 않습니다)':'던전 1층으로 입장합니다. 전투 중에는 마을로 돌아올 수 없습니다.')+'</p>'+Bv('enter',f>0?f+'층으로 돌아가기':'던전 입장','','go')+Bv('close','취소'));
 }
 function bagModal(){
-  const pk=S.perks.map(id=>PERKS[id-1].name).join(', ')||'-';
+  const pk=S.perks.length?'<span class="pklist">'+S.perks.map(id=>perkTag(id)).join('')+'</span>':'-';
   const rl=RELICS.filter(r=>S.rel[r.id]>0).map(r=>r.t+'x'+S.rel[r.id]).join(', ')||'-';
   const cu=S.curses.map(id=>CURSES.find(c=>c.id===id).t).join(', ')||'-';
   const qs=Object.keys(QD).filter(k=>QD[k].un()).map(k=>QD[k].n+': '+['미수락','진행 중','보고 대기','완료'][rdQ(k)]).join('<br>');
