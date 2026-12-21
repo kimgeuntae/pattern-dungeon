@@ -28,7 +28,7 @@ const sfx={
   miss:()=>tone(220,.35,'sawtooth',.07,0,-150),
   swing:()=>{noise(.06,.08);tone(600,.09,'sawtooth',.05,0,-350);},
   fire:()=>{noise(.18,.1);tone(180,.25,'sawtooth',.06,0,220);},
-  note:()=>tone(NOTE[rand(9)]*2,.12,'triangle',.07),
+  note:()=>tone(NOTE[visualRand(9)]*2,.12,'triangle',.07),
   stab:()=>{noise(.04,.1);tone(900,.05,'square',.05,0,-500);},
   warn:()=>{tone(180,.12,'square',.07);tone(180,.12,'square',.07,.16);},
   last:()=>tone(1320,.07,'square',.06),
@@ -43,5 +43,5 @@ const sfx={
   coin:()=>{tone(988,.06,'square',.05);tone(1319,.18,'square',.05,.06);},
   pick:()=>[523,784,1047].forEach((f,i)=>tone(f,.07,'square',.045,i*.045)),
   open:()=>{noise(.08,.08);[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,.08,'triangle',.06,.05+i*.05));},
-  step:()=>tone(140+rand(30),.03,'triangle',.025)
+  step:()=>tone(140+visualRand(30),.03,'triangle',.025)
 };

@@ -2,7 +2,7 @@
 function panel(title,html,who){
   openModal((who?'<div class="por"><canvas width="48" height="56"></canvas><div><b>'+who.name+'</b><small>잿불골</small></div></div>':'<h2>'+title+'</h2>')+html);
   S.vclose=true;mbox.classList.add('sheet');
-  if(who){const cv=mbox.querySelector('.por canvas');if(cv){const c=cv.getContext('2d');c.imageSmoothingEnabled=false;spr(c,SPR[who.spr||'hero'],6,6,3,false,null,false,who.pal);}}
+  if(who){const cv=mbox.querySelector('.por canvas');if(cv){const c=cv.getContext('2d');c.imageSmoothingEnabled=false;if(atlas(c,'villagers',NPCS.indexOf(who),0,4,48))return;spr(c,SPR[who.spr||'hero'],6,6,3,false,null,false,who.pal);}}
 }
 const Bv=(code,label,dis,cls)=>B('v','data-i="'+code+'" '+(dis?'disabled':''),label,cls);
 function say(id,text,choices){
@@ -61,12 +61,12 @@ function vinteract(t){
   if(t.id==='altar')return panel('제단','<p class="say">리아가 돌보는 룬 제단. 희미한 보랏빛이 맴돈다.</p>'+Bv('close','닫기'));
 }
 function questLog(){
-  const qs=Object.keys(QD).filter(k=>QD[k].un()).map(k=>{const st=rdQ(k),n=NPCS.find(x=>x.id===QD[k].npc);return '<li class="q'+st+'"><b>'+QD[k].n+'</b><span>'+['미수락 · '+n.name,'진행 중 · '+(k==='q4'?'단서 '+['f','w','g'].filter(f=>S.flags[f]).length+'/3':'퍼즐 도전'),'완료 보고 대기 · '+n.name,'완료'][st]+'</span><em>보상 '+QD[k].rw+'</em></li>';}).join('');
+  const qs=Object.keys(QD).filter(k=>QD[k].un()).map(k=>{const st=rdQ(k),n=NPCS.find(x=>x.id===QD[k].npc);return '<li class="q'+st+'"><b>'+QD[k].n+'</b><span>'+['미수락 · '+n.name,'진행 중 · '+(k==='q4'?'단서 '+['f','w','g'].filter(f=>S.flags[f]).length+'/3':'퍼즐 도전'),'완료 보고 대기 · '+n.name,'완료'][st]+'</span><em>보상 '+QD[k].rw+'</em>'+(st===3?'':Bv('walk:'+n.id,n.name+'에게 가기'))+'</li>';}).join('');
   panel('퀘스트','<ul class="qlog">'+qs+'</ul>'+Bv('close','닫기'));
 }
 function gateModal(){
   const f=S.latestExit;
-  panel('폐광 입구','<p class="say">'+(f>0?f+'층 안전 방으로 돌아갑니다. (몬스터·보상은 다시 생성되지 않습니다)':'던전 1층으로 입장합니다. 전투 중에는 마을로 돌아올 수 없습니다.')+'</p>'+Bv('enter',f>0?f+'층으로 돌아가기':'던전 입장','','go')+Bv('close','취소'));
+  panel('폐광 입구','<p class="say">'+(f>0?f+'층 안전 방으로 돌아갑니다. (몬스터·보상은 다시 생성되지 않습니다)':'금색 고리에서 시작해 화살표 순서대로 점을 잇고 손을 떼세요. 파란 방어 패턴을 완성하면 피해를 막습니다. 전투 중에는 마을로 돌아올 수 없습니다.')+'</p>'+Bv('enter',f>0?f+'층으로 돌아가기':'던전 입장','','go')+Bv('close','취소'));
 }
 function bagModal(){
   const pk=S.perks.length?'<span class="pklist">'+S.perks.map(id=>perkTag(id)).join('')+'</span>':'-';
@@ -91,8 +91,8 @@ const PRICE={C:300,R:550,E:900,L:1500};
 const sellOf=g=>Math.floor(PRICE[g]*.35);
 function ensureStock(){
   const key=S.round;if(S.stocks[key])return;
-  const slots=['C','C','R',S.latestExit>=20?(Math.random()<.8?'E':'L'):'E'];
-  if(P(96))slots.push(Math.random()<.5?'C':'R');
+  const slots=['C','C','R',S.latestExit>=20?(roll()<.8?'E':'L'):'E'];
+  if(P(96))slots.push(roll()<.5?'C':'R');
   const taken=[],st=[];
   slots.forEach(g=>{
     const order={C:['C','R','E','L'],R:['R','E','C','L'],E:['E','R','L','C'],L:['L','E','R','C']}[g];
@@ -113,12 +113,12 @@ function marketBuy(){
 }
 function marketPick(i){
   const s=S.stocks[S.round][i],p=PERKS[s.id-1],c=PRICE[p.g];
-  panel('PERK','<p class="say"><b>['+p.g+'] No.'+String(p.id).padStart(3,'0')+' '+p.name+'</b><br>'+p.d+'<br>가격 '+c+'G / 보유 '+S.gold+'G'+(S.gold<c?'<br><span class="bad">'+(c-S.gold)+'G 부족</span>':'')+'</p>'+Bv('mu:buyc:'+i,'구매 확정 ('+c+'G)',S.gold<c||s.sold,'go')+Bv('mu:buy','뒤로'));
+  panel('PERK','<p class="say"><b>['+p.g+'] No.'+String(p.id).padStart(3,'0')+' '+p.name+'</b><br>'+p.d+'<br>가격 '+c+'G / 보유 '+S.gold+'G'+(S.gold<c?'<br><span class="bad">'+(c-S.gold)+'G 부족</span>':'')+'</p>'+Bv('mu:buyc:'+i,'구매 확정 ('+c+'G)',S.gold<c||s.sold||S.perks.length>=MAXPERK||S.acq.includes(p.id),'go')+Bv('mu:buy','뒤로'));
 }
 function marketBuyConfirm(i){
   const s=S.stocks[S.round][i];if(!s||s.sold)return;
   const p=PERKS[s.id-1],c=PRICE[p.g];
-  if(S.gold<c||S.acq.includes(p.id))return;
+  if(S.gold<c||S.acq.includes(p.id)||S.perks.length>=MAXPERK)return;
   S.gold-=c;s.sold=true;takePerk(p);saveRun();
   panel('PERK','<p class="say">['+p.name+']을(를) 구매했습니다.</p>'+Bv('mu:buy','계속 보기')+Bv('close','닫기'));
 }
@@ -166,7 +166,7 @@ function pzBegin(){
 }
 function pzRender(){
   const st=pzStep();
-  openModal('<h2>'+PZ.cfg.title+'</h2><p class="sm">'+st.text+'</p><canvas id="pzc" width="300" height="300"></canvas><p class="sm" id="pzm"></p>'+B('pz','data-i="reset"','RESET')+(PZ.fails>=2?B('pz','data-i="hint"','HINT'):'')+(st.flash&&PZ.replays>0?B('pz','data-i="replay"','REPLAY (1)'):'')+B('pz','data-i="close"','CLOSE'));
+  openModal('<h2>'+PZ.cfg.title+'</h2><p class="sm">'+st.text+'</p><canvas id="pzc" width="300" height="300"></canvas><p class="sm" id="pzm"></p>'+B('pz','data-i="reset"','다시')+(B('pz','data-i="hint" '+(PZ.fails<2?'disabled':''),'힌트'))+(st.flash&&PZ.replays>0?B('pz','data-i="replay"','REPLAY (1)'):'')+B('pz','data-i="close"','닫기'));
   S.vclose=true;PZ.mtok=mt;
   const cv=mbox.querySelector('#pzc');
   cv.addEventListener('pointerdown',e=>{
@@ -221,7 +221,7 @@ function pzTick(){
   let left=null;
   if(PZ.phase==='play'&&st.limit){
     left=st.limit-(now-PZ.t0)/1000;
-    if(left<=0&&!PZ.done){PZ.fails++;PZ.drag=false;PZ.seq=[];PZ.msg='시간 초과! RESET을 눌러 다시 시도하세요.';PZ.phase='timeout';sfx.miss();}
+    if(left<=0&&!PZ.done){PZ.fails++;PZ.drag=false;PZ.seq=[];PZ.msg='시간 초과! 다시 버튼을 눌러 다시 시도하세요.';PZ.phase='timeout';sfx.miss();}
   }
   c.clearRect(0,0,300,300);c.fillStyle=PC.oakD;c.fillRect(0,0,300,300);
   c.lineCap='round';c.lineJoin='round';
@@ -264,7 +264,7 @@ function qReport(k){
   const q=QD[k];
   if(q.pay==='q5'){
     const o=PERKS.filter(p=>p.g==='R'&&!S.acq.includes(p.id));
-    if(o.length<2){S.qs[k]=3;S.gold+=80;saveRun();return panel('REWARD','<p class="say">후보가 부족해 80G로 대체합니다.</p>'+Bv('close','닫기'));}
+    if(o.length<2||S.perks.length>=MAXPERK){S.qs[k]=3;S.gold+=80;saveRun();return panel('REWARD','<p class="say">후보가 부족해 80G로 대체합니다.</p>'+Bv('close','닫기'));}
     const picks=shuffle(o).slice(0,2);S.q5=picks;
     panel('REWARD','<p class="say">증표의 대가로 희귀 퍽 1장을 고르세요.</p>'+picks.map((p,i)=>Bv('q5:'+i,'['+p.g+'] '+p.name+'<br><span class="sm">'+p.d+'</span>')).join(''));
     S.vclose=false;return;
@@ -288,6 +288,7 @@ function practiceRun(fx){
 function vact(code){
   const p=code.split(':'),a=p[0];
   if(a==='close'){pzStop();closeModal();return;}
+  if(a==='walk')return walkTo(p[1]);
   if(a==='talk')return talk(p[1]);
   if(a==='say'){const t=STORY[p[1]][p[2]];return say(p[1],t,[['talk:'+p[1],'돌아가기']]);}
   if(a==='enter')return enterDungeon();

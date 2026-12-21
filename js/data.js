@@ -1,5 +1,26 @@
 const $=s=>document.querySelector(s);
-const rand=n=>Math.floor(Math.random()*n);
+// Only simulation code consumes these random numbers. Timing, rendering and sound
+// must not change a daily challenge or an interrupted command's outcome.
+function seedOf(text){
+  let h=2166136261;
+  for(const ch of String(text))h=Math.imul(h^ch.charCodeAt(0),16777619);
+  return h>>>0;
+}
+function randomUnit(r){
+  let t=r.rng=(r.rng+0x6D2B79F5)>>>0;
+  t=Math.imul(t^(t>>>15),t|1);
+  t^=t+Math.imul(t^(t>>>7),t|61);
+  return ((t^(t>>>14))>>>0)/4294967296;
+}
+let rngScope=null;
+function withRng(scope,fn){
+  const prev=rngScope;
+  rngScope=scope;
+  try{return fn();}finally{rngScope=prev;}
+}
+const roll=()=>rngScope?randomUnit(rngScope):S&&S.seed?randomUnit(S):Math.random();
+const rand=n=>Math.floor(roll()*n);
+const visualRand=n=>Math.floor(Math.random()*n);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(d,fn){return new Promise(res=>{const t0=performance.now();(function f(n){const t=Math.min(1,(n-t0)/d);fn(t);if(t<1)requestAnimationFrame(f);else res();})(t0);});}
 

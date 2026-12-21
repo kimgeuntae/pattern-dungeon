@@ -10,58 +10,190 @@ function mkS(cls){
      rounds:0,frozen:[],curse:[],Es:[],shownL:[],step:0,decoys:[],gold1:-1,auto:0,bad:false,healUsed:false,sealRound:false,sealNow:false,
      blockRound:false,blockWon:false,kind:'normal',first:true,firstHit:true,missB:0,stageMiss:false,guard:0,g23:false,g97:0,ev:null,relaxed:false,pid:-1,
      reveal:false,hide:false,dark:false,rhythmBad:false,lastBeep:false,stolen:0,poisT:0,poisD:0,
-     latestExit:0,maxExit:0,exitOpen:false,round:0,uses:{},stocks:{},qs:{},flags:{},rr:{},scene:'village',vclose:false,runId:Date.now()+'-'+rand(1e6)};
+     latestExit:0,maxExit:0,exitOpen:false,round:0,uses:{},stocks:{},qs:{},flags:{},rr:{},scene:'village',vclose:false,runId:Date.now()+'-'+visualRand(1e6)};
 }
-function newGame(cls,saved){
-  cls=cls||'sword';
-  closeModal();
-  floats.length=0;parts.length=0;gparts.length=0;grings.length=0;projs.length=0;ghosts.length=0;rings.length=0;
-  Object.assign(F,{hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUntil:0});
-  Object.assign(C,{n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0});
-  heroImg=custom[cls]||null;M=null;
-  S=mkS(cls);
-  if(saved){PERSIST.forEach(k=>{if(saved[k]!==undefined)S[k]=saved[k];});S.dh=S.hp;}
-  updateHUD();
-  if(!saved){enterVillage();return;}
-  if(S.scene==='village')enterVillage();
-  else if(S.scene==='safe'){showScreen(null);safeRoom(true);}
-  else{
-    showScreen(null);S.scene='dungeon';S.ghost=S.hp;
-    if(S.post){
-      if(S.ch){buildPostQ('chest');renderChest();}
-      else if(S.rw){buildPostQ('reward');renderReward();}
-      else{buildPostQ(S.post.boss?'chest':'reward');runQ();}
-    }else if(S.ev&&S.rooms[S.stage]==='event'){S.q=[advance];renderEvent();}
-    else if(S.ch&&S.rooms[S.stage]==='treasure'){S.q=[advance];renderChest();}
-    else nextFloor();
+// v1 only stored floor-level state. v2 stores a stable input boundary or a
+// write-ahead command; animation callbacks and DOM nodes are never serialized.
+const VOLATILE=new Set(['q','ptr','pid','drag','t0','lastAdd','tapT','revealUntil',
+  'hudT','ghostT','vclose','saveFail','res','startedAt']);
+let observed=null, conflict=false, lastWrite=0, delayTimer=0, suspendedAt=null;
+function notice(message){
+  const el=$('#notice');el.textContent=message;el.hidden=!message;
+}
+function readSnapshot(){
+  if(!hasLS)return null;
+  try{
+    const o=JSON.parse(localStorage.getItem(SKEY));
+    if(!o||!Object.hasOwn(CLS,o.cls)||!Number.isSafeInteger(o.stage)||o.stage<1||!(o.hp>0))return null;
+    if(![1,2].includes(o.v)||!Array.isArray(o.perks)||!o.perks.every(n=>PERKS[n-1]?.id===n))return null;
+    return o;
+  }catch{return null;}
+}
+function hasSave(){return !!readSnapshot();}
+function loadRun(){
+  const o=readSnapshot();
+  if(!o)return false;
+  newGame(o.cls,o);
+  return true;
+}
+function tabConflict(){
+  if(conflict)return;
+  conflict=true;
+  clearTimeout(delayTimer);
+  S=null;M=null;observed=null;
+  pzStop();
+  openModal('<h2>다른 창에서 진행 중</h2><p>이 창의 저장을 멈췄습니다. 다른 창을 닫고 최신 저장을 불러오세요.</p>'+B('reload','','타이틀로','go'));
+}
+ACT.reload=()=>location.reload();
+addEventListener('storage',e=>{
+  if(e.key!==SKEY&&e.key!==null)return;
+  if(S&&S.mode!=='over'&&observed!==localStorage.getItem(SKEY))tabConflict();
+  else if(!S&&curScr==='title')refreshTitle();
+});
+function saveRun(force=false){
+  if(!S||conflict||S.mode==='over')return;
+  if(!hasLS){notice('저장 공간을 사용할 수 없어 이 창에서만 진행됩니다.');return;}
+  // A pending command is already saved. Never overwrite it with half an animation.
+  if(!force&&S.scene==='dungeon'&&M&&S.mode==='busy')return;
+  try{
+    if(localStorage.getItem(SKEY)!==observed){tabConflict();return;}
+    const now=performance.now(),o={v:2,t:Date.now()};
+    for(const k of Object.keys(S))if(!VOLATILE.has(k)&&!['__proto__','constructor','prototype'].includes(k))o[k]=S[k];
+    if(S.scene==='village')o.pos=[V.x,V.y,V.face];
+    if(S.scene==='dungeon'&&M){
+      o.enemy=M;
+      o.ms=S.mode==='reveal'?Math.max(0,S.revealUntil-playClock()):Math.max(0,S.limit*1000-(playClock()-S.t0));
+      if(!S.command)o.seq=[];
+    }
+    const encoded=JSON.stringify(o);
+    localStorage.setItem(SKEY,encoded);
+    observed=encoded;lastWrite=now;
+    if(S.saveFail)notice('');
+    S.saveFail=false;
+  }catch{
+    S.saveFail=true;notice('자동 저장 실패 · 브라우저의 저장 공간을 확인하세요.');
   }
 }
-function saveRun(){
-  if(!hasLS||!S)return;
-  try{const o={v:1,t:Date.now()};PERSIST.forEach(k=>{o[k]=S[k];});localStorage.setItem(SKEY,JSON.stringify(o));S.saveFail=false;}catch(e){S.saveFail=true;}
+function clearSave(){
+  if(!hasLS||conflict)return;
+  try{
+    if(S&&observed!==localStorage.getItem(SKEY)){tabConflict();return;}
+    localStorage.removeItem(SKEY);observed=null;
+  }catch{notice('저장을 삭제할 수 없습니다.');}
 }
-function hasSave(){if(!hasLS)return false;try{const o=JSON.parse(localStorage.getItem(SKEY));return !!(o&&o.cls&&CLS[o.cls]);}catch(e){return false;}}
-function loadRun(){
-  let o=null;try{o=JSON.parse(localStorage.getItem(SKEY));}catch(e){}
-  if(!o||!CLS[o.cls])return false;
-  newGame(o.cls,o);return true;
+function playClock(){return suspendedAt??performance.now();}
+function pauseClock(){
+  if(suspendedAt===null&&S&&M&&['play','reveal'].includes(S.mode)){
+    suspendedAt=performance.now();
+    cancelStroke();saveRun();
+  }
 }
-function clearSave(){if(hasLS)try{localStorage.removeItem(SKEY);}catch(e){}}
-addEventListener('storage',e=>{
-  if(e.key===SKEY&&S&&e.newValue){try{const o=JSON.parse(e.newValue);if(o.runId&&o.runId!==S.runId&&curScr!=='title')openModal('<h2>다른 탭</h2><p>다른 탭에서 런이 진행 중입니다.<br>한 탭에서만 플레이해 주세요.</p>'+B('close','','OK'));}catch(_){}}
+function resumeClock(){
+  if(suspendedAt===null||document.hidden||modalOn)return;
+  const dt=performance.now()-suspendedAt;suspendedAt=null;
+  if(!S)return;
+  if(S.mode==='play')S.t0+=dt;
+  if(S.mode==='reveal')S.revealUntil+=dt;
+}
+function saveOnExit(){
+  if(!S||conflict||S.mode==='over')return;
+  pauseClock();saveRun();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)saveOnExit();
+  else resumeClock();
 });
-function enterVillage(){
+addEventListener('pagehide',saveOnExit);
+addEventListener('pageshow',()=>{if(!document.hidden)resumeClock();});
+function autosave(){
+  if(!S||modalOn||document.hidden||conflict)return;
+  const now=performance.now();
+  if(S.scene==='village'&&now-lastWrite>600&&(V.x!==V.savedX||V.y!==V.savedY)){
+    saveRun();V.savedX=V.x;V.savedY=V.y;
+  }else if(M&&(S.mode==='play'||S.mode==='reveal')&&now-lastWrite>=500)saveRun();
+}
+function recoveryCountdown(){
+  const cur=S,mode=S.mode;
+  pauseClock();
+  let count=3;
+  const tick=()=>{
+    if(cur!==S||conflict)return;
+    if(document.hidden){delayTimer=setTimeout(tick,250);return;}
+    if(count===0){closeModal();return;}
+    openModal('<h2>'+S.stage+'층 · 이어하기</h2><p class="countdown">'+count+'</p><p class="sm">'+
+      (S.def?'방어 '+(S.def.i+1)+'/'+S.def.n:mode==='reveal'?'기억 시간':'공격')+
+      ' · 남은 시간 '+((mode==='reveal'?S.revealUntil-playClock():S.limit*1000-(playClock()-S.t0))/1000).toFixed(1)+'초</p>'+
+      B('skipCount','','바로 계속','go'));
+    count--;delayTimer=setTimeout(tick,1000);
+  };
+  tick();
+}
+ACT.skipCount=()=>{clearTimeout(delayTimer);closeModal();};
+function restoreBattle(saved){
+  M=saved.enemy;
+  M.alpha=1;M.ghost=M.hp;M.ghostT=0;M.dx=M.kx=M.flash=0;
+  S.ghost=S.hp;C.n=S.combo;S.drag=false;S.ptr=null;
+  const now=performance.now();
+  if(S.command){
+    S.t0=now-S.command.elapsed;
+    return performCommand(S.command);
+  }
+
+
+  if(S.mode==='reveal')S.revealUntil=now+saved.ms;
+  else{S.mode='play';S.t0=now+saved.ms-S.limit*1000;}
+  updateHUD();recoveryCountdown();
+}
+function newGame(cls='sword',saved,config={}){
+  closeModal();clearTimeout(delayTimer);suspendedAt=null;
+  if(conflict)return;
+  observed=hasLS?localStorage.getItem(SKEY):null;
+  [floats,parts,gparts,grings,projs,ghosts,rings,slashes,motes].forEach(a=>a.length=0);
+  Object.assign(F,{hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUntil:0,zoom:0,lines:0});
+  Object.assign(C,{n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0,glow:0,red:0,vis:0});
+  heroImg=custom[cls]||null;M=null;
+  S=mkS(cls);S.seed=S.runId;S.rng=seedOf(S.seed);
+  if(saved){
+    const keys=saved.v===1?PERSIST:Object.keys(saved);
+    for(const k of keys)if(saved[k]!==undefined&&!['__proto__','prototype','constructor','v','t','ms','enemy'].includes(k)&&!VOLATILE.has(k))S[k]=saved[k];
+    S.dh=S.hp;
+  }
+  updateHUD();
+  if(!saved||S.scene==='village')return enterVillage(saved?.pos);
+  showScreen(null);fit();
+  if(S.scene==='safe')return safeRoom(true);
+
+  S.scene='dungeon';S.ghost=S.hp;
+  if(S.post){
+    const phase=S.post.phase||(S.ch?'chest':S.rw?'reward':'done');
+    buildPostQ(phase);
+    if(S.ch)return renderChest();
+    if(S.rw)return renderReward();
+    return runQ();
+  }
+  if(saved.enemy&&saved.enemy.hp>0)return restoreBattle(saved);
+  if(S.outcome){S.q=[advance];return evtDone(S.outcome);}
+  if(S.cursePick){S.q=[advance];return curseModal();}
+  if(S.ev){S.q=[advance];return renderEvent();}
+  if(S.ch){S.q=[advance];return renderChest();}
+  if(S.rw){S.q=[advance];return renderReward();}
+  nextFloor();
+}
+function enterVillage(pos){
   closeModal();S.q=[];S.scene='village';M=null;
   if(S.round!==S.latestExit)S.round=S.latestExit;
   S.uses[S.round]=S.uses[S.round]||{};
   ensureStock();
   vSpawn();
-  fadeTo(()=>showScreen('vil'));saveRun();
+  if(Array.isArray(pos)&&Number.isFinite(pos[0])&&Number.isFinite(pos[1])&&!solidAt(pos[0],pos[1],PR)){
+    V.x=V.cx=pos[0];V.y=V.cy=pos[1];V.face=pos[2]===-1?-1:1;
+  }
+  fadeTo(()=>{showScreen('vil');vResize();vupdate(0,0);});saveRun();
 }
 function safeRoom(re){
   closeModal();
   if(!re){S.latestExit=S.stage;S.maxExit=Math.max(S.maxExit,S.stage);S.exitOpen=true;}
-  S.scene='safe';M=null;saveRun();
+  S.scene='safe';S.mode='busy';S.command=null;M=null;saveRun();
   const f=S.latestExit;
   openModal('<h2>안전 방 · '+f+'F</h2><p class="say">비상구가 열려 있습니다.<br>이 층은 클리어되어 안전합니다. 진행 상황은 그대로 유지됩니다.</p>'+B('next','',(f===50?'51층 엔드리스로':(f+1)+'층으로 이동'),'go')+B('town','','마을 돌아가기')+(f>=50?B('finish','','기록 저장 후 종료'):''));
 }

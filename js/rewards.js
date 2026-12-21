@@ -5,8 +5,8 @@
 const ACT={};
 const modal=$('#modal'),mbox=$('#mbox');
 const B=(a,at,l,c)=>'<button class="pbtn'+(c?' '+c:'')+'" data-a="'+a+'" '+(at||'')+'>'+l+'</button>';
-function openModal(h,wide){mt++;modalOn=true;if(S)S.vclose=false;lastHtml=h;mbox.className=wide?'frame wide':'frame';mbox.innerHTML=h;mbox.querySelectorAll('button').forEach(b=>{b.dataset.t=mt;});modal.classList.add('on');mbox.scrollTop=0;}
-function closeModal(){pzStop();mt++;modalOn=false;lastHtml='';modal.classList.remove('on');mbox.innerHTML='';}
+function openModal(h,wide){pauseClock();mt++;modalOn=true;if(S)S.vclose=false;lastHtml=h;mbox.className=wide?'frame wide':'frame';mbox.innerHTML=h;mbox.querySelectorAll('button').forEach(b=>{b.dataset.t=mt;});modal.classList.add('on');mbox.scrollTop=0;}
+function closeModal(){pzStop();mt++;modalOn=false;resumeClock();lastHtml='';modal.classList.remove('on');mbox.innerHTML='';}
 
 /* ---------- Perks (100, v3.2 values) ---------- */
 const GR='CRECRRCRCCRRERCCCEERRCCRECCCRRRERCERRERRCEERRCECRLERRRREEEREEEERCERCRERLRRREERLEERRCERRRRREECRERLERLEL';
@@ -146,7 +146,7 @@ function drawPerk(slot,tiers,avoid){
   const av=perkPool(slot,tiers).filter(p=>!(avoid||[]).includes(p.id));
   if(!av.length)return null;
   const W={C:55,R:30,E:12,L:3};let tot=0;const w=av.map(p=>{tot+=W[p.g];return W[p.g];});
-  let r=Math.random()*tot,i=0;while(i<av.length-1&&(r-=w[i])>=0)i++;
+  let r=roll()*tot,i=0;while(i<av.length-1&&(r-=w[i])>=0)i++;
   return av[i];
 }
 const cPerk=(p,slot)=>({k:'perk',slot,icon:'p'+p.id,t:p.name,d:p.d,tag:GNAME[p.g]+' 퍽 · No.'+String(p.id).padStart(3,'0'),rar:p.g,perk:p});
@@ -171,16 +171,17 @@ function buildReward(mode){
   if(mode==='boss'){const p=pk('attack',['R','E'])||pk('attack');L=p?cPerk(p,'공격'):cAtk1();}
   else if(mode==='elite'){const p=pk('attack');L=p?cPerk(p,'공격'):cTmpA();}
   else if(mode==='curse'){const p=pk('attack');L=p?cPerk(p,'공격'):cTmpA();}
-  else{const r=Math.random(),p=r<.30?pk('attack'):null;L=p?cPerk(p,'공격'):(r<.55&&atkE()<atkCap()?cAtk1():cTmpA());}
+  else{const r=roll(),p=r<.30?pk('attack'):null;L=p?cPerk(p,'공격'):(r<.55&&atkE()<atkCap()?cAtk1():cTmpA());}
   Mi=cHeal(.20);
-  if(mode==='boss'){const p=Math.random()<.5?pk('glyph',['R','E']):null;R=p?cPerk(p,'문양'):(cRelic()||(pk('glyph')&&cPerk(PERKS[used[used.length-1]-1],'문양'))||cTmpG());}
+  if(mode==='boss'){const p=roll()<.5?pk('glyph',['R','E']):null;R=p?cPerk(p,'문양'):(cRelic()||(pk('glyph')&&cPerk(PERKS[used[used.length-1]-1],'문양'))||cTmpG());}
   else if(mode==='curse')R=cCurse()||cTmpG();
   else if(mode==='shop')R=cPaid();
   else if(mode==='elite'){const p=pk('glyph');R=p?cPerk(p,'문양'):cTmpG();}
-  else{const p=Math.random()<.35?pk('glyph'):null;R=p?cPerk(p,'문양'):cTmpG();}
+  else{const p=roll()<.35?pk('glyph'):null;R=p?cPerk(p,'문양'):cTmpG();}
   return[L,Mi,R];
 }
 function rewardModal(mode){
+  if(S.post)S.post.phase='reward';
   S.rw={mode,cards:buildReward(mode),sel:-1,claimed:false,reroll:mode==='shop'&&P(94)?1:0};
   saveRun();renderReward();
 }
@@ -212,21 +213,21 @@ function grantCard(c){
   else if(c.k==='buyHeal')heal(Math.round(S.maxHp*.35));
 }
 ACT.rpick=i=>{if(!S.rw||S.rw.claimed)return;S.rw.sel=+i;sfx.click();renderReward();};
-ACT.rroll=()=>{if(!S.rw||!S.rw.reroll)return;S.rw.reroll=0;S.rw.cards[2]=cPaid();S.rw.sel=-1;sfx.click();renderReward();};
+ACT.rroll=()=>{if(!S.rw||!S.rw.reroll)return;S.rw.reroll=0;S.rw.cards[2]=cPaid();S.rw.sel=-1;saveRun();sfx.click();renderReward();};
 ACT.rok=()=>{
   const r=S.rw;if(!r||r.claimed||r.sel<0)return;
   const c=r.cards[r.sel];
   if(c.paid){if(S.gold<c.price)return;S.gold-=c.price;}
-  r.claimed=true;grantCard(c);sfx.pick();updateHUD();S.rw=null;saveRun();
+  r.claimed=true;grantCard(c);sfx.pick();updateHUD();S.rw=null;if(S.post)S.post.phase='done';saveRun();
   mbox.querySelector('.rcard.sel')&&mbox.querySelector('.rcard.sel').classList.add('got');
-  setTimeout(runQ,380);
+  const cur=S;setTimeout(()=>{if(S===cur)runQ();},380);
 };
 
 /* ---------- Boss chest: 3 horizontal, gold outline, confirm, open ---------- */
 const SWORD={k:'sword',t:'전설의 검',d:'ATK +3(상한) · 첫 공격 피해 +10%',rare:1,icon:'sword'};
 const COMMON=[{k:'g80',t:'금화 주머니',d:'+80G',icon:'gold'},{k:'h25',t:'회복 물약',d:'HP 25% 회복',icon:'potion'},{k:'a2',t:'숫돌',d:'ATK +2(상한)',icon:'sword'}];
 function effItem(){const o=EFF[S.cls].filter(e=>e.id!==S.eff),e=o[rand(o.length)];return{k:'eff',t:'이펙트: '+e.name,d:e.desc,rare:1,icon:'rune',eff:e.id};}
-function rareItem(){const w=P(89)?2:1;return Math.random()<w/(w+1)?Object.assign({},SWORD):effItem();}
+function rareItem(){const w=P(89)?2:1;return roll()<w/(w+1)?Object.assign({},SWORD):effItem();}
 function applyChest(it){
   if(it.k==='sword'){addAtk(3);S.sword=true;}
   else if(it.k==='eff')S.eff=it.eff;
@@ -239,6 +240,7 @@ function chestModal(treasure){
   const cs=treasure?shuffle(COMMON.slice()).map(x=>Object.assign({},x)):[0,1,2].map(k=>k===r?rareItem():Object.assign({},COMMON[rand(3)]));
   const max=!treasure&&S.dbl?2:1;
   if(!treasure&&S.dbl){S.spent99=true;S.dbl=0;}
+  if(S.post)S.post.phase='chest';
   S.ch={items:cs,max,sel:[],open:false,treasure:!!treasure};
   saveRun();renderChest();
 }
@@ -258,13 +260,13 @@ ACT.chok=async()=>{
   await sleep(350);if(!S||!S.ch)return;
   renderChest();updateHUD();
 };
-ACT.chok2=()=>{S.ch=null;saveRun();runQ();};
+ACT.chok2=()=>{S.ch=null;runQ();};
 
 /* ---------- Events (no combat) ---------- */
 const EVENTS=['altar','scholar','well','cchest','knight','seal','forge','door'];
 function eventModal(){
   let id;do id=EVENTS[rand(EVENTS.length)];while(id===S.lastEv);
-  S.lastEv=id;S.ev={id,win:Math.random()<.5};
+  S.lastEv=id;S.ev={id,win:roll()<.5};
   S.q=[advance];saveRun();
   renderEvent();
 }
@@ -281,16 +283,16 @@ function renderEvent(){
   else{t='심연의 문';h='다음 전투에 저주 기믹 1개 추가, 대신 골드 ×1.5.';o=[opt('pay','문을 연다'),opt('leave','거절')];}
   openModal('<h2>'+t+'</h2><p class="say">'+h+'</p>'+o.join(''));
 }
-function evtDone(msg){updateHUD();saveRun();openModal('<h2>결과</h2><p class="say">'+msg+'</p>'+B('leave','','계속','go'));}
+function evtDone(msg){S.outcome=msg;updateHUD();saveRun();openModal('<h2>결과</h2><p class="say">'+msg+'</p>'+B('leave','','계속','go'));}
 function takeCurse(c){
   S.curses.push(c.id);
   if(c.id==='crown'){S.maxHp=Math.max(1,Math.round(S.maxHp*.75));S.hp=Math.min(S.hp,S.maxHp);}
   if(c.id==='pact')S.noHeal=true;
 }
 function curseModal(){
-  const o=shuffle(CURSES.filter(c=>!S.curses.includes(c.id))).slice(0,1);
+  const o=S.cursePick||shuffle(CURSES.filter(c=>!S.curses.includes(c.id))).slice(0,1);
   if(!o.length)return runQ();
-  S.cursePick=o;
+  S.cursePick=o;saveRun();
   openModal('<h2 class="cur">저주 카드</h2><p class="sm">이득과 대가를 함께 받습니다</p>'+o.map((c,i)=>B('curse','data-i="'+i+'"','<b>'+c.t+'</b><em class="g">+ '+c.g+'</em><em class="b">- '+c.c+'</em>')).join('')+B('leave','','떠나기'));
 }
 function victoryModal(){
@@ -298,7 +300,7 @@ function victoryModal(){
   openModal('<h2 class="gold">VICTORY!</h2><p class="say">던전의 지배자를 쓰러뜨렸습니다.<br>처치 '+S.kills+' · 런 최고 콤보 '+(S.runBest||0)+'</p>'+B('leave','','안전 방으로','go'));
 }
 Object.assign(ACT,{
-  leave:()=>{S.ev=null;runQ();},
+  leave:()=>{S.outcome=null;S.cursePick=null;S.ev=null;runQ();},
   evt:i=>{
     const e=S.ev;if(!e)return;
     if(i==='leave'){S.ev=null;return runQ();}
@@ -311,7 +313,7 @@ Object.assign(ACT,{
     if(e.id==='forge'){S.ev=null;if(i==='atk'){addAtk(1);return evtDone('ATK +1');}heal(Math.round(S.maxHp*.2));return evtDone('HP를 회복했습니다.');}
     if(e.id==='door'&&i==='pay'){S.doorNext=true;S.ev=null;return evtDone('다음 전투에 저주 기믹이 더해지고 골드가 늘어납니다.');}
   },
-  curse:i=>{const c=S.cursePick[i];if(!c)return;takeCurse(c);sfx.warn();updateHUD();saveRun();runQ();},
+  curse:i=>{const c=S.cursePick[i];if(!c)return;takeCurse(c);S.cursePick=null;sfx.warn();updateHUD();runQ();},
   endless:()=>{advance();},
   retry:()=>{closeModal();showSelect();},
   yes:()=>{closeModal();clearSave();showSelect();},

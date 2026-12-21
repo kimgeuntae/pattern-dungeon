@@ -72,13 +72,13 @@ function drawBattle(tm){
   const sk=!set.noShake&&F.shake>.3;
   c.translate(sk?(Math.random()-.5)*F.shake:0,sk?(Math.random()-.5)*F.shake:0);
   if(F.zoom>0&&!set.lowStim){const z=1+F.zoom*F.zoom*.07,zx=MX-30,zy=GROUND-30;c.translate(zx,zy);c.scale(z,z);c.translate(-zx,-zy);}
-  drawWall(c,tm);
+  if(!arenaArt(c))drawWall(c,tm);
   const bob=0,br=Math.floor(tm/520)%2,hw=heroW(),hxx=HX+F.hx+F.hkx;
   c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(hxx+hw/2,GROUND+1,hw*.45,3.5,0,0,7);c.fill();
   if(M){c.beginPath();c.ellipse(MX+M.dx+M.kx,GROUND+1,M.w*.45,3.5,0,0,7);c.fill();}
   drawGhosts(c,bob,hw);
   if(!(F.hhurt>0&&Math.floor(tm/60)%2)){
-    const drawHero=(x,a)=>{c.globalAlpha=a;if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
+    const drawHero=(x,a)=>{c.globalAlpha=a;if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else if(!atlas(c,'party',Object.keys(CLS).indexOf(S.cls),x-9,GROUND-51-br,55))spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
     if(F.hx>8){drawHero(hxx-22,.18);drawHero(hxx-11,.32);}
     drawHero(hxx,1);
   }
@@ -89,10 +89,10 @@ function drawBattle(tm){
     if(M.elite)pal.O=PC.ember;
     if(M.boss&&M.phase>=2)pal.O=M.phase>=3?PC.ember:PC.gold;
     c.globalAlpha=Math.max(0,M.alpha);
-    spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
+    if(!enemyArt(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
     c.globalAlpha=1;
     if(M.alpha>.5&&S.mode!=='over'){
-      const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-M.h;
+      const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-(M.boss?81:M.sid==='slime'?34:M.sid==='goblin'?48:M.h);
       txt(c,S.def?'GUARD!':'TURN '+Math.max(0,M.turn),MX,y0-10,8,blink?PC.ember:PC.gold);
       const dm=intentDmg(M.intent),it=M.intent==='CHARGING'?'CHARGING!':M.intent;
       txt(c,it+(dm?' '+dm:''),MX,y0-20,6,{ATTACK:PC.parch,HEAVY:PC.ember,DEFEND:PC.ice,HEAL:PC.parch,CURSE:PC.violet,CHARGING:PC.ember}[M.intent]||PC.cream);
@@ -156,7 +156,7 @@ function drawGrid(tm){
   drawGridCombo(c);
   const gt=(s,x,y,sz,col,al)=>{c.font=Math.round(sz*1.35)+'px '+FONT;c.textAlign=al||'center';c.textBaseline='middle';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle=PC.ink;c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);};
   const play=S.mode==='play',rev=S.mode==='reveal',fx=S.fxs||[];
-  const left=play?S.limit-(performance.now()-S.t0)/1000:S.limit;
+  const left=play?S.limit-(playClock()-S.t0)/1000:S.limit;
   if((play||rev)&&fx.includes('MIRROR')){c.save();c.strokeStyle='rgba(140,200,255,.5)';c.lineWidth=4;c.setLineDash([14,12]);c.beginPath();c.moveTo(300,118);c.lineTo(300,512);c.stroke();c.restore();}
   if(S.show&&(play||rev)){
     const path=S.show,lines=!S.hide&&!(S.dark&&play);
@@ -225,7 +225,7 @@ function drawGrid(tm){
   fx.forEach((f,i)=>gt(FXTXT[f],300,550+i*22-(fx.length>1?11:0),14,PC.cream));
   if(S.blockRound&&(play||rev))gt('BLOCK! 필살기를 저지하라',300,518,14,PC.ember);
   if(S.relaxed&&fx.length===0)gt('RELAXED',300,556,12,PC.parch);
-  if(rev)gt('MEMORIZE '+Math.max(0,(S.revealUntil-performance.now())/1000).toFixed(1),300,588,14,PC.ice);
+  if(rev)gt('MEMORIZE '+Math.max(0,(S.revealUntil-playClock())/1000).toFixed(1),300,588,14,PC.ice);
   if(play&&left<=.5&&left>0&&Math.floor(tm/120)%2)gt('LAST SECOND!',300,588,16,PC.ember);
   drawBoardGlow(c,tm);
 }
@@ -321,12 +321,12 @@ function drawGridCombo(c){
 const getBestStage=()=>hasLS?(+localStorage.getItem('patternDungeonBestStage')||0):0;
 function showScreen(n){['title','sel','vil'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
 function recHtml(){return '<div class="stats"><span>최고 층</span><b class="num">'+getBestStage()+'</b><span>한 전투 최고 콤보</span><b class="num">'+getBest()+'</b><span>누적 성공</span><b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span><span></span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span><span></span>':'')+'</div>';}
-function showTitle(){closeModal();S=null;projs.length=0;showScreen('title');}
+function showTitle(){closeModal();S=null;projs.length=0;showScreen('title');refreshTitle();}
 function buildCards(){
   const box=$('#cards');
   box.innerHTML=Object.keys(CLS).map(k=>{const K=CLS[k];return '<button class="card" data-k="'+k+'"><canvas width="56" height="64"></canvas><div><b>'+K.name+' <em>'+K.en+'</em></b><span class="st">HP <i class="num">'+K.hp+'</i> · ATK <i class="num">'+K.atk+'</i></span><small>'+K.desc+'</small><small class="res">◆ '+K.res+'</small></div></button>';}).join('');
   box.querySelectorAll('.card').forEach(b=>{
-    const c=b.querySelector('canvas').getContext('2d');c.imageSmoothingEnabled=false;spr(c,CLS[b.dataset.k].spr,4,4,4,false);
+    const c=b.querySelector('canvas').getContext('2d');c.imageSmoothingEnabled=false;if(!atlas(c,'heroes',Object.keys(CLS).indexOf(b.dataset.k),0,4,56))spr(c,CLS[b.dataset.k].spr,4,4,4,false);
     b.addEventListener('click',()=>{ensureAudio();sfx.ok();newGame(b.dataset.k);});
   });
 }

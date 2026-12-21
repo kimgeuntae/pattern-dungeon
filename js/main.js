@@ -23,6 +23,7 @@ function settingsModal(){
 ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
 ACT.resume=()=>closeModal();
 ACT.spng=()=>$('#file').click();
+function refreshTitle(){$('#bStart').textContent=hasSave()?'이어하기':'모험 시작';}
 ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};
 ACT.newg=()=>{closeModal();clearSave();showSelect();};
 $('#bMenu').addEventListener('click',()=>{ensureAudio();sfx.click();if(!modalOn&&S&&S.mode!=='over')settingsModal();});
@@ -48,10 +49,6 @@ function updMotes(dt,w){
   while(motes.filter(m=>m.w===w).length<want){const e=Math.random()<.45;motes.push({w,x:Math.random()*W,y:H*(.3+Math.random()*.7),vx:(Math.random()-.5)*6,vy:-(e?8+Math.random()*10:2+Math.random()*4),a:0,life:4+Math.random()*5,t:0,s:w==='v'?(e?2:1):1,c:e?(Math.random()<.5?PC.ember:PC.gold):PC.parch,ph:Math.random()*6});}
   for(let i=motes.length-1;i>=0;i--){const m=motes[i];if(m.w!==w)continue;m.t+=dt;m.x+=(m.vx+Math.sin(m.t*1.7+m.ph)*4)*dt;m.y+=m.vy*dt;m.a=Math.min(.8,m.t*.6,(m.life-m.t)*.6);if(m.t>=m.life||m.y<-4)motes.splice(i,1);}
 }
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)hiddenAt=performance.now();
-  else if(hiddenAt&&S){const d=performance.now()-hiddenAt;S.t0+=d;if(S.revealUntil)S.revealUntil+=d;hiddenAt=0;}
-});
 /* ---------- Main loop ---------- */
 let last=performance.now();
 function update(dt,tm){
@@ -77,15 +74,15 @@ function update(dt,tm){
   if(M){if(M.ghost<M.hp)M.ghost=M.hp;else if(now>(M.ghostT||0))M.ghost=Math.max(M.hp,M.ghost-M.maxHp*.9*dt);}
   updMotes(dt,'b');
   S.hudT=(S.hudT||0)+dt;if(S.hudT>.25){S.hudT=0;updateHUD();}
-  if(modalOn){if(S.mode==='play')S.t0+=dt*1000;if(S.mode==='reveal')S.revealUntil+=dt*1000;return;}
+  if(modalOn||document.hidden||suspendedAt!==null)return;
   const bar=$('#barf');
   if(S.mode==='reveal'&&now>=S.revealUntil){S.mode='play';S.t0=now;S.hide=S.fxs.includes('MEMORY');S.dark=S.fxs.includes('DARKNESS');}
   if(S.mode==='play'){
     const left=S.limit-(now-S.t0)/1000;
     if(left<=0){
-      S.drag=false;S.ptr=null;S.mode='busy';S.res='bad';
+      S.drag=false;S.ptr=null;S.res='bad';
       bar.style.width='0%';
-      miss(S,'TIME UP!');
+      resolve('timeout');
     }else{
       const r=left/S.limit;
       bar.style.width=Math.min(100,r*100)+'%';
@@ -95,6 +92,7 @@ function update(dt,tm){
   }
 }
 function loop(tm){
+  autosave();
   const dt=Math.min(.05,(tm-last)/1000);last=tm;
   if(curScr==='game'&&S){update(dt,tm);drawBattle(tm);drawGrid(tm);}
   else if(curScr==='vil'&&S){updMotes(dt,'v');vupdate(dt,tm);vdraw(tm);}
@@ -109,3 +107,7 @@ $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
 showTitle();
 requestAnimationFrame(loop);
+$('#hRes').addEventListener('click',()=>{
+  if(!S||modalOn||!M||S.mode!=='play')return;
+  openModal('<h2>'+CLS[S.cls].name+' · '+S.cr+'/3</h2><p>'+CLS[S.cls].res+'</p><p>공격력 '+atkE()+' · 보호막 '+S.shield+'</p>'+B('resume','','계속하기','go'));
+});

@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1f3b">
-<title>패턴 던전 (PATTERN DUNGEON) v3.2</title>
+<title>패턴 던전 (PATTERN DUNGEON) v3.5</title>
 <!-- Neo둥근모 webfont: https://github.com/neodgm/neodgm-webfont (SIL Open Font License 1.1) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css">
-<link rel="stylesheet" href="css/style.css?v=3.4">
+<link rel="stylesheet" href="css/style.css?v=3.5">
 </head>
 <body>
+<div id="notice" role="status" hidden></div>
 <div id="app">
   <div id="hud">
     <div class="hrow">
@@ -18,7 +19,7 @@
       <span class="hchip" id="hGold" title="보유 골드"><img alt="골드"><b class="num gold">0</b><small>G</small></span>
       <span class="hsp"></span>
       <span id="hDiff">EASY</span>
-      <span id="hRes" aria-label="직업 자원"></span>
+      <button id="hRes" aria-label="직업 자원 설명"></button>
       <button id="bMenu" aria-label="일시정지 · 설정 메뉴"><i></i><i></i><i></i></button>
     </div>
     <div id="hPerks" aria-label="보유 퍽"></div>
@@ -35,7 +36,7 @@
     <div class="tbox">
       <img src="assets/title.webp" alt="패턴 던전 타이틀 일러스트" draggable="false">
       <button id="bStart">START</button>
-      <button id="bSet">Settings</button>
+      <button id="bSet">설정</button>
     </div>
   </div>
 
@@ -44,7 +45,7 @@
   <div id="vil" class="screen">
     <div id="vhud">
       <div class="hpb"><div class="in"><i id="vhpg" class="gh"></i><i id="vhpf" class="fl"></i></div><i id="vhpt" class="tx"></i></div>
-      <span id="vatk"></span><span id="vg"></span><span id="vfl"></span>
+      <span id="vatk"></span><span id="vg"></span><button id="vfl" aria-label="폐광 입구로 이동"></button>
     </div>
     <canvas id="vcv"></canvas>
     <div id="vtalk"></div>
@@ -59,16 +60,17 @@
   <div id="fade"></div>
 </div>
 
-<script src="js/data.js?v=3.4"></script>
-<script src="js/pattern.js?v=3.4"></script>
-<script src="js/audio.js?v=3.4"></script>
-<script src="js/battle.js?v=3.4"></script>
-<script src="js/rewards.js?v=3.4"></script>
-<script src="js/perkicons.js?v=3.4"></script>
-<script src="js/run.js?v=3.4"></script>
-<script src="js/village.js?v=3.4"></script>
-<script src="js/town.js?v=3.4"></script>
-<script src="js/render.js?v=3.4"></script>
-<script src="js/main.js?v=3.4"></script>
+<script src="js/data.js?v=3.5"></script>
+<script src="js/pattern.js?v=3.5"></script>
+<script src="js/audio.js?v=3.5"></script>
+<script src="js/battle.js?v=3.5"></script>
+<script src="js/rewards.js?v=3.5"></script>
+<script src="js/perkicons.js?v=3.5"></script>
+<script src="js/run.js?v=3.5"></script>
+<script src="js/village.js?v=3.5"></script>
+<script src="js/town.js?v=3.5"></script>
+<script src="js/render.js?v=3.5"></script>
+<script src="js/art.js?v=3.5"></script>
+<script src="js/main.js?v=3.5"></script>
 </body>
 </html>

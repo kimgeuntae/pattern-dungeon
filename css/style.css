@@ -305,3 +305,16 @@ body.lowstim *{animation:none!important}
 #mbox .pklist button.pk:hover{transform:translateY(-2px)}
 .stats>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 .stats>div small{font-size:11px;color:var(--parch)}
+#notice{position:fixed;top:0;z-index:100;background:#762d42;color:white;padding:6px 10px}
+#mbox #pzm{height:2.8em;margin:6px 0 0;line-height:1.35;color:#ffcd82}
+#mbox #pzc{width:min(100%,260px,42dvh);height:auto;aspect-ratio:1}
+#mbox button[data-a=pz]:not(.rcard):not(.chest){display:inline-block;width:24%;font-size:13px;padding-inline:2px}
+#bStart{font-size:clamp(16px,3.4vh,24px);letter-spacing:0}
+#mbox .countdown{font-size:40px;color:var(--gold)}
+#bStart,#bSet{white-space:nowrap}
+#grid{image-rendering:auto}
+#battle{max-height:38dvh}
+#hRes{cursor:pointer}
+#vfl,#hRes{color:var(--gold);background:var(--navyD);padding:5px;border:1px solid var(--oakL);cursor:pointer}
+#hRes{display:flex;gap:3px}
+#mbox .qlog button[data-a=v]:not(.rcard):not(.chest){font-size:13px;margin:2px 0;padding:8px}

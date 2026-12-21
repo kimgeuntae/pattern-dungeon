@@ -13,7 +13,7 @@ const floats=[],parts=[],motes=[],slashes=[];
 const hasLS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true;}catch(e){return false;}})();
 const getBest=()=>hasLS?(+localStorage.getItem('patternDungeonBestComboV32')||0):0;
 
-const set={num:false,mute:false,noShake:false,lowStim:false};
+const set={num:true,mute:false,noShake:false,lowStim:false};
 let modalOn=false,mt=0,lastHtml='';
 const sto=(k,v)=>{if(hasLS)try{localStorage.setItem(k,String(v));}catch(e){}};
 const rdo=k=>hasLS?(+localStorage.getItem(k)||0):0;
@@ -39,7 +39,7 @@ function roomOf(fl){
     const w={};ROOMW.forEach(([k,v])=>w[k]=v);
     if(S.threat>=75&&fl>=6){w.elite+=5;w.normal-=5;}
     if(fl<6||fl-(S.lastShop||-99)<12||!isBattleRoom(prev)){w.normal+=w.shop;w.shop=0;}
-    let r=Math.random()*100;t='normal';
+    let r=roll()*100;t='normal';
     for(const [k] of ROOMW){if((r-=w[k])<0){t=k;break;}}
   }
   if(t==='normal'&&fl>=6&&S.threat>=100)t='tracker';
@@ -50,7 +50,7 @@ const ROOMNAME={normal:'일반 전투방',elite:'정예 전투방',event:'이벤
 function nextFloor(){
   closeModal();
   const t=roomOf(S.stage);
-  S.scene='dungeon';saveRun();
+  S.scene='dungeon';
   roomTitle(S.stage,t);
   if(t==='event')return eventModal();
   if(t==='treasure')return treasureModal();
@@ -60,7 +60,7 @@ function nextFloor(){
 function advance(){S.stage++;nextFloor();}
 function runQ(){const f=S.q.shift();if(f)f();}
 function startBattle(kind){
-  S.kind=kind;spawn(kind);
+  S.kind=kind;S.mode='busy';spawn(kind);
   S.combo=0;C.n=0;C.vis=0;C.red=0;C.glow=0;
   S.timePen=0;S.rounds=0;S.fxHist=[];S.missB=0;S.first=true;S.firstHit=true;S.blockRound=false;S.blockWon=false;
   S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
@@ -106,7 +106,7 @@ function spawn(kind){
   chooseIntent();
 }
 function chooseIntent(){
-  const r=Math.random(),prev=M.lastInt;let it;
+  const r=roll(),prev=M.lastInt;let it;
   if(M.charging)it='CHARGING';
   else if(M.boss)it=r<.55?'ATTACK':r<.88?'HEAVY':'CURSE';
   else it=r<.55?'ATTACK':r<.8?'HEAVY':r<.88?'DEFEND':r<.94?'HEAL':(S.stage>=6?'CURSE':'ATTACK');
@@ -139,24 +139,24 @@ function pickLv(){
   const st=S.stage;let b=0;LMIN.forEach((m,i)=>{if(st>=m)b=i;});
   const th=P(92)?[6,10,15]:[3,6,10],c=S.combo;
   const p=c>=th[2]?.4:c>=th[1]?.3:c>=th[0]?.2:0;
-  return Math.min(6,b+(Math.random()<p?1:0));
+  return Math.min(6,b+(roll()<p?1:0));
 }
 function chooseFx(){
   const st=S.stage;let l=[];
   M.always.forEach(f=>{if(okWith(l,f))l.push(f);});
   if(M.gim==='REVRND'&&S.rounds%3===0&&okWith(l,'REVERSE'))l.push('REVERSE');
-  if(M.pool.length&&(S.blockRound||Math.random()<(M.boss?.55:.4))){const c=shuffle(M.pool.slice()).find(k=>!l.includes(k)&&okWith(l,k));if(c)l.push(c);}
+  if(M.pool.length&&(S.blockRound||roll()<(M.boss?.55:.4))){const c=shuffle(M.pool.slice()).find(k=>!l.includes(k)&&okWith(l,k));if(c)l.push(c);}
   if(M.fxNext){if(!l.includes(M.fxNext)&&okWith(l,M.fxNext))l.push(M.fxNext);M.fxNext=null;}
   if(st>=6&&!l.length&&!S.blockRound){
     let p=st<=10?.2:st<=20?.35:st<=30?.6:1;
     if(S.threat>=50)p+=.10;
     if(S.curses.includes('eye')&&st>=10)p+=.25;
-    if(Math.random()<p){
-      const want=st>30&&Math.random()<.2?2:1,rec=S.fxHist;
+    if(roll()<p){
+      const want=st>30&&roll()<.2?2:1,rec=S.fxHist;
       while(l.length<want){
         const c=shuffle(FXKEYS.filter(k=>FXMIN[k]<=st&&!l.includes(k)&&okWith(l,k)&&!(rec.length>=2&&rec[0].includes(k)&&rec[1].includes(k))));
         if(!c.length)break;
-        if(S.curses.includes('eye')&&c.includes('MEMORY')&&Math.random()<.5&&okWith(l,'MEMORY')){l.push('MEMORY');continue;}
+        if(S.curses.includes('eye')&&c.includes('MEMORY')&&roll()<.5&&okWith(l,'MEMORY')){l.push('MEMORY');continue;}
         l.push(c[0]);
       }
     }
@@ -200,6 +200,7 @@ function limitT(){
   return Math.min(10,Math.max(P(56)?4.5:4,t));
 }
 function nextPattern(){
+  S.command=null;
   S.mode='busy';
   S.rounds++;
   S.blockRound=!!M.needBlock;M.needBlock=false;
@@ -210,7 +211,7 @@ function nextPattern(){
   const rv=S.fxs.includes('MEMORY')?1.5:S.fxs.includes('DARKNESS')?1:0;
   if(rv){S.mode='reveal';S.revealUntil=performance.now()+rv*1000;}
   else{S.mode='play';S.t0=performance.now();}
-  if(M.turn===1||S.blockRound)sfx.warn();
+  if(M.turn===1||S.blockRound)sfx.warn();saveRun();
   updateHUD();
 }
 const thName=()=>{const t=S.threat;return t>=100?'ABYSS':t>=75?'NIGHTMARE':t>=50?'CURSED':t>=25?'DANGER':'SAFE';};
@@ -274,7 +275,7 @@ function hitTest(){
 }
 gc.addEventListener('pointerdown',e=>{
   ensureAudio();
-  if(!S||S.mode!=='play'||S.drag)return;
+  if(!S||modalOn||S.mode!=='play'||S.drag)return;
   e.preventDefault();
   try{gc.setPointerCapture(e.pointerId);}catch(_){}
   S.pid=e.pointerId;S.drag=true;S.seq=[];S.auto=0;S.bad=false;S.res=null;S.tapT=0;S.rhythmBad=false;S.ptr=gpos(e);hitTest();
@@ -282,7 +283,7 @@ gc.addEventListener('pointerdown',e=>{
 gc.addEventListener('pointermove',e=>{if(!S||!S.drag||e.pointerId!==S.pid)return;e.preventDefault();S.ptr=gpos(e);hitTest();});
 function endDrag(e){if(!S||!S.drag||(e&&e.pointerId!==S.pid))return;S.drag=false;S.ptr=null;finish();}
 gc.addEventListener('pointerup',endDrag);
-gc.addEventListener('pointercancel',endDrag);
+gc.addEventListener('pointercancel',cancelStroke);
 function finish(){
   if(S.mode!=='play')return;
   const q=S.seq;
@@ -290,12 +291,23 @@ function finish(){
   if(S.bad||!eq(q,S.pat))return resolve('miss');
   if(S.Es.length>1&&S.step<S.Es.length-1){
     S.step++;S.pat=S.Es[S.step];S.show=S.shownL[S.step];S.stepSh=(S.stepSh||[]).concat([shape(q)]);S.seq=[];S.res=null;S.auto=0;S.rhythmBad=false;
-    sfx.ok();fl('1/2 OK',120,60,{size:9,col:PC.leaf,life:1});
+    saveRun();sfx.ok();fl('1/2 OK',120,60,{size:9,col:PC.leaf,life:1});
     return;
   }
   resolve('hit');
 }
+function cancelStroke(){
+  if(!S||!S.drag)return;
+  S.drag=false;S.ptr=null;S.seq=[];S.auto=0;S.bad=false;
+}
 function resolve(kind){
+  if(!S||S.mode!=='play'||modalOn)return;
+  S.command={kind,elapsed:performance.now()-S.t0,life:rdo('patternDungeonLifetimeSuccess')};
+  saveRun(true);
+  if(S)return performCommand(S.command);
+}
+function performCommand({kind}){
+  if(kind==='timeout'){S.mode='busy';S.res='bad';return miss(S,'TIME UP!');}
   const cur=S;S.mode='busy';
   if(S.def){S.res=kind==='miss'?'bad':'ok';return defStep(cur,kind!=='miss',S.bad?'FORBIDDEN!':'MISS!');}
   if(kind==='miss'){S.res='bad';return miss(cur,S.bad?'FORBIDDEN!':'MISS!');}
@@ -354,7 +366,8 @@ const Wmult=()=>{const e=effOf();if(!e)return 1;return Math.min(1.18,e.s.mult+(P
 function fire(defs){return Promise.all(defs.map(d=>new Promise(res=>{d.res=res;projs.push(d);})));}
 function applyHit(part,o){
   o=o||{};
-  let d=Math.max(1,Math.round(part));
+  if(part<=0)return;
+  let d=Math.round(part);
   const crit=!o.ex&&X.crit;
   if(M.sh>0){const a=Math.min(M.sh,d);M.sh-=a;d-=a;if(d<=0){fl('BLOCKED',MX,GROUND-M.h-4,{size:7,col:PC.ice,life:.8});return;}}
   if(d>M.hp)S.over+=d-M.hp;
@@ -373,7 +386,7 @@ function applyHit(part,o){
 async function runAttack(cur,kind,D,spec){
   const s=spec||buildSpec(kind),n=s.n,tot=D,ok=()=>S===cur;
   const mw=MX-M.w/2,cy=GROUND-M.h/2,hx0=HX+heroW(),lunge=mw-(hx0+4);
-  const wt=i=>s.lethal&&i===n-1?3:1,wS=Array.from({length:n},(_,i)=>wt(i)).reduce((a,b)=>a+b,0),part=i=>tot*wt(i)/wS;
+  const wt=i=>s.lethal&&i===n-1?3:1,wS=Array.from({length:n},(_,i)=>wt(i)).reduce((a,b)=>a+b,0),part=i=>Math.round(tot*(i+wt(i))/wS)-Math.round(tot*i/wS);
   const big=i=>i===n-1||s.size>1.5;
   /* combo hit-stop: 70 + 6*combo ms (max 130) */
   const hs=Math.min(130,70+6*S.combo);
@@ -477,7 +490,7 @@ function takeHit(base,kind){
     if(M.weak){d*=.75;M.weak=0;}
   }
   if(kind==='miss'&&P(73))d*=.5;
-  if(P(75)&&Math.random()<pr(.2)){fl('DODGE!',HX+18,GROUND-48,{size:8,col:PC.ice,life:1});return 0;}
+  if(P(75)&&roll()<pr(.2)){fl('DODGE!',HX+18,GROUND-48,{size:8,col:PC.ice,life:1});return 0;}
   if(S.guard){d*=.7;S.guard=0;}
   if(P(69)&&S.combo>=8)d*=.88;
   d=Math.max(1,Math.round(d));
@@ -513,14 +526,14 @@ async function phaseCheck(cur){
   await sleep(1300);
 }
 async function success(cur,kind){
-  const now=performance.now(),el=(now-S.t0)/1000,left=Math.max(0,S.limit-el),ratio=left/S.limit;
+  const now=performance.now(),el=S.command.elapsed/1000,left=Math.max(0,S.limit-el),ratio=left/S.limit;
   let sh=shape(S.seq);
   if(S.stepSh&&S.stepSh.length)sh=S.stepSh.concat([sh]).reduce((x,y)=>mergeSh(x,y));
   S.stepSh=null;
   const full=S.cr>=3,prevC=S.combo;
-  S.combo+=(P(52)&&Math.random()<pr(.15))?2:1;
+  S.combo+=(P(52)&&roll()<pr(.15))?2:1;
   S.fightBest=Math.max(S.fightBest||0,S.combo);S.succ++;S.life=(S.life||0)+1;
-  const lifeT=rdo('patternDungeonLifetimeSuccess')+1;sto('patternDungeonLifetimeSuccess',lifeT);
+  const lifeT=Math.max(rdo('patternDungeonLifetimeSuccess'),S.command.life+1);sto('patternDungeonLifetimeSuccess',lifeT);
   if(lifeT>=100&&!rdo('patternDungeonMedal')){sto('patternDungeonMedal',1);showBanner('ACHIEVEMENT!<br>누적 패턴 성공 100회 메달');}
   const C0=comboMult(S.combo);
   /* V = 1 + 0.35*left/T (base max 1.35, with perks 1.45) */
@@ -578,7 +591,7 @@ async function success(cur,kind){
   // ----- crit (K): chance cap 50% -----
   const ch=Math.min(.5,(hasT('rogue')?(S.cls==='rogue'?.25:.10):0)+(P(36)?.08:0)+(P(90)?.05:0)+(P(5)&&sh.corner>=2?.10:0)+(P(62)&&el<2?.15:0)+(S.curses.includes('crown')?.15:0));
   const forced=(P(19)&&sh.end===4)||(P(50)&&S.hp<=S.maxHp*.2)||(full&&S.cls==='rogue');
-  X={crit:forced||Math.random()<ch};
+  X={crit:forced||roll()<ch};
   const K=X.crit?(P(35)?1.75:1.5):1;
   const A=atkE(),W=Wmult();
   let D=Math.max(1,Math.round(A*Math.min(C0*V*P0*W*Q*K,4.5)*R));
@@ -601,15 +614,15 @@ async function success(cur,kind){
   if(P(9)&&sh.row)add(A*.20,PC.ice,'SHOCKWAVE');
   if(P(10)&&sh.col)add(A*.20,PC.gold,'THUNDER');
   if(P(21)&&sh.turns>=4)add(A*.25,PC.ice,'WHIRLWIND');
-  if(P(28)&&Math.random()<pr(.25))add(A*.25,PC.gold,'LIGHTNING');
+  if(P(28)&&roll()<pr(.25))add(A*.25,PC.gold,'LIGHTNING');
   if(P(48))add(A*.15,PC.violet,'AFTERIMAGE');
   if(P(40)&&S.succ%5===0)add(A*.5,PC.ember,'METEOR',1);
   if(P(57)&&Math.floor(S.combo/5)>Math.floor(prevC/5))add(A*.35,PC.crimson,'COMBO BURST',1);
   if(P(70)&&S.combo>=8){add(A*.15,PC.ember,'FIRE');add(A*.15,PC.gold,'THUNDER');}
   if(P(18)&&sh.cr>=2)add(A*.30,PC.cream,'CHAIN HIT');
   let echo=0,dbl=0,co=0;
-  if(P(25)&&Math.random()<pr(.15)){echo=Math.min(budget,Math.round(A*.3));budget-=echo;}
-  if(P(43)&&Math.random()<pr(.2)){dbl=Math.min(budget,Math.round(A*.35));budget-=dbl;}
+  if(P(25)&&roll()<pr(.15)){echo=Math.min(budget,Math.round(A*.3));budget-=echo;}
+  if(P(43)&&roll()<pr(.2)){dbl=Math.min(budget,Math.round(A*.35));budget-=dbl;}
   if(P(3)&&(sh.kn>0||sh.cr>0)){co=Math.min(budget,Math.round(A*.35));budget-=co;}
   // ----- run attack -----
   S.over=0;S.vamp=0;
@@ -625,11 +638,11 @@ async function success(cur,kind){
   if(M.hp>0){
     if(P(26))M.burn=3;
     if(P(27))M.poison=Math.min(3,(M.poison||0)+1);
-    if(P(29)&&Math.random()<pr(.2)){M.weak=1;fl('WEAK!',MX,GROUND-M.h-14,{size:6,col:PC.ice,life:1});}
+    if(P(29)&&roll()<pr(.2)){M.weak=1;fl('WEAK!',MX,GROUND-M.h-14,{size:6,col:PC.ice,life:1});}
     if(P(37))M.brk=Math.min(.12,(M.brk||0)+.02);
-    if(P(49)&&Math.random()<pr(.15))delayTurn();
+    if(P(49)&&roll()<pr(.15))delayTurn();
     if(P(20)&&sh.len>=7)delayTurn();
-    if(P(24)&&sh.kn>0&&Math.random()<pr(.3))delayTurn();
+    if(P(24)&&sh.kn>0&&roll()<pr(.3))delayTurn();
     if(S.blockRound&&M.charging){
       M.charging=false;M.turn=M.maxTurn;M.vuln=true;M.stops++;S.blockWon=true;M.delay=0;
       fl('ULTIMATE BLOCKED!',120,50,{size:9,col:PC.gold,life:1.4,pop:1});sfx.win();chooseIntent();
@@ -648,7 +661,7 @@ async function success(cur,kind){
   if(S.cls==='bard')heal(2);else if(S.trait==='bard')heal(1);
   if(P(16)&&sh.start===0)heal(5);
   if(P(63)&&Math.floor(S.combo/4)>Math.floor(prevC/4))heal(4);
-  if(P(84)&&Math.random()<pr(.1))heal(10);
+  if(P(84)&&roll()<pr(.1))heal(10);
   if(P(12)&&sh.sq)S.shield+=Math.ceil(S.maxHp*.1);
   if(P(11)&&sh.tri)S.guard=1;
   if(S.gold1>=0&&!S.g23&&S.seq.includes(S.gold1)){S.g23=true;S.gold+=15;fl('+15G',120,80,{size:7,col:PC.gold,life:1});}
@@ -732,7 +745,7 @@ function endTurn(){
 }
 /* ---------- Defense patterns (v3.3): normal 1 / elite 2 / boss 3 patterns cancel the attack ---------- */
 const isDmgAct=a=>a==='ATTACK'||a==='HEAVY'||a==='CHARGING'||a==='EXECUTION';
-const defCount=()=>M.boss?3:M.elite?2:1;
+const defCount=()=>M.boss?3:M.kind==='elite'?2:1;
 const defTime=()=>Math.max(3.5,Math.min(5.5,5.5-.04*S.stage));
 async function startDef(cur,act){
   S.def={n:defCount(),i:0,act};
@@ -751,7 +764,7 @@ function defRound(){
   S.Es=[E];S.shownL=[E];S.step=0;S.pat=E;S.show=E;S.gold1=-1;
   S.hist.unshift(keyOf(E));S.hist.length=Math.min(S.hist.length,2);
   S.seq=[];S.res=null;S.drag=false;S.ptr=null;S.auto=0;S.bad=false;S.rhythmBad=false;S.hide=false;S.dark=false;S.lastBeep=false;S.tapT=0;
-  S.limit=defTime();S.mode='play';S.t0=performance.now();
+  S.limit=defTime();S.mode='play';S.t0=performance.now();S.command=null;saveRun();
   updateHUD();
 }
 async function defStep(cur,ok,msg){
@@ -816,7 +829,7 @@ async function kill(cur){
   S.lastGold=g;S.lastGrowth=growth;
   await sleep(900);if(S!==cur)return;
   const nextT=boss?null:roomOf(st+1);
-  S.post={boss,st,mode:boss?'boss':nextT==='shop'?'shop':(M.kind==='curse'?'curse':M.elite?'elite':'normal')};
+  S.command=null;S.post={phase:'start',boss,st,mode:boss?'boss':nextT==='shop'?'shop':(M.kind==='curse'?'curse':M.elite?'elite':'normal')};
   M=null;
   buildPostQ('start');
   saveRun();

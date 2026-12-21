@@ -139,7 +139,7 @@ function vupdate(dt,tm){
     V.hudT=0;
     hpUI('v',S.hp,S.maxHp);
     $('#vg').textContent=S.gold;$('#vatk').textContent=atkE();
-    $('#vfl').textContent=S.latestExit>0?'복귀 '+S.latestExit+'F':'입장 1F';
+    $('#vfl').textContent=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 가기 ↗';
     const t=nearTarget();
     $('#vtalk').innerHTML=t?'<b>'+t.name+'</b> · '+(t.kind==='npc'?'대화':(t.id==='gate'?'던전 입장':'조사'))+' <kbd>E</kbd>':'이동: 방향키·WASD · 조이스틱 · 지도 탭';
     $('#vAct').classList.toggle('ready',!!t);
@@ -201,7 +201,7 @@ function drawProp(c,o,tm){
     c.globalAlpha=1;const h=(tm/60)%14;c.fillStyle=PC.cream;c.fillRect(x-1,y-30-h*.6,2,4);
   }else if(o.id==='well'){c.fillStyle=PC.ink;c.beginPath();c.arc(x,y,16,0,7);c.fill();c.fillStyle=PC.parch;c.beginPath();c.arc(x,y,14,0,7);c.fill();c.fillStyle=PC.navyD;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.fillStyle=PC.oak;c.fillRect(x-15,y-26,4,22);c.fillRect(x+11,y-26,4,22);c.fillRect(x-17,y-30,34,5);}
   else if(o.id==='board'){c.fillStyle=PC.oakD;c.fillRect(x-2,y-6,4,16);c.fillStyle=PC.ink;c.fillRect(x-15,y-24,30,20);c.fillStyle=PC.oak;c.fillRect(x-13,y-22,26,16);c.fillStyle=PC.cream;c.fillRect(x-10,y-20,9,7);c.fillRect(x+2,y-18,8,9);}
-  else if(o.id==='anvil'){c.fillStyle=PC.ink;c.fillRect(x-12,y-8,24,7);c.fillRect(x-5,y-1,10,6);c.fillRect(x-10,y+4,20,5);c.fillStyle=PC.navy;c.fillRect(x-11,y-7,22,3);if(Math.floor(tm/600)%3===0){c.fillStyle=PC.gold;c.fillRect(x-2+rand(5),y-14-rand(4),2,2);}}
+  else if(o.id==='anvil'){c.fillStyle=PC.ink;c.fillRect(x-12,y-8,24,7);c.fillRect(x-5,y-1,10,6);c.fillRect(x-10,y+4,20,5);c.fillStyle=PC.navy;c.fillRect(x-11,y-7,22,3);if(Math.floor(tm/600)%3===0){c.fillStyle=PC.gold;c.fillRect(x-2+visualRand(5),y-14-visualRand(4),2,2);}}
   else if(o.id==='chest'){c.fillStyle=PC.ink;c.fillRect(x-12,y-10,24,18);c.fillStyle=PC.oak;c.fillRect(x-10,y-8,20,14);c.fillStyle=PC.goldD;c.fillRect(x-10,y-8,20,4);c.fillStyle=PC.gold;c.fillRect(x-2,y-3,4,5);}
   else if(o.id==='lamp'){c.fillStyle=PC.ink;c.fillRect(x-2,y-30,4,36);const a=.18+.06*Math.sin(tm/130);c.fillStyle='rgba(244,197,66,'+a+')';c.beginPath();c.arc(x,y-32,26,0,7);c.fill();c.fillStyle=PC.gold;c.fillRect(x-5,y-38,10,9);c.fillStyle=PC.cream;c.fillRect(x-2,y-36,4,4);}
   else if(o.id==='sign'){c.fillStyle=PC.oakD;c.fillRect(x-2,y-14,4,20);c.fillStyle=PC.ink;c.fillRect(x-16,y-26,32,14);c.fillStyle=PC.oakL;c.fillRect(x-14,y-24,28,10);}
@@ -256,9 +256,20 @@ function vdraw(tm){
   });
   if(near){const by=near.y-(near.kind==='npc'?60:near.r+26)+Math.round(Math.sin(tm/150)*2);c.fillStyle=PC.ink;c.beginPath();c.moveTo(near.x-7,by-1);c.lineTo(near.x+7,by-1);c.lineTo(near.x,by+8);c.fill();c.fillStyle=PC.gold;c.beginPath();c.moveTo(near.x-5,by);c.lineTo(near.x+5,by);c.lineTo(near.x,by+6);c.fill();}
   /* gate floor label */
-  c.font="bold 9px 'NeoDunggeunmo',monospace";const gl=S.latestExit>0?'복귀 '+S.latestExit+'F':'입장 1F';const gw=c.measureText(gl).width+10;
+  c.font="bold 9px 'NeoDunggeunmo',monospace";const gl=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 가기 ↗';const gw=c.measureText(gl).width+10;
   c.fillStyle=PC.ink;c.fillRect(850-gw/2,132,gw,13);c.fillStyle=PC.gold;c.fillText(gl,850,144);
   c.setTransform(1,0,0,1,0,0);
   /* soft vignette */
   stepVig(c,vcv.width,vcv.height,'14,11,22',.35,3);
 }
+
+// Route to the walkable side of an object, then use the normal interaction range.
+function walkTo(id){
+  const target=vtargets().find(t=>t.id===id);
+  if(!target)return;
+  closeModal();V.keys={};V.vx=V.vy=0;
+  V.goal=target;
+  V.path=findPath(target.x,target.y+target.r+18);
+  V.tap={x:target.x,y:target.y,t:1};
+}
+$('#vfl').addEventListener('click',()=>walkTo('gate'));
