@@ -9,7 +9,7 @@ const BW=240,BH=170,GS=600;
 bc.width=BW;bc.height=BH;gc.width=GS;gc.height=GS;
 const bx=bc.getContext('2d'),gx=gc.getContext('2d');
 bx.imageSmoothingEnabled=false;
-function fit(){const w=$('#gwrap');const s=Math.max(120,Math.min(w.clientWidth,w.clientHeight));gc.style.width=s+'px';gc.style.height=s+'px';}
+function fit(){const w=$('#gwrap'),b=$('#bar'),cs=getComputedStyle(w);const pw=w.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=w.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(b?b.offsetHeight+10:0);const s=Math.floor(Math.max(120,Math.min(pw,ph)));gc.style.width=s+'px';gc.style.height=s+'px';if(b)b.style.width=(s-8)+'px';}
 addEventListener('resize',fit);addEventListener('load',fit);
 
 /* ---------- 16-color warm retro palette (single source of truth) ---------- */

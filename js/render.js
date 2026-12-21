@@ -204,6 +204,7 @@ function drawGrid(tm){
     if(age<350){const d=DP(S.seq[S.seq.length-1]);c.save();c.globalAlpha=1-age/350;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(d.x,d.y,28+age/6,0,7);c.stroke();c.restore();}
   }
   if(S.Es&&S.Es.length>1)gt('DOUBLE '+(S.step+1)+'/2',584,58,12,PC.gold,'right');
+  if(S.def&&(play||S.mode==='busy')){c.save();c.strokeStyle=PC.ice;c.lineWidth=8;c.setLineDash([24,16]);c.lineDashOffset=-tm/30;c.strokeRect(6,6,GS-12,GS-12);c.restore();gt('GUARD '+Math.min(S.def.i+1,S.def.n)+'/'+S.def.n,584,58,14,PC.ice,'right');gt('방어 패턴! 맞추면 공격 무효',300,556,15,PC.ice);}
   fx.forEach((f,i)=>gt(FXTXT[f],300,550+i*22-(fx.length>1?11:0),14,PC.cream));
   if(S.blockRound&&(play||rev))gt('BLOCK! 필살기를 저지하라',300,518,14,PC.ember);
   if(S.relaxed&&fx.length===0)gt('RELAXED',300,556,12,PC.parch);
@@ -277,22 +278,10 @@ function drawGridCombo(c){
   }
   if(C.brk>0){c.globalAlpha=Math.min(1,C.brk*1.5);gtxt(c,'COMBO BREAK',300,52,22,PC.ember);c.globalAlpha=1;}
 }
-let tcx=null;
-function drawTitle(tm){
-  const cv=$('#tcv');
-  if(!tcx){cv.width=BW;cv.height=BH;tcx=cv.getContext('2d');tcx.imageSmoothingEnabled=false;}
-  const c=tcx;c.clearRect(0,0,BW,BH);drawWall(c,tm);
-  Object.keys(CLS).forEach((k,i)=>{
-    const x=22+i*52,b=Math.floor(tm/520+i*.5)%2;
-    c.fillStyle='rgba(14,11,22,.5)';c.beginPath();c.ellipse(x+18,GROUND+1,16,3,0,0,7);c.fill();
-    spr(c,CLS[k].spr,x,GROUND-42,3,false,null,false,null,b);
-  });
-  motes.forEach(m=>{if(m.w!=='b')return;c.globalAlpha=m.a;c.fillStyle=m.c;c.fillRect(Math.round(m.x),Math.round(m.y),m.s,m.s);});c.globalAlpha=1;
-  stepVig(c,BW,BH,'14,11,22',.5,4);
-}
 const getBestStage=()=>hasLS?(+localStorage.getItem('patternDungeonBestStage')||0):0;
 function showScreen(n){['title','sel','vil'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
-function showTitle(){closeModal();S=null;projs.length=0;$('#bCont').disabled=!hasSave();$('#rec').innerHTML='<span>최고 층 <b class="num">'+getBestStage()+'</b></span><span>한 전투 최고 콤보 <b class="num">'+getBest()+'</b></span><span>누적 성공 <b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b></span>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span>':'');showScreen('title');}
+function recHtml(){return '<div class="stats"><span>최고 층</span><b class="num">'+getBestStage()+'</b><span>한 전투 최고 콤보</span><b class="num">'+getBest()+'</b><span>누적 성공</span><b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span><span></span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span><span></span>':'')+'</div>';}
+function showTitle(){closeModal();S=null;projs.length=0;showScreen('title');}
 function buildCards(){
   const box=$('#cards');
   box.innerHTML=Object.keys(CLS).map(k=>{const K=CLS[k];return '<button class="card" data-k="'+k+'"><canvas width="56" height="64"></canvas><div><b>'+K.name+' <em>'+K.en+'</em></b><span class="st">HP <i class="num">'+K.hp+'</i> · ATK <i class="num">'+K.atk+'</i></span><small>'+K.desc+'</small><small class="res">◆ '+K.res+'</small></div></button>';}).join('');

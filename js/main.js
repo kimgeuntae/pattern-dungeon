@@ -1,21 +1,32 @@
-/* ---------- Buttons ---------- */
+/* ---------- Buttons / settings (v3.3: in-game controls live in the ☰ menu) ---------- */
 let hiddenAt=0;
-$('#bNum').addEventListener('click',e=>{ensureAudio();sfx.click();showNum=!showNum;e.currentTarget.textContent='번호 '+(showNum?'ON':'OFF');});
-$('#bRe').addEventListener('click',()=>{ensureAudio();if(S)ACT.rst();});
-$('#bCont').addEventListener('click',()=>{ensureAudio();if(!loadRun())showTitle();});
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();
   r.onload=()=>{const im=new Image();im.onload=()=>{heroImg=im;if(S)custom[S.cls]=im;};im.src=r.result;};
   r.readAsDataURL(f);e.target.value='';
 });
-const SETL={mute:['소리 ',v=>v?'OFF':'ON'],noShake:['흔들림 ',v=>v?'OFF':'ON'],lowStim:['저자극 ',v=>v?'ON':'OFF']};
-function applySet(){document.querySelectorAll('[data-s]').forEach(b=>{const k=b.dataset.s;b.textContent=SETL[k][0]+SETL[k][1](set[k]);});document.body.classList.toggle('lowstim',set.lowStim);try{localStorage.setItem('patternDungeonSettings',JSON.stringify(set));}catch(_){}}
+const SETL={num:['패턴 번호 ',v=>v?'ON':'OFF'],mute:['소리 ',v=>v?'OFF':'ON'],noShake:['흔들림 ',v=>v?'OFF':'ON'],lowStim:['저자극 ',v=>v?'ON':'OFF']};
+function applySet(){showNum=!!set.num;document.querySelectorAll('[data-s]').forEach(b=>{const k=b.dataset.s;b.textContent=SETL[k][0]+SETL[k][1](set[k]);});document.body.classList.toggle('lowstim',set.lowStim);try{localStorage.setItem('patternDungeonSettings',JSON.stringify(set));}catch(_){}}
 try{Object.assign(set,JSON.parse(localStorage.getItem('patternDungeonSettings'))||{});}catch(_){}
 if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('patternDungeonSettings')){set.lowStim=true;set.noShake=true;}
-document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{
-  ensureAudio();sfx.click();const k=b.dataset.s;set[k]=!set[k];applySet();
-}));
+/* settings / pause menu (title: records, in-game: PAUSE + restart) */
+function settingsModal(){
+  const inGame=curScr==='game'&&!!S;
+  const tg=k=>B('stog','data-i="'+k+'"',SETL[k][0]+'<b class="'+(SETL[k][1](set[k])==='ON'?'g':'bad')+'">'+SETL[k][1](set[k])+'</b>');
+  openModal('<h2>'+(inGame?'PAUSE':'Settings')+'</h2>'+(inGame?'<p class="sm">일시정지 중 · 제한 시간이 멈춰 있습니다</p>'+B('resume','','계속하기','go'):'')+
+    '<div class="setg">'+tg('num')+tg('mute')+tg('noShake')+tg('lowStim')+'</div>'+
+    B('spng','','PNG 스프라이트 불러오기')+
+    (inGame?B('rst','','처음부터 다시 시작','bad'):'<h3>기록</h3>'+recHtml())+
+    (inGame?'':B('close','','닫기')));
+}
+ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
+ACT.resume=()=>closeModal();
+ACT.spng=()=>$('#file').click();
+ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};
+ACT.newg=()=>{closeModal();clearSave();showSelect();};
+$('#bMenu').addEventListener('click',()=>{ensureAudio();sfx.click();if(!modalOn&&S&&S.mode!=='over')settingsModal();});
+$('#bSet').addEventListener('click',()=>{ensureAudio();sfx.click();settingsModal();});
 applySet();
 /* DOM HP bar with trailing ghost gauge (0.3s delay) */
 const HPG={};
@@ -77,8 +88,8 @@ function update(dt,tm){
       miss(S,'TIME UP!');
     }else{
       const r=left/S.limit;
-      bar.style.width=(r*100)+'%';
-      bar.className=left>2?'':left>.5?'warn':'crit';$('#tsec').textContent=left.toFixed(1);
+      bar.style.width=Math.min(100,r*100)+'%';
+      bar.className=(left>2?'':left>.5?'warn':'crit')+(S.def?' def':'');$('#tsec').textContent=left.toFixed(1);
       if(left<=.5&&!S.lastBeep){S.lastBeep=true;sfx.last();}
     }
   }
@@ -87,13 +98,14 @@ function loop(tm){
   const dt=Math.min(.05,(tm-last)/1000);last=tm;
   if(curScr==='game'&&S){update(dt,tm);drawBattle(tm);drawGrid(tm);}
   else if(curScr==='vil'&&S){updMotes(dt,'v');vupdate(dt,tm);vdraw(tm);}
-  else if(curScr==='title'){updMotes(dt,'b');drawTitle(tm);}
   requestAnimationFrame(loop);
 }
 if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle,drawGrid,ACT,S:()=>S,M:()=>M,getModal:()=>({on:modalOn,html:lastHtml}),genPath,okLv,pstat,shape,norm,CLS,EFF,PERKS,inv,fwd,pickLv,eq,runQ,enterVillage,enterDungeon,safeRoom,vact,V,NPCS,OBJS,vtargets,nearTarget,vinteract,QD,pzOpen,pzAdd,pzFinish,pzAct,getPZ:()=>PZ,removePerk,takePerk,ensureStock,marketBuyConfirm,marketSellConfirm,getScreen:()=>curScr,saveRun,loadRun,hasSave,renderEvent,curseModal,victoryModal,chestModal,rewardModal,roomOf,comboMult,limitT,findPath,solidAt});
 fit();
-$('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();showSelect();});
+$('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
+  if(hasSave())openModal('<h2>START</h2><p class="say">진행 중인 런이 있습니다.</p>'+B('cont','','이어하기','go')+B('newg','','새 게임 (기존 런 삭제)')+B('close','','취소'));
+  else showSelect();});
 /* global button click blip for non-modal UI buttons */
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#btns button,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
 showTitle();
 requestAnimationFrame(loop);

@@ -17,28 +17,22 @@
     <span id="hCombo">COMBO <b class="num">0</b></span>
     <span id="hDiff">EASY</span>
     <span id="hRes" aria-label="직업 자원"></span>
+    <button id="bMenu" aria-label="일시정지 · 설정 메뉴"><i></i><i></i><i></i></button>
   </div>
-  <div id="bar"><div id="barf"></div><span id="tsec" class="num"></span></div>
   <div id="stat"></div>
   <canvas id="battle"></canvas>
-  <div id="gwrap"><canvas id="grid"></canvas></div>
-  <div id="btns">
-    <button id="bNum">번호 켜짐</button>
-    <button id="bRe">처음으로</button>
-    <label class="btn" for="file" role="button" tabindex="0">PNG 스프라이트</label>
-    <input type="file" id="file" accept="image/png,image/*" hidden>
+  <div id="gwrap">
+    <div id="bar"><div id="barf"></div><span id="tsec" class="num"></span></div>
+    <canvas id="grid"></canvas>
   </div>
-  <div id="tip">점을 이어 패턴을 그리세요 · 콤보가 쌓일수록 강해집니다</div>
+  <input type="file" id="file" accept="image/png,image/*" hidden>
 
   <div id="title" class="screen on">
-    <canvas id="tcv"></canvas>
-    <div class="logo">PATTERN<br>DUNGEON</div>
-    <div class="kr">패턴 던전</div>
-    <div class="ver">v3.2</div>
-    <button id="bStart">게임 시작</button>
-    <button id="bCont" disabled>이어하기</button>
-    <div id="rec"></div>
-    <div id="sets"><button data-s="mute"></button><button data-s="noShake"></button><button data-s="lowStim"></button></div>
+    <div class="tbox">
+      <img src="assets/title.webp" alt="패턴 던전 타이틀 일러스트" draggable="false">
+      <button id="bStart">START</button>
+      <button id="bSet">Settings</button>
+    </div>
   </div>
 
   <div id="sel" class="screen"><h2>영웅 선택</h2><div class="sub">함께 던전에 들어갈 영웅을 고르세요</div><div id="cards"></div></div>

@@ -3,7 +3,7 @@
    (combo per battle, capped damage formula, enrage/threat,
     random room flow)
    ========================================================= */
-let S=null,M=null,showNum=true;
+let S=null,M=null,showNum=false;
 let curScr='title';const custom={},gparts=[],grings=[],projs=[],ghosts=[];
 const F={hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUntil:0};
 const C={n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0};
@@ -13,7 +13,7 @@ const floats=[],parts=[],motes=[];
 const hasLS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true;}catch(e){return false;}})();
 const getBest=()=>hasLS?(+localStorage.getItem('patternDungeonBestComboV32')||0):0;
 
-const set={mute:false,noShake:false,lowStim:false};
+const set={num:false,mute:false,noShake:false,lowStim:false};
 let modalOn=false,mt=0,lastHtml='';
 const sto=(k,v)=>{if(hasLS)try{localStorage.setItem(k,String(v));}catch(e){}};
 const rdo=k=>hasLS?(+localStorage.getItem(k)||0):0;
@@ -224,6 +224,7 @@ function updateHUD(){
   if(M&&(M.elite||M.boss)){const e=enrLvl();st+=(st?' · ':'')+'광폭 '+(e?'+'+[0,10,20,30][e]+'%':'-')+(e<3?' ('+([10,14,18][e]-M.actions)+')':'');}
   if(S.fxs&&S.fxs.length)st+=(st?' · ':'')+S.fxs.join('+');
   if(S.battleTmp&&(S.battleTmp.atk||S.battleTmp.glyph))st+=(st?' · ':'')+'임시버프';
+  if(S.def)st='방어 패턴 '+(S.def.i+1)+'/'+S.def.n+' · 성공하면 공격 무효';
   $('#stat').textContent=st||ROOMNAME[S.kind]||'';
 }
 
@@ -292,6 +293,7 @@ function finish(){
 }
 function resolve(kind){
   const cur=S;S.mode='busy';
+  if(S.def){S.res=kind==='miss'?'bad':'ok';return defStep(cur,kind!=='miss',S.bad?'FORBIDDEN!':'MISS!');}
   if(kind==='miss'){S.res='bad';return miss(cur,S.bad?'FORBIDDEN!':'MISS!');}
   S.res='ok';
   return success(cur,'hit');
@@ -312,6 +314,7 @@ function comboBreak(){
   C.n=0;C.pop=0;C.brk=1;
 }
 async function miss(cur,msg){
+  if(S.def)return defStep(cur,false,msg);
   S.stageMiss=true;S.stepSh=null;
   if(S.stage>=6&&S.missB<3){S.missB++;addThreat(2);}
   if(M.gim==='STEAL'){const g=Math.min(10,S.gold);if(g){S.gold-=g;fl('-'+g+'G',MX,GROUND-M.h-8,{size:8,col:PC.gold,life:1});}}
@@ -416,8 +419,8 @@ function heal(n,force){
   if(curScr==='game')fl('+'+real,HX+18,GROUND-48,{size:8,col:PC.leaf,vy:-.6,life:.9});
   return real;
 }
-function showBanner(t){const b=$('#banner');b.innerHTML=t;b.classList.add('on');clearTimeout(showBanner.t);showBanner.t=setTimeout(()=>b.classList.remove('on'),2600);}
-function roomTitle(fl,t){showBanner('<small>FLOOR '+fl+'</small><br>'+(ROOMNAME[t]||''));}
+function showBanner(t,ms,cls){const b=$('#banner');b.innerHTML=t;b.className='on'+(cls?' '+cls:'');clearTimeout(showBanner.t);showBanner.t=setTimeout(()=>b.classList.remove('on'),ms||2600);}
+function roomTitle(fl,t){showBanner('<span class="rfl">FLOOR '+fl+'</span><br><span class="rnm">'+(ROOMNAME[t]||'')+'</span>',1800,'room');}
 const PER=[0,1,2,5,8,7,6,3];
 function shape(q){
   const r={len:q.length,kn:0,cr:0,diag:0,turns:0,line3:0,row:0,col:0,corner:0,has5:q.includes(4),start:q[0],end:q[q.length-1],tri:0,sq:0};
@@ -702,16 +705,70 @@ async function after(cur,wasMiss){
     act=null;await sleep(300);if(S!==cur)return;
   }
   /* miss + TURN 0 merged into a single strong action */
+  if(act&&M.turn<=0&&isDmgAct(act))return startDef(cur,act);
   if(act){
     if(wasMiss&&M.turn<=0&&(act==='DEFEND'||act==='HEAL'||act==='CURSE')){if(await enemyAct(cur,'BASIC'))return;}
     if(await enemyAct(cur,act))return;
-    if(M.turn<=0){M.turn=M.maxTurn;M.delay=0;M.vuln=false;M.charging=false;chooseIntent();}
   }
+  endTurn();
+}
+function endTurn(){
+  if(M.turn<=0){M.turn=M.maxTurn;M.delay=0;M.vuln=false;M.charging=false;chooseIntent();}
   if(M.boss&&M.phase>=2&&!M.charging&&M.chgN<2&&M.turn===2){
     M.charging=true;M.needBlock=true;M.chgN++;M.intent='CHARGING';
     fl('WARNING!',120,40,{size:10,col:PC.crimson,life:1.4,pop:1});sfx.warn();
   }
   nextPattern();
+}
+/* ---------- Defense patterns (v3.3): normal 1 / elite 2 / boss 3 patterns cancel the attack ---------- */
+const isDmgAct=a=>a==='ATTACK'||a==='HEAVY'||a==='CHARGING'||a==='EXECUTION';
+const defCount=()=>M.boss?3:M.elite?2:1;
+const defTime=()=>Math.max(3.5,Math.min(5.5,5.5-.04*S.stage));
+async function startDef(cur,act){
+  S.def={n:defCount(),i:0,act};
+  showBanner('<b class="big">GUARD!</b><br>방어 패턴 '+S.def.n+'개를 맞춰 공격을 막아라');
+  sfx.warn();
+  await sleep(450);if(S!==cur||!S.def)return;
+  defRound();
+}
+function defRound(){
+  const d=S.def;
+  let b=0;LMIN.forEach((m,i)=>{if(S.stage>=m)b=i;});
+  let lv=Math.max(0,Math.min(6,b-(d.n>1?1:0))),E=null;
+  for(let tr=0;tr<14&&!E;tr++){E=genPath(lv,[]);if(E&&S.hist.length&&keyOf(E)===S.hist[0])E=null;if(!E&&tr>6&&lv>0)lv--;}
+  if(!E)E=[0,1,2];
+  S.lv=lv;S.fxs=[];S.frozen=[];S.curse=[];S.decoys=[];S.relaxed=false;S.blockRound=false;
+  S.Es=[E];S.shownL=[E];S.step=0;S.pat=E;S.show=E;S.gold1=-1;
+  S.hist.unshift(keyOf(E));S.hist.length=Math.min(S.hist.length,2);
+  S.seq=[];S.res=null;S.drag=false;S.ptr=null;S.auto=0;S.bad=false;S.rhythmBad=false;S.hide=false;S.dark=false;S.lastBeep=false;S.tapT=0;
+  S.limit=defTime();S.mode='play';S.t0=performance.now();
+  updateHUD();
+}
+async function defStep(cur,ok,msg){
+  const d=S.def;S.mode='busy';S.drag=false;S.ptr=null;
+  if(ok){
+    d.i++;sfx.ok();
+    for(let k=0;k<20;k++){const a=Math.random()*6.283,sp=3+Math.random()*5;gparts.push({x:300,y:330,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.6,c:k%2?PC.ice:PC.cream});}
+    fl('GUARD '+d.i+'/'+d.n+' OK',120,56,{size:9,col:PC.ice,life:.9,pop:1});
+    if(d.i<d.n){await sleep(380);if(S!==cur)return;S.res=null;return defRound();}
+    S.def=null;
+    await guardAnim(cur);if(S!==cur)return;
+    return endTurn();
+  }
+  S.def=null;sfx.miss();
+  fl('GUARD FAIL',120,56,{size:11,col:PC.crimson,life:1,pop:1});
+  await sleep(350);if(S!==cur)return;
+  if(await enemyAct(cur,d.act))return;
+  endTurn();
+}
+async function guardAnim(cur){
+  const dx=(HX+heroW()+2)-(MX-M.w/2);
+  await anim(220,t=>{M.dx=dx*t*t;});if(S!==cur)return;
+  F.shake=Math.max(F.shake,5);F.flash=.2;M.kx=14;sfx.hit(0);
+  burst(HX+heroW()+4,GROUND-24,16,PC.ice);
+  fl('GUARD!',HX+18,GROUND-50,{size:13,col:PC.ice,vy:-2,g:.12,life:1.1,bounce:1,pop:1});
+  await anim(260,t=>{M.dx=dx*(1-t);});M.dx=0;
+  await sleep(200);
 }
 async function kill(cur){
   S.mode='busy';sfx.die();S.kills++;
