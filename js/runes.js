@@ -3,7 +3,7 @@
 const HANDS = [
   {id:'line',name:'일섬',test:s=>s.line3,rule:'연속 직선 3점',effect:'추가 피해 5%',demo:'123'},
   {id:'cross',name:'십자베기',test:s=>s.cr,rule:'선분 교차',effect:'문양 배율 +12%p',demo:'1524'},
-  {id:'jump',name:'기사의 도약',test:s=>s.kn,rule:'두 칸과 한 칸을 대각으로 이동',effect:'이동당 문양 +10%p',demo:'182'},
+  {id:'jump',name:'기사의 도약',test:s=>s.kn,rule:'두 칸과 한 칸을 대각으로 이동',effect:'이동당 문양 +10%p',demo:'185'},
   {id:'heart',name:'중앙 집중',test:s=>s.has5,rule:'5번 통과',effect:'추가 피해 3%',demo:'159'},
   {id:'stars',name:'별자리',test:s=>s.len>=7,rule:'7점 이상',effect:'추가 피해 5%',demo:'1236589'},
   {id:'claw',name:'용의 발톱',test:s=>s.cr>=2,rule:'교차 2회 이상',effect:'적 보호막 5 소거',demo:'183427'},
@@ -77,10 +77,11 @@ function recentAttack(){
     (a.hands.map(handName).join(' · ')||'기본')+'</div><small>기본 '+a.base+' · 콤보 ×'+a.combo.toFixed(2)+
     ' · 속도 ×'+a.speed.toFixed(2)+' · 문양 ×'+a.pattern.toFixed(2)+'<br>장비 ×'+a.weapon.toFixed(2)+
     ' · 강화 ×'+a.bonus.toFixed(2)+' · 치명 ×'+a.critical.toFixed(2)+' · 저항 ×'+a.resist.toFixed(2)+
+    (a.stance==='risk'?'<br>강공 ×1.32':a.stance==='gold'?'<br>비술 +12G':'')+
     '<br>기본 배율 상한 4.5배 · 최종 피해는 보호막과 남은 HP 반영</small></article>';
 }
 function showBuild(back='resume'){
-  openModal('<h2>전투 기록 · 진화</h2>'+recentAttack()+'<h3>퍽 조합</h3>'+
+  openModal((S?'<h2>전투 기록 · 진화</h2>'+recentAttack():'<h2>진화 도감</h2>')+'<h3>퍽 조합</h3>'+
     '<p class="sm">세 퍽을 모두 보유하면 자동 진화합니다.<br>하나를 팔면 진화 효과가 사라집니다.</p>'+
     recipeList()+B(back,'','돌아가기','go'));
 }

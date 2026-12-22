@@ -23,4 +23,3 @@
 #seedInput{width:94%;padding:12px;font:16px var(--font);color:var(--cream);background:var(--navyD);border:2px solid var(--gold);user-select:text}
 #seedError{color:#ffa983}
 @media(max-height:470px){.nav{inset:82% -12% auto}#bStart{top:68%;height:13%;width:72%}}
-

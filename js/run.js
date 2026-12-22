@@ -192,12 +192,19 @@ function enterVillage(pos){
   }
   fadeTo(()=>{showScreen('vil');vResize();vupdate(0,0);});saveRun();
 }
+const LETTERS=[
+ '폐광에서 리아의 수첩을 찾았다. 마지막 장에는 마을 사람 여섯 명과 이름이 지워진 한 사람이 그려져 있다.',
+ '돌문 안쪽에는 일곱 개의 손자국이 있었다. 가장 작은 손자국에 무명의 금화가 꼭 들어맞았다.',
+ '리치 킹의 왕관에서 목소리가 흘러나왔다. “동생아, 내 이름을 팔아 마을의 문을 잠가 줘.”',
+ '무명이 건넨 금화 뒷면에 두 글자가 떠올랐다. 이안. 마지막 문을 지키던 첫 번째 광부의 이름이었다.',
+ '마지막 획을 잇자 문이 열렸다. 잿불골 광장의 일곱 번째 등불이 켜졌다. 무명이 형의 이름을 불렀다. “이안, 이제 집에 가자.”'
+];
 function safeRoom(re){
   closeModal();
   if(!re){S.latestExit=S.stage;S.maxExit=Math.max(S.maxExit,S.stage);S.exitOpen=true;}
   S.scene='safe';S.mode='busy';S.command=null;M=null;saveRun();
   const f=S.latestExit;
-  openModal('<h2>안전 방 · '+f+'F</h2><p class="say">비상구가 열려 있습니다.<br>이 층은 클리어되어 안전합니다. 진행 상황은 그대로 유지됩니다.</p>'+B('next','',(f===50?'51층 엔드리스로':(f+1)+'층으로 이동'),'go')+B('town','','마을 돌아가기')+(f>=50?B('finish','','기록 저장 후 종료'):''));
+  openModal('<h2>안전 방 · '+f+'F</h2><p class="say">비상구가 열려 있습니다.<br>이 층은 클리어되어 안전합니다. 진행 상황은 그대로 유지됩니다.</p>'+(LETTERS[f/10-1]?'<p class="say">'+LETTERS[f/10-1]+'</p>':'')+B('next','',(f===50?'51층 엔드리스로':(f+1)+'층으로 이동'),'go')+B('town','','마을 돌아가기')+(f>=50?B('finish','','기록 저장 후 종료'):''));
 }
 function enterDungeon(){
   closeModal();S.scene='dungeon';M=null;
@@ -215,4 +222,3 @@ ACT.pz=i=>pzAct(i);
 ACT.rst=()=>{openModal('<h2>런 포기?</h2><p class="say">현재 런이 종료됩니다. 기록(최고 층·콤보)은 유지됩니다.</p>'+B('yes','','포기하기','go')+B('no','','취소'));};
 /* 0.2s panel fade between village and dungeon (skipped with low-stim) */
 function fadeTo(fn){const f=$('#fade');if(set.lowStim||!f){fn();return;}f.classList.add('on');setTimeout(()=>{fn();f.classList.remove('on');},200);}
-

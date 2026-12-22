@@ -66,8 +66,12 @@ function questLog(){
 }
 function gateModal(){
   const f=S.latestExit;
-  panel('폐광 입구','<p class="say">'+(f>0?f+'층 안전 방으로 돌아갑니다. (몬스터·보상은 다시 생성되지 않습니다)':'금색 고리에서 시작해 화살표 순서대로 점을 잇고 손을 떼세요. 파란 방어 패턴을 완성하면 피해를 막습니다. 전투 중에는 마을로 돌아올 수 없습니다.')+'</p>'+Bv('enter',f>0?f+'층으로 돌아가기':'던전 입장','','go')+Bv('close','취소'));
+  panel('폐광 입구','<p class="say">'+(f>0?f+'층 안전 방으로 돌아갑니다. (몬스터·보상은 다시 생성되지 않습니다)':'금색 고리에서 시작해 화살표 순서대로 점을 잇고 손을 떼세요. 파란 방어 패턴을 완성하면 피해를 막습니다. 전투 중에는 마을로 돌아올 수 없습니다.')+'</p>'+Bv('enter',f>0?f+'층으로 돌아가기':'던전 입장','','go')+(!f?B('tutorial','','시간 제한 없이 연습'):'')+Bv('close','취소'));
 }
+ACT.tutorial=()=>{
+  const target=[0,1,4,7,8];
+  pzOpen({title:'첫 번째 룬',steps:[{target,show:target,keep:true,text:'금색 고리에서 출발해 1 → 2 → 5 → 8 → 9를 한 번에 이은 뒤 손을 떼세요.'}],onDone:()=>panel('연습 성공','<p>중앙 집중과 일섬을 동시에 완성했습니다.</p>'+Bv('enter','던전 입장',false,'go')+Bv('close','마을로')),onClose:gateModal});
+};
 function bagModal(){
   const pk=S.perks.length?'<span class="pklist">'+S.perks.map(id=>perkTag(id)).join('')+'</span>':'-';
   const rl=RELICS.filter(r=>S.rel[r.id]>0).map(r=>r.t+'x'+S.rel[r.id]).join(', ')||'-';
@@ -235,9 +239,9 @@ function pzTick(){
   if(PZ.seq.length){c.strokeStyle=PC.gold;c.lineWidth=7;c.beginPath();PZ.seq.forEach((n,k)=>{const d=DPz(n);k?c.lineTo(d.x,d.y):c.moveTo(d.x,d.y);});if(PZ.drag&&PZ.ptr)c.lineTo(PZ.ptr.x,PZ.ptr.y);c.stroke();}
   if(((st.keep&&PZ.phase!=='reveal')||PZ.hint)&&PZ.phase!=='flash'){const d=DPz(st.target[0]);c.strokeStyle=PC.gold;c.lineWidth=4;c.setLineDash([6,5]);c.beginPath();c.arc(d.x,d.y,30,0,7);c.stroke();c.setLineDash([]);if(PZ.hint){const n=DPz(st.target[1]);c.strokeStyle=PC.cream;c.beginPath();c.moveTo(d.x,d.y);c.lineTo((d.x+n.x)/2,(d.y+n.y)/2);c.stroke();}}
   for(let i=0;i<9;i++){
-    const d=DPz(i),fz=st.frozen&&st.frozen.includes(i),on=PZ.seq.includes(i),lit=PZ.phase==='flash'&&st.target[PZ.lit]===i;
+    const d=DPz(i),cu=st.curse?.includes(i),fz=cu||st.frozen?.includes(i),on=PZ.seq.includes(i),lit=PZ.phase==='flash'&&st.target[PZ.lit]===i;
     c.fillStyle=fz?PC.cream:lit?PC.gold:on?PC.gold:PC.oakL;c.beginPath();c.arc(d.x,d.y,24,0,7);c.fill();
-    c.fillStyle=fz?PC.violet:lit?PC.goldD:PC.oakD;c.beginPath();c.arc(d.x,d.y,18,0,7);c.fill();
+    c.fillStyle=fz?(cu?PC.violet:PC.ice):lit?PC.goldD:PC.oakD;c.beginPath();c.arc(d.x,d.y,18,0,7);c.fill();
     c.fillStyle=PC.cream;c.font="16px NeoDunggeunmo,monospace";c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),d.x+1,d.y+1);
     if(fz){c.strokeStyle=PC.cream;c.lineWidth=3;c.beginPath();c.moveTo(d.x-8,d.y-8);c.lineTo(d.x+8,d.y+8);c.moveTo(d.x+8,d.y-8);c.lineTo(d.x-8,d.y+8);c.stroke();}
   }
@@ -282,7 +286,7 @@ function practiceRun(fx){
   if(fx==='REVERSE'||fx==='MIRROR'||fx==='ROTATION'){st.show=sh;if(fx==='MIRROR')st.axis=true;if(fx==='ROTATION')st.rot=true;}
   if(fx==='MEMORY'){st.reveal=1.5;st.limit=8;st.keep=true;}
   if(fx==='FROZEN'){st.frozen=forb;st.show=E;}
-  if(fx==='CURSE'){st.frozen=forb;st.show=E;}
+  if(fx==='CURSE'){st.curse=forb;st.show=E;}
   pzOpen({title:'RUNE PRACTICE',steps:[st],onDone:()=>panel('CLEAR','<p class="say">잘했어요! 연습 성공.</p>'+Bv('lia:p:'+fx,'한 번 더')+Bv('lia:practice','다른 연습')+Bv('close','닫기'))});
 }
 function vact(code){
@@ -315,7 +319,7 @@ function vact(code){
     if(p[1]==='sellp')return marketSellPick(+p[2]);
     if(p[1]==='sellc')return marketSellConfirm(+p[2]);
   }
-  if(a==='lia'){if(p[1]==='practice')return practiceMenu();if(p[1]==='p')return practiceRun(p[2]);}
+  if(a==='lia'){if(p[1]==='practice')return practiceMenu();if(p[1]==='p')return withRng({rng:visualRand(0xffffffff)},()=>practiceRun(p[2]));}
   if(a==='q'){
     const k=p[1];
     if(p[2]==='accept'){
