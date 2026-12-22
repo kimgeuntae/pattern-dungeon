@@ -38,7 +38,7 @@ const SOLID_C=[{x:480,y:340,r:61},{x:540,y:205,r:14}];
 const villageImages={};
 for(const src of ['ashfall.webp','walk.png','props.png']){
   const img=new Image();
-  img.src='assets/'+src+'?v=5.1';
+  img.src='assets/'+src+'?v=5.2';
   villageImages[src.split('.')[0]]=img;
 }
 function solidAt(x,y,r){
@@ -72,7 +72,7 @@ function findPath(tx,ty){
   while(i<pts.length){let j=pts.length-1;while(j>i&&!losClear(ax,ay,pts[j][0],pts[j][1]))j--;out.push(pts[j]);[ax,ay]=pts[j];i=j+1;}
   return out;
 }
-function vSpawn(){V.x=480;V.y=458;V.vx=V.vy=0;V.cx=V.x;V.cy=V.y;V.path=[];V.goal=null;V.keys={};V.joy=null;if(!NAV)buildNav();V.dir=V.frame=V.walk=V.step=0;V.face=1;}
+function vSpawn(){V.titleT=performance.now();spawnShards();V.chat={};V.x=480;V.y=458;V.vx=V.vy=0;V.cx=V.x;V.cy=V.y;V.path=[];V.goal=null;V.keys={};V.joy=null;if(!NAV)buildNav();V.dir=V.frame=V.walk=V.step=0;V.face=1;}
 function vtargets(){return NPCS.map(n=>({kind:'npc',id:n.id,name:n.name,x:n.x,y:n.y,r:10})).concat(OBJS.map(o=>({kind:'obj',id:o.id,name:o.name,x:o.x,y:o.y,r:o.r})));}
 function nearTarget(){let best=null,bd=1e9;for(const t of vtargets()){const d=Math.hypot(t.x-V.x,t.y-V.y)-t.r;if(d<=42&&d<bd){bd=d;best=t;}}return best;}
 /* ---------- input ---------- */
@@ -87,6 +87,55 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(KMAP[e.key])V.keys[KMAP[e.key]]=0;});
 addEventListener('blur',()=>{V.keys={};V.joy=null;V.vx=V.vy=0;});
 /* joystick: drawn and handled by ui/screens.js (drawVillage) */
+/* v5.2 field life: NPC chatter bubbles + hidden star shards (collect by walking over them) */
+const NPC_CHAT={
+  bran:['쇠는 뜨거울 때 두드려야지.','무기 손볼 일 있으면 들러.','폐광 쇳물 냄새가 심상치 않아.'],
+  ethan:['잿불골은 불씨가 꺼진 적이 없다네.','폐광 깊은 곳에서 종소리가 들린다더군.','무리하지 말게, 젊은이.'],
+  loen:['입구는 내가 지킨다.','어젯밤에도 뭔가 기어 나왔어.','층이 깊어질수록 패턴이 꼬인다.'],
+  mira:['따뜻한 수프 있어요!','쉬어 가요, 다들 그래요.','여행자 이야기는 늘 환영이죠.'],
+  lia:['룬은 선으로 말해요.','교차하는 선에 힘이 모여요.','수첩을 잃어버렸어요…'],
+  mu:['…좋은 물건 있소.','값은 골드로만 받지.','별조각을 모은다고? 흥미롭군.']
+};
+const SHARD_SPOTS=[[60,250],[300,470],[640,465],[905,250],[330,690],[610,695],[910,690],[60,455],[600,110],[330,110],[290,230],[655,230],[150,700],[930,470]];
+function spawnShards(){
+  const ok=SHARD_SPOTS.filter(([x,y])=>!solidAt(x,y,6));
+  V.shards=shuffle(ok.slice()).slice(0,3).map(([x,y])=>({x,y,got:false,t:0}));
+}
+function updShards(dt){
+  if(!V.shards)return;
+  V.shards.forEach(sd=>{
+    if(sd.got){sd.t+=dt;return;}
+    if(Math.hypot(V.x-sd.x,V.y-sd.y)<16){sd.got=true;S.gold+=10;S.shards=(S.shards||0)+1;metaShard();sfx.ok&&sfx.ok();saveRun();}
+  });
+}
+function drawShards(c,tm){
+  if(!V.shards)return;
+  V.shards.forEach((sd,i)=>{
+    if(sd.got){if(sd.t<1){c.globalAlpha=1-sd.t;c.fillStyle='#f6c544';c.font="800 9px 'Pretendard',sans-serif";c.textAlign='center';c.fillText('+10G',sd.x,sd.y-14-sd.t*16);c.globalAlpha=1;}return;}
+    const b=Math.sin(tm/260+i*2)*2,s=4+Math.sin(tm/180+i)*.8;
+    c.save();c.globalCompositeOperation='lighter';
+    const g=c.createRadialGradient(sd.x,sd.y+b,0,sd.x,sd.y+b,16);g.addColorStop(0,'rgba(190,140,255,.55)');g.addColorStop(1,'rgba(190,140,255,0)');
+    c.fillStyle=g;c.fillRect(sd.x-16,sd.y+b-16,32,32);c.restore();
+    c.save();c.translate(sd.x,sd.y+b);c.fillStyle='#d9b8ff';c.beginPath();
+    for(let k=0;k<8;k++){const r=k%2?s*.42:s,a=k*Math.PI/4-Math.PI/2;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.fill();
+    c.fillStyle='#fff';c.fillRect(-.5,-.5,1,1);c.restore();
+  });
+}
+function drawChat(c,tm){
+  NPCS.forEach((n,i)=>{
+    const d=Math.hypot(V.x-n.x,V.y-n.y),ch=V.chat||(V.chat={});
+    if(d>120||modalOn){delete ch[n.id];return;}
+    const st=ch[n.id]||(ch[n.id]={t0:tm+i*700,k:Math.floor(Math.random()*3)});
+    const age=(tm-st.t0)/1000;if(age<0)return;
+    const cyc=age%6,k=(st.k+Math.floor(age/6))%NPC_CHAT[n.id].length;if(cyc>3.6)return;
+    const a=Math.min(1,cyc*4,(3.6-cyc)*4),line=NPC_CHAT[n.id][k];
+    c.font="600 7px 'Pretendard','Apple SD Gothic Neo',sans-serif";
+    const w=c.measureText(line).width+12,bx=n.x-w/2,by=n.y-80-(1-a)*3;
+    c.globalAlpha=a;c.fillStyle='rgba(248,240,226,.96)';c.beginPath();c.roundRect(bx,by,w,13,6.5);c.fill();
+    c.beginPath();c.moveTo(n.x-3,by+13);c.lineTo(n.x+3,by+13);c.lineTo(n.x,by+17);c.fill();
+    c.fillStyle='#2a1c18';c.textAlign='center';c.textBaseline='middle';c.fillText(line,n.x,by+7);c.textBaseline='bottom';c.globalAlpha=1;
+  });
+}
 $('#vAct').addEventListener('click',()=>{ensureAudio();if(modalOn)return;const t=nearTarget();if(t)vinteract(t);});
 $('#vBag').addEventListener('click',()=>{ensureAudio();if(!modalOn&&S)bagModal();});
 $('#vQuest').addEventListener('click',()=>{ensureAudio();if(!modalOn&&S)questLog();});
@@ -106,6 +155,7 @@ vcv.addEventListener('pointerdown',e=>{
 /* ---------- update ---------- */
 function vupdate(dt,tm){
   dt=Math.min(dt,.033);
+  if(!modalOn)updShards(dt);
   let ix=0,iy=0,mag=1;
   if(modalOn){V.keys={};V.path=[];V.joy=null;V.vx=V.vy=0;V.goal=null;}
   else if(V.joy){const m=Math.hypot(V.joy.x,V.joy.y);if(m>.12){ix=V.joy.x/m;iy=V.joy.y/m;mag=Math.min(1,(m-.12)/.88);}}
@@ -209,6 +259,7 @@ function vdraw(tm){
     else drawActor(c,V.x,V.y,Object.keys(CLS).indexOf(S.cls)*3+V.dir,V.frame,V.dir===1&&V.face<0,true);
   }});
   items.sort((a,b)=>a.y-b.y).forEach(it=>it.f());
+  drawShards(c,tm);
   drawVLights(c,tm);
   /* floating embers / dust */
   c.save();c.globalCompositeOperation='lighter';motes.forEach(m=>{if(m.w!=='v')return;c.globalAlpha=m.a;c.fillStyle=m.c;c.fillRect(Math.round(m.x),Math.round(m.y),m.s,m.s);});c.restore();
@@ -226,7 +277,8 @@ function vdraw(tm){
       c.shadowColor='rgba(255,170,60,.8)';c.shadowBlur=8;c.fillStyle='#f6c544';c.fillRect(-4,-4,8,8);c.restore();
       c.fillStyle='#2a1606';c.font="800 7px 'Pretendard',sans-serif";c.textBaseline='middle';c.fillText('!',n.x,by+.5);c.textBaseline='bottom';}
   });
-  if(near){const by=near.y-(near.kind==='npc'?78:near.r+26)+Math.round(Math.sin(tm/150)*2);c.fillStyle=PC.ink;c.beginPath();c.moveTo(near.x-7,by-1);c.lineTo(near.x+7,by-1);c.lineTo(near.x,by+8);c.fill();c.fillStyle=PC.gold;c.beginPath();c.moveTo(near.x-5,by);c.lineTo(near.x+5,by);c.lineTo(near.x,by+6);c.fill();}
+  drawChat(c,tm);
+  /* interaction is shown by the context button + hint pill (ui/screens.js) */
   /* gate floor label */
   c.font="700 8px 'Pretendard','Apple SD Gothic Neo',sans-serif";const gl=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 입구';const gw=c.measureText(gl).width+14;
   c.fillStyle='rgba(10,8,18,.78)';c.beginPath();c.roundRect(840-gw/2,131,gw,14,7);c.fill();c.strokeStyle='rgba(246,197,68,.5)';c.lineWidth=.7;c.stroke();

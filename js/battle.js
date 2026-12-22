@@ -64,7 +64,7 @@ function startBattle(kind){
   S.kind=kind;S.mode='busy';spawn(kind);
   S.combo=0;C.n=0;C.vis=0;C.red=0;C.glow=0;
   S.timePen=0;S.rounds=0;S.fxHist=[];S.missB=0;S.first=true;S.firstHit=true;S.blockRound=false;S.blockWon=false;
-  S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
+  S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.stageHurt=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
   S.revenge=0;S.nextBonus=0;S.battleTmp={atk:S.tmpAtk,glyph:S.tmpGlyph};S.tmpAtk=0;S.tmpGlyph=0;
   S.fightBest=0;if(P(71))S.shield+=20;
   if(evolved('ward'))S.shield+=15;
@@ -522,7 +522,7 @@ function takeHit(base,kind){
   if(P(82))d=Math.max(1,d-4);
   if(S.shield>0){const a=Math.min(S.shield,d);S.shield-=a;d-=a;}
   if(P(76)&&d>0){M.hp=Math.max(0,M.hp-Math.round(d*.5));M.ghostT=performance.now()+300;}
-  S.hp-=d;S.ghostT=performance.now()+300;
+  S.hp-=d;S.ghostT=performance.now()+300;if(d>0)S.stageHurt=true;
   if(S.hp<=0&&P(77)&&!S.k77){S.k77=1;S.hp=1;heal(Math.ceil(S.maxHp*.3),true);fl('UNYIELDING!',120,52,{size:8,col:PC.gold,life:1.2});}
   if(S.hp>0&&S.hp<=S.maxHp*.3&&P(80)&&!S.k80){S.k80=1;delayTurn();}
   if(P(85)&&d>0)S.revenge=1;
@@ -745,7 +745,7 @@ async function after(cur,wasMiss){
   if(S.stage>=6&&M.actions===8)addThreat(2);
   if(dotTick()){await sleep(250);if(S!==cur)return;if(M.hp<=0)return kill(cur);}
   if(M.gim==='KINGHEAL'&&M.actions%4===0&&M.hp<M.maxHp){const h=Math.round(M.maxHp*.05);M.hp=Math.min(M.maxHp,M.hp+h);fl('+'+h,MX,GROUND-M.h-8,{size:7,col:PC.leaf,life:1});}
-  if(S.poisT>0){S.poisT--;S.hp-=S.poisD;S.ghostT=performance.now()+300;fl('-'+S.poisD,HX+18,GROUND-45,{size:8,col:PC.leaf,vy:-1.5,life:.9});F.hhurt=.3;if(S.hp<=0)return gameOver(cur);}
+  if(S.poisT>0){S.poisT--;S.hp-=S.poisD;S.stageHurt=true;S.ghostT=performance.now()+300;fl('-'+S.poisD,HX+18,GROUND-45,{size:8,col:PC.leaf,vy:-1.5,life:.9});F.hhurt=.3;if(S.hp<=0)return gameOver(cur);}
   if(M.gim==='RAGE'&&!M.rageOn&&M.hp<=M.maxHp*.3){M.rageOn=true;M.maxTurn=Math.max(3,M.maxTurn-1);M.turn=Math.min(M.turn,M.maxTurn);fl('RAGE!',MX,GROUND-M.h-24,{size:8,col:PC.ember,life:1.2});}
   const el=enrLvl();
   if(el>(M.enrShown||0)){M.enrShown=el;fl('ENRAGE +'+[0,10,20,30][el]+'%',MX,GROUND-M.h-24,{size:7,col:PC.ember,life:1.2});sfx.warn();}
@@ -854,7 +854,7 @@ async function kill(cur){
     S.maxHp+=gh;S.hp+=gh;heal(Math.round(S.maxHp*.1),true);
     growth='ATK +'+ga+' · 최대 HP +'+gh+' · HP 10% 회복';
   }
-  if(st>rdo('patternDungeonBestStage'))sto('patternDungeonBestStage',st);
+  if(st>rdo('patternDungeonBestStage')){if(!S.daily)announceUnlocks(rdo('patternDungeonBestStage'),st);sto('patternDungeonBestStage',st);}
   updateHUD();sfx.win();
   fl('FLOOR CLEAR!',120,60,{size:11,col:PC.cream,life:1.3,pop:1});
   fl('+'+g+'G',MX,GROUND-30,{size:10,col:PC.gold,vy:-1,life:1.3});
@@ -887,6 +887,6 @@ async function gameOver(cur){
   await sleep(500);if(S!==cur)return;
   const best=rdo('patternDungeonBestComboV32'),fb=Math.max(S.fightBest||0,S.runBest||0),isNew=fb>best;
   if(isNew)sto('patternDungeonBestComboV32',fb);
-  if(S.stage>rdo('patternDungeonBestStage'))sto('patternDungeonBestStage',S.stage);
+  if(S.stage>rdo('patternDungeonBestStage')){if(!S.daily)announceUnlocks(rdo('patternDungeonBestStage'),S.stage);sto('patternDungeonBestStage',S.stage);}
   reportModal(S.summary);
 }

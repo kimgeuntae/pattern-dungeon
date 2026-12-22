@@ -12,7 +12,7 @@ const ui=async(p,s)=>{await p.waitForFunction(s=>{try{return !!UI.find(s)}catch(
  assert.deepEqual(await p.evaluate(()=>HANDS.filter(h=>{const a=[...h.demo].map(n=>+n-1);return !eq(norm(a),a)||!h.test(shape(a))}).map(h=>h.id)),[]);
  await ui(p,'[data-a=codex]');await ui(p,'[data-a=bookRecipes]');assert.equal(await p.evaluate(()=>UI.count('.recipe')),4);
  await ui(p,'[data-a=codex]');await ui(p,'[data-a=close]');
- await ui(p,'#bStart');await ui(p,'[data-k=monk]');await ui(p,'#vBag');await ui(p,'[data-a=saveHome]');
+ await ui(p,'#bStart');await ui(p,'[data-k=bard]');await ui(p,'#vBag');await ui(p,'[data-a=saveHome]');
  const normal=await p.evaluate(()=>localStorage.patternDungeonActiveRunV32);
  await ui(p,'#daily');await ui(p,'[data-a=dailyStart]');
  await p.waitForFunction(()=>S?.mode==='play');

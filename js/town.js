@@ -43,7 +43,7 @@ function talk(id){
   if(id==='bran')return say(id,ex2?'그 흠집은 심연의 것이군. 손질해 주지.':'쇳소리를 따라 룬을 이어 봐. 검은 힘보다 타이밍이 먼저지.',[['forge:open','[공격 강화]']].concat(C1,[['say:bran:anvil','[모루 이야기]']]));
   if(id==='mira')return say(id,S.hp>=S.maxHp?'오늘은 차만 마셔도 되겠어.':'여기서는 몬스터도 시간도 널 쫓지 않아. 지친 몸을 쉬어 가.',[['inn:open','[유료 휴식]'],['say:mira:legend','[전설 이야기]']]);
   if(id==='lia')return say(id,ex>=10?'더 깊은 곳의 문양을 가져왔구나.':'이 선들을 기억해. 사라져도 순서가 네 안에 남아 있으면 돼.',C1.concat([['lia:practice','[특수 패턴 연습]']]));
-  if(id==='mu')return say(id,ex>=10?'깊이 내려갔군. 새 물건을 보여 주지.':'힘은 공짜가 아니야. 버릴 기억이 있다면 내게 팔아.',[['mu:buy','[퍽 구매]'],['mu:sell','[퍽 판매]'],['say:mu:who','[정체를 묻기]']].concat(C1));
+  if(id==='mu')return say(id,ex>=10?'깊이 내려갔군. 새 물건을 보여 주지.':'힘은 공짜가 아니야. 버릴 기억이 있다면 내게 팔아.',[['mu:buy','[퍽 구매]'],['mu:sell','[퍽 판매]'],['xch:open','[별조각 교환]'],['say:mu:who','[정체를 묻기]']].concat(C1));
   if(id==='loen')return say(id,'열 층마다 비상구가 열려. 하지만 닫힌 전투 중에는 도망칠 수 없다.',[['gate:open','[던전 입장/복귀]'],['say:loen:exit','[비상구 안내]']].concat(C1.length?C1:[]));
 }
 function vinteract(t){
@@ -77,7 +77,7 @@ function bagModal(){
   const rl=RELICS.filter(r=>S.rel[r.id]>0).map(r=>r.t+'x'+S.rel[r.id]).join(', ')||'-';
   const cu=S.curses.map(id=>CURSES.find(c=>c.id===id).t).join(', ')||'-';
   const qs=Object.keys(QD).filter(k=>QD[k].un()).map(k=>QD[k].n+': '+['미수락','진행 중','보고 대기','완료'][rdQ(k)]).join('<br>');
-  panel('가방','<div class="stats"><div><span>HP</span><b class="num">'+S.hp+'/'+S.maxHp+'</b></div><div><span>ATK</span><b class="num">'+atkE()+'</b><small>상한 '+atkCap()+'</small></div><div><span>골드</span><b class="num gold">'+S.gold+'G</b></div><div><span>직업 자원</span><b class="num">'+S.cr+'/3</b></div></div><p class="sm">직업: '+CLS[S.cls].name+' · '+CLS[S.cls].res+(effOf()?'<br>이펙트: '+effOf().name+' ('+effOf().desc+')':'')+'<br>퍽('+S.perks.length+'/'+MAXPERK+'): '+pk+'<br>유물: '+rl+'<br>저주: '+cu+(S.tmpAtk||S.tmpGlyph?'<br>다음 전투 임시 효과: '+[S.tmpAtk&&'피해 +8%',S.tmpGlyph&&'문양 +8%'].filter(Boolean).join(', '):'')+'</p>'+B('bagBuild','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+Bv('close','닫기')+B('rst','','런 포기'));
+  panel('가방','<div class="stats"><div><span>HP</span><b class="num">'+S.hp+'/'+S.maxHp+'</b></div><div><span>ATK</span><b class="num">'+atkE()+'</b><small>상한 '+atkCap()+'</small></div><div><span>골드</span><b class="num gold">'+S.gold+'G</b></div><div><span>별조각 · 별</span><b class="num">'+(S.shards||0)+' · '+(S.stars||0)+'★</b></div><div><span>직업 자원</span><b class="num">'+S.cr+'/3</b></div></div><p class="sm">직업: '+CLS[S.cls].name+' · '+CLS[S.cls].res+(effOf()?'<br>이펙트: '+effOf().name+' ('+effOf().desc+')':'')+'<br>퍽('+S.perks.length+'/'+MAXPERK+'): '+pk+'<br>유물: '+rl+'<br>저주: '+cu+(S.tmpAtk||S.tmpGlyph?'<br>다음 전투 임시 효과: '+[S.tmpAtk&&'피해 +8%',S.tmpGlyph&&'문양 +8%'].filter(Boolean).join(', '):'')+'</p>'+B('bagBuild','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+Bv('close','닫기')+B('rst','','런 포기'));
 }
 /* ---------- Services ---------- */
 function useOf(k){const u=S.uses[S.round]||(S.uses[S.round]={});return u[k]||0;}
@@ -296,6 +296,7 @@ function vact(code){
   if(a==='talk')return talk(p[1]);
   if(a==='say'){const t=STORY[p[1]][p[2]];return say(p[1],t,[['talk:'+p[1],'돌아가기']]);}
   if(a==='enter')return enterDungeon();
+  if(a==='xch')return p[1]==='open'?exchangeModal():exchangeBuy(+p[1]);
   if(a==='gate')return gateModal();
   if(a==='forge'){
     if(p[1]==='open')return forgeModal();

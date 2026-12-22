@@ -187,8 +187,17 @@ function buildReward(mode){
   }
   return[L,Mi,R];
 }
+/* v5.2 battle stars (stage-clear rating): win, no damage, no mistakes. Every 9 stars pays a bonus. */
+function battleStars(){
+  const st=1+(S.stageHurt?0:1)+(S.stageMiss?0:1);
+  const before=S.stars||0;S.stars=before+st;
+  const bonus=Math.floor(S.stars/9)-Math.floor(before/9);
+  if(bonus>0){S.gold+=60*bonus;S.starBonus=60*bonus;}else S.starBonus=0;
+  return st;
+}
 function rewardModal(mode){
   if(S.post)S.post.phase='reward';
+  S.lastStars=battleStars();metaBattleWon(S.lastStars,mode);
   S.rw={mode,cards:buildReward(mode),sel:-1,claimed:false,reroll:mode==='shop'&&P(94)?1:0};
   saveRun();renderReward();
 }
@@ -203,12 +212,13 @@ function renderReward(){
   if(!c)btn=B('rok','disabled','카드를 선택하세요','go');
   else if(c.paid)btn=B('rok',S.gold<c.price?'disabled':'',S.gold<c.price?(c.price-S.gold)+'G 부족':'구매 '+c.price+'G','go');
   else btn=B('rok','','획득','go');
-  const sub=(S.lastGrowth&&r.mode==='boss'?'<p class="growth">'+S.lastGrowth+'</p>':'')+'<p class="sm">+'+(S.lastGold||0)+'G 획득 · 보유 <b class="num gold">'+S.gold+'G</b> · 퍽 '+S.perks.length+'/'+MAXPERK+'</p>';
+  const ls=S.lastStars||1,stars='<p class="gold">'+'★'.repeat(ls)+'<small>'+'☆'.repeat(3-ls)+'</small></p><p class="hint">승리 · 무피격 · 무실수 — 별 '+(S.stars||0)+'개'+(S.starBonus?' · 별 보상 +'+S.starBonus+'G':' (9개마다 +60G)')+'</p>';
+  const sub=stars+(S.lastGrowth&&r.mode==='boss'?'<p class="growth">'+S.lastGrowth+'</p>':'')+'<p class="sm">+'+(S.lastGold||0)+'G 획득 · 보유 <b class="num gold">'+S.gold+'G</b> · 퍽 '+S.perks.length+'/'+MAXPERK+'</p>';
   openModal('<h2>'+title+'</h2>'+sub+'<p class="hint">세 장 중 하나만 획득합니다'+(r.mode==='shop'?' · 오른쪽은 유료 카드':'')+'</p><div class="rcards">'+r.cards.map((x,i)=>cardHtml(x,i,sel)).join('')+'</div>'+btn+(r.reroll&&r.cards[2].paid?B('rroll','','유료 카드 리롤 (1회)'):''),true);
   mbox.querySelectorAll('canvas[data-ic]').forEach(cv=>drawIcon(cv,cv.dataset.ic));
 }
 function grantCard(c){
-  if(c.k==='perk')takePerk(c.perk);
+  if(c.k==='perk'){takePerk(c.perk);missionProgress('perks');}
   else if(c.k==='atk1')addAtk(1);
   else if(c.k==='tmpA')S.tmpAtk=1;
   else if(c.k==='tmpG')S.tmpGlyph=1;

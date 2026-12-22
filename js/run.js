@@ -159,6 +159,7 @@ function newGame(cls='sword',saved,config={}){
     for(const k of keys)if(saved[k]!==undefined&&!['__proto__','prototype','constructor','v','t','ms','enemy'].includes(k)&&!VOLATILE.has(k))S[k]=saved[k];
     S.dh=S.hp;
   }
+  if(!saved&&!config.daily){const sg=readMeta().startGold;if(sg)S.gold+=sg;}
   updateHUD();
   if(config.daily){showScreen(null);fit();takePerk(PERKS[config.perk-1]);return nextFloor();}
   if(!saved||S.scene==='village')return enterVillage(saved?.pos);

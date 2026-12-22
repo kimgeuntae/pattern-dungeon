@@ -438,7 +438,6 @@ if __name__ == '__main__':
     root = os.getcwd()
     srcd = os.path.join(os.path.dirname(__file__), 'src')
     walk_sheet().save(os.path.join(root, 'assets/walk.png'), optimize=True)
-    fighter_sheet().save(os.path.join(root, 'assets/fighters.png'), optimize=True)
     bg = grade(Image.open(os.path.join(srcd, 'ashfall_src.webp')))
     bg.save(os.path.join(root, 'assets/ashfall.webp'), quality=88, method=6)
     props_regrade(Image.open(os.path.join(srcd, 'props_src.png')).convert('RGBA')).save(os.path.join(root, 'assets/props.png'), optimize=True)
