@@ -318,3 +318,27 @@ body.lowstim *{animation:none!important}
 #vfl,#hRes{color:var(--gold);background:var(--navyD);padding:5px;border:1px solid var(--oakL);cursor:pointer}
 #hRes{display:flex;gap:3px}
 #mbox .qlog button[data-a=v]:not(.rcard):not(.chest){font-size:13px;margin:2px 0;padding:8px}
+
+/* Keep the playfield square and give the thumb area priority on short screens. */
+#gwrap{gap:7px;padding:8px 4px 7px}
+#grid{flex:none;touch-action:none;-webkit-touch-callout:none}
+#battle{max-height:clamp(150px,calc(100dvh - min(100vw,440px) - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),312px)}
+#hPerks{flex-wrap:nowrap;gap:3px}
+#hPerks .pk{width:min(30px,calc((100% - 33px)/12));height:auto;aspect-ratio:1}
+#mbox #pzc{width:min(calc(100% - 10px),344px,49dvh)}
+@media(max-width:380px),(max-height:690px){
+  #hud{padding: max(4px,env(safe-area-inset-top)) 5px 4px}
+  #hud .hrow{gap:4px}
+  .hchip{padding:0 4px;gap:2px}
+  .hchip img{width:16px;height:16px}
+  .hchip b{font-size:15px}
+  #hDiff{font-size:10px;padding-inline:2px}
+  #hPerks{min-height:24px;margin-top:3px}
+  #hRes{padding:4px;gap:2px}
+}
+@media(orientation:landscape) and (max-height:510px){
+  #app{max-width:880px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #hud{grid-column:1/-1}
+  #gwrap{grid-column:2;grid-row:2;min-width:0}
+  #battle{grid-column:1;grid-row:2;align-self:center;max-height:100%;object-fit:contain}
+}

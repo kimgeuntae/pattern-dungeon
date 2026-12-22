@@ -1,0 +1,50 @@
+// Run with Node, Playwright and Chrome. The test uses a disposable browser profile.
+const { chromium }=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const {resolve}=require('node:path');
+const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).href;
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome'});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(17000);
+  const cdp=await page.context().newCDPSession(page);
+  const tap=async s=>page.locator(s).first().tap();
+  await page.goto(url,{waitUntil:'domcontentloaded'});console.log(await page.title());
+  await tap('#bStart');await tap('.card');await tap('#vfl');await tap('[data-i=enter]');
+  const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.patternDungeonActiveRunV32));
+  await page.waitForFunction(()=>document.querySelector('#tsec').textContent);
+  await tap('#bMenu');
+  let before=await snapshot();
+  for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>Math.abs(document.querySelector('#grid').width)>0);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    const rect=async sel=>page.locator(sel).boundingBox();
+    const [r,bar,menu]=await Promise.all(['#grid','#bar','#bMenu'].map(rect));
+    console.log(width,height,'board',r.width,'touch',Math.round(r.width*138/600),'gap',Math.round(r.width*206/600),Math.round(r.width*184/600));
+    assert(r.width===r.height&&r.y+r.height<=height+.5&&r.x>=0&&r.x+r.width<=width+.5);
+    assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
+    if(height>width)assert(r.width>=width*.89);
+  }
+  await page.reload();await tap('#bStart');await tap('[data-a=cont]');await tap('[data-a=skipCount]');
+  const resumed=await snapshot();assert.deepEqual(resumed.pat,before.pat);assert(resumed.ms<=before.ms+50);
+  const board=await page.locator('#grid').boundingBox();
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1,radiusX:8,radiusY:8}]});
+  let from;
+  for(const v of resumed.pat){
+    const x=board.x+board.width*(94+206*(v%3))/600,y=board.y+board.height*(116+184*Math.floor(v/3))/600;
+    if(!from)await touch('touchStart',x-0.101*board.width,y);
+    else for(let i=1;i<=5;i++)await touch('touchMove',from.x+(x-from.x)*i/5,from.y+(y-from.y)*i/5);
+    from={x,y};
+  }
+  await touch('touchEnd');
+  await page.waitForFunction(()=>JSON.parse(localStorage.patternDungeonActiveRunV32).combo===1);
+  console.log('Touch attack',resumed.pat,(await snapshot()).enemy.hp);
+  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT,scale:'css'});
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

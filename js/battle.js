@@ -242,7 +242,10 @@ function dmgNum(d,crit,big){
 
 /* ---------- Input ---------- */
 function gpos(e){const r=gc.getBoundingClientRect();return{x:(e.clientX-r.left)*GS/r.width,y:(e.clientY-r.top)*GS/r.height};}
-const DP=i=>({x:135+(i%3)*165,y:150+Math.floor(i/3)*165});
+// Room for the combo above and two status lines below. A knight move
+// passes at least 84 units from any third dot, outside the touch radius.
+const DOT_HIT=69;
+const DP=i=>({x:94+(i%3)*206,y:116+Math.floor(i/3)*184});
 function sparkAt(i,col){const d=DP(i);for(let k=0;k<10;k++){const a=Math.random()*6.283,sp=2+Math.random()*4;gparts.push({x:d.x,y:d.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,l:.35+Math.random()*.3,c:k%3?(col||PC.gold):PC.cream});}grings.push({x:d.x,y:d.y,r:20,vr:4,life:.25,col:col||PC.gold});}
 function pushDot(i){S.seq.push(i);S.lastAdd=performance.now();sfx.dot(S.seq.length-1);sparkAt(i);}
 function addDot(i){
@@ -265,7 +268,7 @@ function hitTest(){
   for(let i=0;i<9;i++){
     if(S.seq.includes(i)||S.frozen.includes(i))continue;
     const d=DP(i),dist=Math.hypot(d.x-p.x,d.y-p.y);
-    if(dist<58)c.push([dist,i]);
+    if(dist<DOT_HIT)c.push([dist,i]);
   }
   c.sort((a,b)=>a[0]-b[0]);
   for(const q of c){
@@ -280,10 +283,26 @@ gc.addEventListener('pointerdown',e=>{
   try{gc.setPointerCapture(e.pointerId);}catch(_){}
   S.pid=e.pointerId;S.drag=true;S.seq=[];S.auto=0;S.bad=false;S.res=null;S.tapT=0;S.rhythmBad=false;S.ptr=gpos(e);hitTest();
 });
-gc.addEventListener('pointermove',e=>{if(!S||!S.drag||e.pointerId!==S.pid)return;e.preventDefault();S.ptr=gpos(e);hitTest();});
-function endDrag(e){if(!S||!S.drag||(e&&e.pointerId!==S.pid))return;S.drag=false;S.ptr=null;finish();}
+gc.addEventListener('pointermove',e=>{
+  if(!S?.drag||e.pointerId!==S.pid)return;
+  e.preventDefault();
+  const samples=e.getCoalescedEvents?.();
+  for(const sample of samples?.length?samples:[e]){
+    S.ptr=gpos(sample);hitTest();
+    if(!S.drag)break;
+  }
+});
+function endDrag(e){
+  if(!S?.drag||e.pointerId!==S.pid)return;
+  // A fast flick can end on the last dot without a final move event.
+  S.ptr=gpos(e);hitTest();
+  if(!S.drag)return;
+  S.drag=false;S.ptr=null;finish();
+}
 gc.addEventListener('pointerup',endDrag);
-gc.addEventListener('pointercancel',cancelStroke);
+for(const type of ['pointercancel','lostpointercapture']){
+  gc.addEventListener(type,e=>{if(S?.pid===e.pointerId)cancelStroke();});
+}
 function finish(){
   if(S.mode!=='play')return;
   const q=S.seq;
