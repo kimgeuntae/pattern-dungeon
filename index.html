@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1f3b">
-<title>패턴 던전 (PATTERN DUNGEON) v3.5.1</title>
+<title>패턴 던전 (PATTERN DUNGEON) v4.0</title>
 <!-- Neo둥근모 webfont: https://github.com/neodgm/neodgm-webfont (SIL Open Font License 1.1) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css">
-<link rel="stylesheet" href="css/style.css?v=3.5.1">
+<link rel="stylesheet" href="css/style.css?v=4.0">
+<link rel="stylesheet" href="css/expedition.css?v=4.0">
 </head>
 <body>
 <div id="notice" role="status" hidden></div>
@@ -36,11 +37,11 @@
     <div class="tbox">
       <img src="assets/title.webp" alt="패턴 던전 타이틀 일러스트" draggable="false">
       <button id="bStart">START</button>
-      <button id="bSet">설정</button>
+      <div class="nav"><button class="pbtn" id="daily">데일리</button><button class="pbtn" id="codex">도감</button><button id="bSet">설정</button></div>
     </div>
   </div>
 
-  <div id="sel" class="screen"><h2>영웅 선택</h2><div class="sub">함께 던전에 들어갈 영웅을 고르세요</div><div id="cards"></div></div>
+  <div id="sel" class="screen"><button class="pbtn" id="backTitle">타이틀로</button><h2>영웅 선택</h2><div class="sub">함께 던전에 들어갈 영웅을 고르세요</div><div id="cards"></div></div>
 
   <div id="vil" class="screen">
     <div id="vhud">
@@ -60,17 +61,19 @@
   <div id="fade"></div>
 </div>
 
-<script src="js/data.js?v=3.5.1"></script>
-<script src="js/pattern.js?v=3.5.1"></script>
-<script src="js/audio.js?v=3.5.1"></script>
-<script src="js/battle.js?v=3.5.1"></script>
-<script src="js/rewards.js?v=3.5.1"></script>
-<script src="js/perkicons.js?v=3.5.1"></script>
-<script src="js/run.js?v=3.5.1"></script>
-<script src="js/village.js?v=3.5.1"></script>
-<script src="js/town.js?v=3.5.1"></script>
-<script src="js/render.js?v=3.5.1"></script>
-<script src="js/art.js?v=3.5.1"></script>
-<script src="js/main.js?v=3.5.1"></script>
+<script src="js/data.js?v=4.0"></script>
+<script src="js/pattern.js?v=4.0"></script>
+<script src="js/audio.js?v=4.0"></script>
+<script src="js/battle.js?v=4.0"></script>
+<script src="js/rewards.js?v=4.0"></script>
+<script src="js/perkicons.js?v=4.0"></script>
+<script src="js/run.js?v=4.0"></script>
+<script src="js/village.js?v=4.0"></script>
+<script src="js/town.js?v=4.0"></script>
+<script src="js/render.js?v=4.0"></script>
+<script src="js/art.js?v=4.0"></script>
+<script src="js/runes.js?v=4.0"></script>
+<script src="js/journal.js?v=4.0"></script>
+<script src="js/main.js?v=4.0"></script>
 </body>
 </html>

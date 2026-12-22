@@ -237,7 +237,7 @@ function vdraw(tm){
     const bob=V.walk?Math.abs(Math.sin(V.walk*Math.PI))*-2:0,br=V.walk?0:Math.floor(tm/500)%2;
     c.fillStyle='rgba(14,11,22,.4)';c.beginPath();c.ellipse(V.x,V.y+12,11,4,0,0,7);c.fill();
     if(heroImg){c.drawImage(heroImg,Math.round(V.x-12),Math.round(V.y-18+bob),24,30);}
-    else spr(c,CLS[S.cls].spr,Math.round(V.x-12),Math.round(V.y-16+bob),2,V.face<0,null,false,null,br);
+    else if(!heroAtlas(c,Object.keys(CLS).indexOf(S.cls),V.x-19,V.y-23+bob-br,38))spr(c,CLS[S.cls].spr,Math.round(V.x-12),Math.round(V.y-16+bob),2,V.face<0,null,false,null,br);
   }});
   items.sort((a,b)=>a.y-b.y).forEach(it=>it.f());
   /* chimney smoke */

@@ -145,6 +145,7 @@ function drawPerk(slot,tiers,avoid){
   if(S.perks.length>=MAXPERK)return null;
   const av=perkPool(slot,tiers).filter(p=>!(avoid||[]).includes(p.id));
   if(!av.length)return null;
+  const synergistic=synergyPick(av);if(synergistic)return synergistic;
   const W={C:55,R:30,E:12,L:3};let tot=0;const w=av.map(p=>{tot+=W[p.g];return W[p.g];});
   let r=roll()*tot,i=0;while(i<av.length-1&&(r-=w[i])>=0)i++;
   return av[i];
@@ -178,6 +179,10 @@ function buildReward(mode){
   else if(mode==='shop')R=cPaid();
   else if(mode==='elite'){const p=pk('glyph');R=p?cPerk(p,'문양'):cTmpG();}
   else{const p=roll()<.35?pk('glyph'):null;R=p?cPerk(p,'문양'):cTmpG();}
+  if(S.stage===1&&!S.daily&&S.perks.length<MAXPERK){
+    const options=perkPool('glyph').filter(p=>evolutionOf(p.id));
+    if(options.length)R=cPerk(options[rand(options.length)],'문양');
+  }
   return[L,Mi,R];
 }
 function rewardModal(mode){
@@ -187,7 +192,7 @@ function rewardModal(mode){
 }
 function cardHtml(c,i,sel){
   const cant=c.paid&&S.gold<c.price;
-  return '<button class="rcard'+(sel===i?' sel':'')+(sel>=0&&sel!==i?' dim':'')+(c.rar?' r'+c.rar:'')+(c.paid?' paid':'')+'" data-a="rpick" data-i="'+i+'" aria-pressed="'+(sel===i)+'" aria-label="'+c.slot+' '+c.t+'"><em class="slot">'+c.slot+'</em><canvas width="40" height="40" data-ic="'+c.icon+'"></canvas><b>'+c.t+'</b><span>'+c.d+'</span><i class="tag'+(c.paid?' price':'')+(cant?' short':'')+'">'+(c.paid?c.price+'G':(c.tag||'무료'))+'</i>'+(sel===i?'<i class="chk">✔</i>':'')+'</button>';
+  return '<button class="rcard'+(sel===i?' sel':'')+(sel>=0&&sel!==i?' dim':'')+(c.rar?' r'+c.rar:'')+(c.paid?' paid':'')+'" data-a="rpick" data-i="'+i+'" aria-pressed="'+(sel===i)+'" aria-label="'+c.slot+' '+c.t+'"><em class="slot">'+c.slot+'</em><canvas width="40" height="40" data-ic="'+c.icon+'"></canvas><b>'+c.t+'</b><span>'+c.d+'</span>'+(c.perk&&synergyLine(c.perk.id)?'<strong class="synergy">'+synergyLine(c.perk.id)+'</strong>':'')+'<i class="tag'+(c.paid?' price':'')+(cant?' short':'')+'">'+(c.paid?c.price+'G':(c.tag||'무료'))+'</i>'+(sel===i?'<i class="chk">✔</i>':'')+'</button>';
 }
 function renderReward(){
   const r=S.rw,sel=r.sel,c=sel>=0?r.cards[sel]:null;
@@ -316,15 +321,19 @@ Object.assign(ACT,{
   curse:i=>{const c=S.cursePick[i];if(!c)return;takeCurse(c);S.cursePick=null;sfx.warn();updateHUD();runQ();},
   endless:()=>{advance();},
   retry:()=>{closeModal();showSelect();},
-  yes:()=>{closeModal();clearSave();showSelect();},
+  yes:()=>{closeModal();clearSave();if(S.daily){showTitle();dailyMenu();}else showSelect();},
   no:()=>{closeModal();}
 });
 function takePerk(p){
   if(!p||S.acq.includes(p.id)||S.perks.length>=MAXPERK)return;
   const id=p.id;S.perks.push(id);S.acq.push(id);
-  if(id===44)addAtk(2);
+  const recipe=evolutionOf(id);
+  if(recipe&&evolved(recipe.id)&&!S.seenBuilds.includes(recipe.id)){
+    S.seenBuilds.push(recipe.id);showBanner('진화 · '+recipe.name);
+  }
+  if(id===44)S.gain44=addAtk(2);
   else if(id===79){S.maxHp+=40;S.hp=Math.min(S.maxHp,S.hp+40);}
-  else if(id===98){const o=Object.keys(CLS).filter(k=>k!==S.cls);S.trait=o[rand(o.length)];if(S.trait==='sword'){S.maxHp+=12;S.hp+=12;}if(S.trait==='mage')addAtk(2);}
+  else if(id===98){const o=['sword','mage','bard','rogue'].filter(k=>k!==S.cls);S.trait=o[rand(o.length)];if(S.trait==='sword'){S.maxHp+=12;S.hp+=12;}if(S.trait==='mage')S.gain98=addAtk(2);}
   else if(id===99)S.dbl=1;
   if(id===100){S.maxHp+=S.perks.length;S.hp+=S.perks.length;}
   else if(P(100)){S.maxHp+=1;S.hp+=1;}

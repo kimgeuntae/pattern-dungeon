@@ -334,10 +334,14 @@ const CLS={
  sword:{name:'검사',en:'SWORDSMAN',hp:120,atk:20,spr:SPR.hero,desc:'돌진 뒤 초승달 검기. 체력이 높다.',res:'직선/교차 성공 +1 · 3에서 다음 공격 +12%'},
  mage:{name:'마법사',en:'MAGE',hp:80,atk:24,spr:SPR.mage,desc:'콤보에 따라 커지는 파이어볼.',res:'6점 이상 성공 +1 · 3에서 다음 공격 +18%'},
  bard:{name:'바드',en:'BARD',hp:90,atk:16,spr:SPR.bard,desc:'성공마다 HP +2, 음표 최대 5개.',res:'연속 3회 성공 +1 · 3에서 공격 후 HP +5'},
- rogue:{name:'도적',en:'ROGUE',hp:85,atk:14,spr:SPR.rogue,desc:'치명타 25%(×1.5), 3~5회 연속 베기.',res:'나이트/시간 50%↑ 성공 +1 · 3에서 치명타 확정'}
+ rogue:{name:'도적',en:'ROGUE',hp:85,atk:14,spr:SPR.rogue,desc:'치명타 25%(×1.5), 3~5회 연속 베기.',res:'나이트/시간 50%↑ 성공 +1 · 3에서 치명타 확정'},
+ monk:{name:'수도승',en:'MONK',hp:110,atk:18,spr:SPR.hero,desc:'두 번의 장풍으로 적을 밀어낸다.',res:'중앙 통과 +1 · 3에서 보호막 10과 피해 +8%'},
+ alchemist:{name:'연금술사',en:'ALCHEMIST',hp:88,atk:19,spr:SPR.mage,desc:'폭발하는 시약을 던진다.',res:'방향 전환 2회 +1 · 3에서 화상과 독 2중첩'}
 };
 /* effect W multipliers (cap 1.18). Multi-hit totals always equal computed damage */
 const EFF={
+ monk:[{id:'palm',name:'나선장',desc:'장풍 3회 · ×1.10',s:{cross:false,n:3,mult:1.10}},{id:'bell',name:'금강종',desc:'거대 장풍 · ×1.15',s:{size:2,mult:1.15}}],
+ alchemist:[{id:'rain',name:'황금비',desc:'시약 4개 낙하 · ×1.12',s:{rain:true,n:4,mult:1.12}},{id:'blast',name:'용광로',desc:'거대 폭발 · ×1.15',s:{size:2.3,n:1,mult:1.15}}],
  sword:[{id:'tri',en:'TRIPLE',name:'삼중 검기',desc:'검기 3갈래 · ×1.12',s:{n:3,mult:1.12}},
   {id:'moon',en:'CRESCENT',name:'초승달 검기',desc:'크고 넓은 검기 · ×1.06',s:{size:2.2,mult:1.06}},
   {id:'cross',en:'CROSS',name:'십자 검기',desc:'X자 2연속 검기 · ×1.10',s:{n:2,mult:1.10,cross:true}}],

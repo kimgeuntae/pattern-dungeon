@@ -1,5 +1,5 @@
 /* ---------- Run management: save, village hub, checkpoint ---------- */
-const SKEY='patternDungeonActiveRunV32';
+const MAIN_KEY='patternDungeonActiveRunV32',DAILY_KEY='patternDungeonDailyV4';let SKEY=MAIN_KEY;
 const PERSIST=['cls','eff','perks','acq','sold','rel','curses','stage','gold','atk','maxHp','hp','runBest','fightBest','kills','maxClear','rooms','lastShop','tmpAtk','tmpGlyph','post','rw','ch','ev','lastGold','lastGrowth','life','cr','streak','trait','medal','carry','carryIn','buys','threat','eliteBlock','doorNext','nextFirst','noHeal','sword','hpGain','k77','spent99','dbl','latestExit','maxExit','uses','stocks','round','qs','flags','rr','lastEv','scene','runId'];
 function mkS(cls){
   const K=CLS[cls];
@@ -20,10 +20,10 @@ let observed=null, conflict=false, lastWrite=0, delayTimer=0, suspendedAt=null;
 function notice(message){
   const el=$('#notice');el.textContent=message;el.hidden=!message;
 }
-function readSnapshot(){
+function readSnapshot(key=SKEY){
   if(!hasLS)return null;
   try{
-    const o=JSON.parse(localStorage.getItem(SKEY));
+    const o=JSON.parse(localStorage.getItem(key));
     if(!o||!Object.hasOwn(CLS,o.cls)||!Number.isSafeInteger(o.stage)||o.stage<1||!(o.hp>0))return null;
     if(![1,2].includes(o.v)||!Array.isArray(o.perks)||!o.perks.every(n=>PERKS[n-1]?.id===n))return null;
     return o;
@@ -140,6 +140,7 @@ function restoreBattle(saved){
   }
 
 
+  if(S.choice)return renderChoice();
   if(S.mode==='reveal')S.revealUntil=now+saved.ms;
   else{S.mode='play';S.t0=now+saved.ms-S.limit*1000;}
   updateHUD();recoveryCountdown();
@@ -152,13 +153,14 @@ function newGame(cls='sword',saved,config={}){
   Object.assign(F,{hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUntil:0,zoom:0,lines:0});
   Object.assign(C,{n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0,glow:0,red:0,vis:0});
   heroImg=custom[cls]||null;M=null;
-  S=mkS(cls);S.seed=S.runId;S.rng=seedOf(S.seed);
+  heroSkin=readBook().skin;S=mkS(cls);initAdventure(config);
   if(saved){
     const keys=saved.v===1?PERSIST:Object.keys(saved);
     for(const k of keys)if(saved[k]!==undefined&&!['__proto__','prototype','constructor','v','t','ms','enemy'].includes(k)&&!VOLATILE.has(k))S[k]=saved[k];
     S.dh=S.hp;
   }
   updateHUD();
+  if(config.daily){showScreen(null);fit();takePerk(PERKS[config.perk-1]);return nextFloor();}
   if(!saved||S.scene==='village')return enterVillage(saved?.pos);
   showScreen(null);fit();
   if(S.scene==='safe')return safeRoom(true);
@@ -207,7 +209,7 @@ function enterDungeon(){
 ACT.next=()=>{advance();};
 ACT.town=()=>{enterVillage();};
 ACT.close=()=>{closeModal();};
-ACT.finish=()=>{clearSave();showTitle();};
+ACT.finish=()=>{finishAdventure(true);clearSave();S.mode='over';reportModal(S.summary);};
 ACT.v=i=>vact(i);
 ACT.pz=i=>pzAct(i);
 ACT.rst=()=>{openModal('<h2>런 포기?</h2><p class="say">현재 런이 종료됩니다. 기록(최고 층·콤보)은 유지됩니다.</p>'+B('yes','','포기하기','go')+B('no','','취소'));};

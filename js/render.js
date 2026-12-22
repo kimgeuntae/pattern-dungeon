@@ -78,7 +78,7 @@ function drawBattle(tm){
   if(M){c.beginPath();c.ellipse(MX+M.dx+M.kx,GROUND+1,M.w*.45,3.5,0,0,7);c.fill();}
   drawGhosts(c,bob,hw);
   if(!(F.hhurt>0&&Math.floor(tm/60)%2)){
-    const drawHero=(x,a)=>{c.globalAlpha=a;if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else if(!atlas(c,'party',Object.keys(CLS).indexOf(S.cls),x-9,GROUND-51-br,55))spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
+    const drawHero=(x,a)=>{c.globalAlpha=a;if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else if(!heroAtlas(c,Object.keys(CLS).indexOf(S.cls),x-9,GROUND-51-br,55))spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
     if(F.hx>8){drawHero(hxx-22,.18);drawHero(hxx-11,.32);}
     drawHero(hxx,1);
   }
@@ -89,7 +89,7 @@ function drawBattle(tm){
     if(M.elite)pal.O=PC.ember;
     if(M.boss&&M.phase>=2)pal.O=M.phase>=3?PC.ember:PC.gold;
     c.globalAlpha=Math.max(0,M.alpha);
-    if(!enemyArt(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
+    if(!enemyArt(c,tm)&&!pixEnemy(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
     c.globalAlpha=1;
     if(M.alpha>.5&&S.mode!=='over'){
       const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-(M.boss?81:M.sid==='slime'?34:M.sid==='goblin'?48:M.h);
@@ -174,7 +174,7 @@ function drawGrid(tm){
     const s0=DP(S.pat[0]);
     c.strokeStyle=PC.gold;c.lineWidth=6;c.setLineDash([12,9]);c.lineDashOffset=-tm/40;
     c.beginPath();c.arc(s0.x,s0.y,58+Math.sin(tm/180)*3,0,7);c.stroke();
-    if(P(91)&&S.mode==='play'&&!S.hide){const nx=DP(S.pat[Math.min(S.seq.length,S.pat.length-1)]);c.setLineDash([]);c.strokeStyle=PC.ink;c.lineWidth=10;c.beginPath();c.arc(nx.x,nx.y,61,0,7);c.stroke();c.strokeStyle=PC.cream;c.lineWidth=5;c.stroke();}
+    if((P(91)||S.hintCount>=3&&!S.daily)&&S.mode==='play'&&!S.hide){const nx=DP(S.pat[Math.min(S.seq.length,S.pat.length-1)]);c.setLineDash([]);c.strokeStyle=PC.ink;c.lineWidth=10;c.beginPath();c.arc(nx.x,nx.y,61,0,7);c.stroke();c.strokeStyle=PC.cream;c.lineWidth=5;c.stroke();}
     if(fx.includes('RHYTHM')){const ph=(tm%800)/800;c.setLineDash([]);c.globalAlpha=1-ph;c.strokeStyle=PC.ice;c.lineWidth=4;c.beginPath();c.arc(s0.x,s0.y,54+ph*25,0,7);c.stroke();}
     c.restore();
     if(fx.includes('REVERSE')&&lines)gt('시작',s0.x+(s0.x>300?-84:84),s0.y,14,PC.ice);
@@ -321,13 +321,13 @@ function drawGridCombo(c){
 const getBestStage=()=>hasLS?(+localStorage.getItem('patternDungeonBestStage')||0):0;
 function showScreen(n){['title','sel','vil'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
 function recHtml(){return '<div class="stats"><span>최고 층</span><b class="num">'+getBestStage()+'</b><span>한 전투 최고 콤보</span><b class="num">'+getBest()+'</b><span>누적 성공</span><b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span><span></span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span><span></span>':'')+'</div>';}
-function showTitle(){closeModal();S=null;projs.length=0;showScreen('title');refreshTitle();}
+function showTitle(){closeModal();S=null;M=null;SKEY=MAIN_KEY;seedRequest='';projs.length=0;showScreen('title');refreshTitle();}
 function buildCards(){
   const box=$('#cards');
   box.innerHTML=Object.keys(CLS).map(k=>{const K=CLS[k];return '<button class="card" data-k="'+k+'"><canvas width="56" height="64"></canvas><div><b>'+K.name+' <em>'+K.en+'</em></b><span class="st">HP <i class="num">'+K.hp+'</i> · ATK <i class="num">'+K.atk+'</i></span><small>'+K.desc+'</small><small class="res">◆ '+K.res+'</small></div></button>';}).join('');
   box.querySelectorAll('.card').forEach(b=>{
     const c=b.querySelector('canvas').getContext('2d');c.imageSmoothingEnabled=false;if(!atlas(c,'heroes',Object.keys(CLS).indexOf(b.dataset.k),0,4,56))spr(c,CLS[b.dataset.k].spr,4,4,4,false);
-    b.addEventListener('click',()=>{ensureAudio();sfx.ok();newGame(b.dataset.k);});
+    b.addEventListener('click',()=>{ensureAudio();sfx.ok();SKEY=MAIN_KEY;newGame(b.dataset.k,null,{seed:seedRequest});});
   });
 }
 function showSelect(){closeModal();S=null;projs.length=0;buildCards();showScreen('sel');}

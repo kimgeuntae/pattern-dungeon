@@ -73,7 +73,7 @@ function bagModal(){
   const rl=RELICS.filter(r=>S.rel[r.id]>0).map(r=>r.t+'x'+S.rel[r.id]).join(', ')||'-';
   const cu=S.curses.map(id=>CURSES.find(c=>c.id===id).t).join(', ')||'-';
   const qs=Object.keys(QD).filter(k=>QD[k].un()).map(k=>QD[k].n+': '+['미수락','진행 중','보고 대기','완료'][rdQ(k)]).join('<br>');
-  panel('가방','<div class="stats"><div><span>HP</span><b class="num">'+S.hp+'/'+S.maxHp+'</b></div><div><span>ATK</span><b class="num">'+atkE()+'</b><small>상한 '+atkCap()+'</small></div><div><span>골드</span><b class="num gold">'+S.gold+'G</b></div><div><span>직업 자원</span><b class="num">'+S.cr+'/3</b></div></div><p class="sm">직업: '+CLS[S.cls].name+' · '+CLS[S.cls].res+(effOf()?'<br>이펙트: '+effOf().name+' ('+effOf().desc+')':'')+'<br>퍽('+S.perks.length+'/'+MAXPERK+'): '+pk+'<br>유물: '+rl+'<br>저주: '+cu+(S.tmpAtk||S.tmpGlyph?'<br>다음 전투 임시 효과: '+[S.tmpAtk&&'피해 +8%',S.tmpGlyph&&'문양 +8%'].filter(Boolean).join(', '):'')+'</p>'+Bv('close','닫기')+B('rst','','런 포기'));
+  panel('가방','<div class="stats"><div><span>HP</span><b class="num">'+S.hp+'/'+S.maxHp+'</b></div><div><span>ATK</span><b class="num">'+atkE()+'</b><small>상한 '+atkCap()+'</small></div><div><span>골드</span><b class="num gold">'+S.gold+'G</b></div><div><span>직업 자원</span><b class="num">'+S.cr+'/3</b></div></div><p class="sm">직업: '+CLS[S.cls].name+' · '+CLS[S.cls].res+(effOf()?'<br>이펙트: '+effOf().name+' ('+effOf().desc+')':'')+'<br>퍽('+S.perks.length+'/'+MAXPERK+'): '+pk+'<br>유물: '+rl+'<br>저주: '+cu+(S.tmpAtk||S.tmpGlyph?'<br>다음 전투 임시 효과: '+[S.tmpAtk&&'피해 +8%',S.tmpGlyph&&'문양 +8%'].filter(Boolean).join(', '):'')+'</p>'+B('bagBuild','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+Bv('close','닫기')+B('rst','','런 포기'));
 }
 /* ---------- Services ---------- */
 function useOf(k){const u=S.uses[S.round]||(S.uses[S.round]={});return u[k]||0;}
@@ -135,9 +135,9 @@ function removePerk(id){
   const i=S.perks.indexOf(id);if(i<0)return;
   const cnt=S.perks.length;
   S.perks.splice(i,1);
-  if(id===44)S.atk-=2;
+  if(id===44)S.atk-=S.gain44??2;
   else if(id===79)S.maxHp-=40;
-  else if(id===98){if(S.trait==='sword')S.maxHp-=12;if(S.trait==='mage')S.atk-=2;S.trait=null;}
+  else if(id===98){if(S.trait==='sword')S.maxHp-=12;if(S.trait==='mage')S.atk-=S.gain98??2;S.trait=null;}
   else if(id===99)S.dbl=0;
   if(id===100)S.maxHp-=cnt;else if(S.perks.includes(100))S.maxHp-=1;
   S.atk=Math.max(CLS[S.cls].atk,S.atk);
@@ -167,7 +167,7 @@ function pzBegin(){
 function pzRender(){
   const st=pzStep();
   openModal('<h2>'+PZ.cfg.title+'</h2><p class="sm">'+st.text+'</p><canvas id="pzc" width="300" height="300"></canvas><p class="sm" id="pzm"></p>'+B('pz','data-i="reset"','다시')+(B('pz','data-i="hint" '+(PZ.fails<2?'disabled':''),'힌트'))+(st.flash&&PZ.replays>0?B('pz','data-i="replay"','REPLAY (1)'):'')+B('pz','data-i="close"','닫기'));
-  S.vclose=true;PZ.mtok=mt;
+  if(S)S.vclose=true;PZ.mtok=mt;
   const cv=mbox.querySelector('#pzc');
   cv.addEventListener('pointerdown',e=>{
     if(PZ.phase!=='play'||PZ.done)return;

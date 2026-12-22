@@ -30,6 +30,7 @@ let X={crit:false};
 const ROOMW=[['normal',82],['elite',7],['event',4],['treasure',3],['curse',2],['shop',2]];
 const isBattleRoom=t=>t==='normal'||t==='elite'||t==='curse'||t==='boss'||t==='tracker';
 function roomOf(fl){
+  if(S.daily)return S.rooms[fl]=fl===5?'boss':fl===4?'elite':'normal';
   if(S.rooms[fl])return S.rooms[fl];
   let t;
   const prev=S.rooms[fl-1]||'normal';
@@ -65,7 +66,8 @@ function startBattle(kind){
   S.timePen=0;S.rounds=0;S.fxHist=[];S.missB=0;S.first=true;S.firstHit=true;S.blockRound=false;S.blockWon=false;
   S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
   S.revenge=0;S.nextBonus=0;S.battleTmp={atk:S.tmpAtk,glyph:S.tmpGlyph};S.tmpAtk=0;S.tmpGlyph=0;
-  if(P(71))S.shield+=20;
+  S.fightBest=0;if(P(71))S.shield+=20;
+  if(evolved('ward'))S.shield+=15;
   if(S.nextFirst){S.firstBonus=S.nextFirst;S.nextFirst=0;}
   if(S.carryIn){S.carryNow=Math.min(S.carryIn,Math.round(M.maxHp*.05));S.carryIn=0;}
   S.ghost=S.hp;
@@ -98,8 +100,8 @@ function spawn(kind){
     if(kind==='curse'||S.doorNext){const c=FXKEYS.filter(k=>FXMIN[k]<=Math.max(8,st)&&!m.always.includes(k)&&okWith(m.always,k));if(c.length&&!m.pool.length)m.pool.push(c[rand(c.length)]);}
     if(P(93)||S.rel.turn>0)m.turn=Math.min(5,m.turn+1);
   }
-  const rows=SPR[m.sid];
-  M=Object.assign(m,{maxHp:m.hp,dh:m.hp,ghost:m.hp,ghostT:0,maxTurn:m.turn,w:rows[0].length*m.s,h:rows.length*m.s,alpha:1,dx:0,kx:0,flash:0,burn:0,poison:0,brk:0,frozen:0,weak:0,
+  const rows=SPR[m.sid],pd=!m.boss&&typeof pixDims==='function'?pixDims(m.sid):null;
+  M=Object.assign(m,{maxHp:m.hp,dh:m.hp,ghost:m.hp,ghostT:0,maxTurn:m.turn,w:pd?pd.w:rows[0].length*m.s,h:pd?pd.h:rows.length*m.s,alpha:1,dx:0,kx:0,flash:0,burn:0,poison:0,brk:0,frozen:0,weak:0,
     elite,trk,kind,actions:0,phase:1,shield:false,intent:'ATTACK',charging:false,needBlock:false,chgN:0,stops:0,vuln:false,delay:0,pdel:0,lastInt:'',enr3:false,sh:0,fxNext:null,rageOn:false,door:!!S.doorNext});
   S.doorNext=false;
   if(M.gim==='SHIELD'||M.needCross)M.shield=true;
@@ -161,6 +163,8 @@ function chooseFx(){
       }
     }
   }
+  l=l.slice(0,2);
+  if(st>=21&&l.includes('FROZEN')&&l.includes('CURSE'))l.pop();
   S.fxHist.unshift(l.slice());S.fxHist.length=Math.min(S.fxHist.length,2);
   return l;
 }
@@ -208,6 +212,11 @@ function nextPattern(){
   newRound();
   S.seq=[];S.res=null;S.drag=false;S.ptr=null;S.auto=0;S.bad=false;S.rhythmBad=false;S.hide=false;S.dark=false;S.lastBeep=false;S.tapT=0;
   S.limit=limitT()*(S.fxs.includes('DOUBLE')?2:1);
+  S.stance='base';
+  if(advanceChoice()&&prepareChoice())return;
+  startClock();
+}
+function startClock(){
   const rv=S.fxs.includes('MEMORY')?1.5:S.fxs.includes('DARKNESS')?1:0;
   if(rv){S.mode='reveal';S.revealUntil=performance.now()+rv*1000;}
   else{S.mode='play';S.t0=performance.now();}
@@ -325,7 +334,9 @@ function resolve(kind){
   saveRun(true);
   if(S)return performCommand(S.command);
 }
-function performCommand({kind}){
+function performCommand(command){
+  const {kind}=command;
+  recordAttempt(command);
   if(kind==='timeout'){S.mode='busy';S.res='bad';return miss(S,'TIME UP!');}
   const cur=S;S.mode='busy';
   if(S.def){S.res=kind==='miss'?'bad':'ok';return defStep(cur,kind!=='miss',S.bad?'FORBIDDEN!':'MISS!');}
@@ -374,7 +385,7 @@ async function miss(cur,msg){
 /* Attack visual spec. W (effect) only changes total multiplier; rogue multi-hit total is x1.00 */
 function buildSpec(kind,cls){
   const c=cls||S.cls,len=S.seq.length;
-  let sp={sword:{k:'wave',n:1,size:1,mult:1},mage:{k:'fire',n:1,size:1+Math.min(.8,S.combo*.06),mult:1},bard:{k:'note',n:Math.min(5,len),size:1,mult:1},rogue:{k:'dash',n:3+(S.combo>=5?1:0)+(S.combo>=10?1:0),size:1,mult:1}}[c];
+  let sp={monk:{k:'wave',n:2,size:.9,mult:1,cross:true},alchemist:{k:'fire',n:2,size:.8,mult:1,boom:true},sword:{k:'wave',n:1,size:1,mult:1},mage:{k:'fire',n:1,size:1+Math.min(.8,S.combo*.06),mult:1},bard:{k:'note',n:Math.min(5,len),size:1,mult:1},rogue:{k:'dash',n:3+(S.combo>=5?1:0)+(S.combo>=10?1:0),size:1,mult:1}}[c];
   const e=cls?null:effOf();
   if(e){const q=e.s;sp=Object.assign({},sp,q);if(q.nmul)sp.n*=q.nmul;if(q.extra)sp.n+=q.extra;if(q.combo)sp.n=Math.min(10,sp.n+S.combo);}
   sp.mult=1;
@@ -549,6 +560,9 @@ async function success(cur,kind){
   let sh=shape(S.seq);
   if(S.stepSh&&S.stepSh.length)sh=S.stepSh.concat([sh]).reduce((x,y)=>mergeSh(x,y));
   S.stepSh=null;
+  const hpBefore=M.hp,hands=families(S.Es),rune=runeEffects(sh,hands);
+  S.command.elapsedRatio=ratio;
+  if(S.stance==='gold'){S.gold+=12;rune.proc.push('+12G');}
   const full=S.cr>=3,prevC=S.combo;
   S.combo+=(P(52)&&roll()<pr(.15))?2:1;
   S.fightBest=Math.max(S.fightBest||0,S.combo);S.succ++;S.life=(S.life||0)+1;
@@ -568,7 +582,9 @@ async function success(cur,kind){
   updateHUD();sfx.combo(S.combo);comboFx(S.combo);
   // ----- Q (additive, 0.25~1.55) -----
   const bt=S.battleTmp||{};
-  let q=0;
+  let q=rune.bonus;
+  if(full&&S.cls==='monk'){S.shield+=10;q+=.08;}
+  if(full&&S.cls==='alchemist'){M.burn=3;M.poison=Math.min(3,M.poison+2);}
   if(P(2)&&sh.cr)q+=.20;
   if(P(13)&&sh.len>=8)q+=.18;
   if(P(14)&&sh.rows>=3&&sh.cols>=3)q+=.10;
@@ -613,19 +629,18 @@ async function success(cur,kind){
   X={crit:forced||roll()<ch};
   const K=X.crit?(P(35)?1.75:1.5):1;
   const A=atkE(),W=Wmult();
-  let D=Math.max(1,Math.round(A*Math.min(C0*V*P0*W*Q*K,4.5)*R));
+  let D=Math.max(1,Math.round(A*Math.min(C0*V*P0*W*Q*K,4.5)*R*(S.stance==='risk'?1.32:1)));
   S.firstHit=false;
   // ----- display -----
   fl(gr,120,58,{size:10,col:PC.gold,life:1.2,pop:gr==='PERFECT!!'});
   fl(DIFF[S.lv],120,70,{size:7,col:DCOL[S.lv],life:1.2});
-  let k=0;
-  if(sh.kn)fl('KNIGHT +'+Math.round((.10+(P(6)?.04:0))*100*sh.kn)+'%',4,80+7*k++,{size:5,col:PC.ice,life:1.2,al:'left'});
-  if(sh.cr)fl('CROSS +12%',4,80+7*k++,{size:5,col:PC.violet,life:1.2,al:'left'});
-  if(sh.len>=5)fl('LONG +8%',4,80+7*k++,{size:5,col:PC.ember,life:1.2,al:'left'});
+  const marks=rune.proc.concat(hands.map(handName));
+  marks.slice(0,3).forEach((name,i)=>fl(name,7,18+i*12,{size:7,col:i?PC.cream:PC.gold,life:1.6,al:'left'}));
   if(X.crit)fl('CRITICAL',120,46,{size:11,col:PC.ember,life:1.1,pop:1});
   // ----- fixed extras F (total <= floor(0.75*ATK)) -----
   let budget=Math.floor(.75*A);
   const ex=[],add=(v,col,t,big)=>{v=Math.min(budget,Math.round(v));if(v>0){budget-=v;ex.push([v,col,t,big]);}};
+  if(rune.extra)add(A*rune.extra,rune.color||PC.gold,'룬 공명');
   if(S.firstBonus){add(A*S.firstBonus,PC.gold,'KNIGHT AID');S.firstBonus=0;}
   if(S.carryNow){add(S.carryNow,PC.ember,'OVERFLOW');S.carryNow=0;}
   if(P(1)&&sh.line3)add(A*.20,PC.ember,'FLAME SLASH');
@@ -647,11 +662,13 @@ async function success(cur,kind){
   S.over=0;S.vamp=0;
   const alive=()=>S===cur;
   await runAttack(cur,'hit',D);if(!alive())return;
+  if(X.crit&&evolved('blood'))heal(6);
   X.crit=false;
   if(M.hp>0&&echo>0){fl('ECHO!',120,80,{size:7,col:PC.cream,life:1});await runAttack(cur,'hit',echo);if(!alive())return;}
   if(M.hp>0&&dbl>0){fl('DOUBLE!',120,80,{size:7,col:PC.cream,life:1});await runAttack(cur,'hit',dbl);if(!alive())return;}
   if(M.hp>0&&co>0){await coop(cur,co);if(!alive())return;}
   for(const e of ex){if(M.hp<=0)break;await sleep(110);if(!alive())return;doExtra(e);}
+  recordStrike({grade:gr,damage:hpBefore-M.hp,crit:K>1,hands,base:A,combo:C0,speed:V,pattern:P0,weapon:W,bonus:Q,critical:K,resist:R,stance:S.stance});
   // ----- status & class effects -----
   if(M.shield&&sh.cr){M.shield=false;fl('SHIELD BREAK!',MX,GROUND-M.h-26,{size:7,col:PC.ice,life:1.2});}
   if(M.hp>0){
@@ -671,6 +688,7 @@ async function success(cur,kind){
   if(full){S.cr=0;if(S.cls==='bard')heal(5);fl('CLASS BURST',HX+18,GROUND-60,{size:6,col:PC.gold,life:1});}
   else{
     let gain=0;
+    if(S.cls==='monk'&&sh.has5||S.cls==='alchemist'&&sh.turns>=2)gain=1;
     if(S.cls==='sword'&&(sh.line3>0||sh.cr>0))gain=1;
     if(S.cls==='mage'&&sh.len>=6)gain=1;
     if(S.cls==='bard'){S.streak++;if(S.streak>=3){gain=1;S.streak=0;}}
@@ -789,7 +807,7 @@ function defRound(){
 async function defStep(cur,ok,msg){
   const d=S.def;S.mode='busy';S.drag=false;S.ptr=null;
   if(ok){
-    d.i++;sfx.ok();
+    d.i++;if(evolved('ward'))S.shield+=5;sfx.ok();
     for(let k=0;k<20;k++){const a=Math.random()*6.283,sp=3+Math.random()*5;gparts.push({x:300,y:330,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.6,c:k%2?PC.ice:PC.cream});}
     fl('GUARD '+d.i+'/'+d.n+' OK',120,56,{size:9,col:PC.ice,life:.9,pop:1});
     if(d.i<d.n){await sleep(380);if(S!==cur)return;S.res=null;return defRound();}
@@ -819,8 +837,8 @@ async function kill(cur){
   const st=S.stage,boss=M.boss;
   /* finishCombo snapshot -> combo 0 */
   S.finishCombo=S.combo;
-  if(S.combo>rdo('patternDungeonBestComboV32'))sto('patternDungeonBestComboV32',S.combo);
-  S.runBest=Math.max(S.runBest||0,S.combo);
+  if(S.fightBest>getBest())sto('patternDungeonBestComboV32',S.fightBest);
+  S.runBest=Math.max(S.runBest||0,S.fightBest);
   S.combo=0;C.n=0;S.streak=0;S.battleTmp=null;
   let g=boss?Math.min(580,80+10*st):Math.min(130,30+5*st);
   if(M.elite)g=Math.round(g*1.5);
@@ -847,6 +865,7 @@ async function kill(cur){
   fl('+'+g+'G',MX,GROUND-30,{size:10,col:PC.gold,vy:-1,life:1.3});
   S.lastGold=g;S.lastGrowth=growth;
   await sleep(900);if(S!==cur)return;
+  if(S.daily&&st===5){finishAdventure(true);clearSave();S.mode='over';M=null;reportModal(S.summary);return;}
   const nextT=boss?null:roomOf(st+1);
   S.command=null;S.post={phase:'start',boss,st,mode:boss?'boss':nextT==='shop'?'shop':(M.kind==='curse'?'curse':M.elite?'elite':'normal')};
   M=null;
@@ -869,11 +888,10 @@ function buildPostQ(stage){
 }
 async function gameOver(cur){
   if(S.mode==='over')return;
-  S.mode='over';sfx.over();clearSave();
+  S.mode='over';sfx.over();finishAdventure(false,M?.kr+'에게 쓰러졌습니다.');clearSave();
   await sleep(500);if(S!==cur)return;
   const best=rdo('patternDungeonBestComboV32'),fb=Math.max(S.fightBest||0,S.runBest||0),isNew=fb>best;
   if(isNew)sto('patternDungeonBestComboV32',fb);
   if(S.stage>rdo('patternDungeonBestStage'))sto('patternDungeonBestStage',S.stage);
-  const pk=S.perks.map(id=>PERKS[id-1].name).join(', ')||'-';
-  openModal('<h2 class="bad">GAME OVER</h2><div class="stats"><div><span>도달 층</span><b class="num">'+S.stage+'F</b></div><div><span>처치</span><b class="num">'+S.kills+'</b></div><div><span>한 전투 최고 콤보</span><b class="num">'+fb+'</b>'+(isNew?' <em class="new">NEW!</em>':'')+'</div><div><span>역대 최고</span><b class="num">'+Math.max(best,fb)+'</b></div></div><p class="sm">퍽: '+pk+'</p>'+B('retry','','다시 시작','go'));
+  reportModal(S.summary);
 }
