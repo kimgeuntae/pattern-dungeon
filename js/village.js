@@ -86,11 +86,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(KMAP[e.key])V.keys[KMAP[e.key]]=0;});
 addEventListener('blur',()=>{V.keys={};V.joy=null;V.vx=V.vy=0;});
-const joy=$('#joy'),knob=$('#knob');
-function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}V.joy={x:dx,y:dy};knob.style.transform='translate('+(dx*R*.6)+'px,'+(dy*R*.6)+'px)';}
-joy.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();if(modalOn)return;try{joy.setPointerCapture(e.pointerId);}catch(_){}V.path=[];V.goal=null;joyMove(e);});
-joy.addEventListener('pointermove',e=>{if(V.joy)joyMove(e);});
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{V.joy=null;knob.style.transform='';}));
+/* joystick: drawn and handled by ui/screens.js (drawVillage) */
 $('#vAct').addEventListener('click',()=>{ensureAudio();if(modalOn)return;const t=nearTarget();if(t)vinteract(t);});
 $('#vBag').addEventListener('click',()=>{ensureAudio();if(!modalOn&&S)bagModal();});
 $('#vQuest').addEventListener('click',()=>{ensureAudio();if(!modalOn&&S)questLog();});
@@ -153,12 +149,6 @@ function vupdate(dt,tm){
   if(V.hudT>.1){
     V.hudT=0;
     hpUI('v',S.hp,S.maxHp);
-    $('#vg').textContent=S.gold;$('#vatk').textContent=atkE();
-    $('#vfl').textContent=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 가기 ↗';
-    const t=nearTarget();
-    $('#vtalk').innerHTML=t?'<b>'+t.name+'</b> · '+(t.kind==='npc'?'대화':(t.id==='gate'?'던전 입장':'조사'))+' <kbd>E</kbd>':'이동: 방향키·WASD · 조이스틱 · 지도 탭';
-    $('#vAct').classList.toggle('ready',!!t);
-    $('#vAct').textContent=t?(t.id==='gate'?'입장':t.kind==='npc'?'대화':'조사'):'대화';
   }
 }
 // All world art is loaded from game assets. Labels remain live for quests.

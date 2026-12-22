@@ -1,11 +1,13 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
+// The UI is painted on one canvas: press buttons through the UI test API.
+const ui=async(p,s)=>{await p.waitForFunction(s=>{try{return !!UI.find(s)}catch(e){return false}},s);await p.evaluate(s=>UI.click(s),s);};
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try{
  const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const errors=[];p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
  await p.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href,{waitUntil:'domcontentloaded'});
- await p.click('#bStart');await p.click('.card');
+ await ui(p,'#bStart');await ui(p,'.card');
  await p.waitForFunction(()=>curScr==='vil'&&Object.values(villageImages).every(i=>i.naturalWidth));
  await p.waitForTimeout(600);
  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
