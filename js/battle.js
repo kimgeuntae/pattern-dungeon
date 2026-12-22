@@ -228,18 +228,13 @@ let hudPerkKey=null;
 /* floors left until the next boss room (boss every 5F); 0 = this floor is the boss */
 const bossLeft=()=>(5-S.stage%5)%5;
 function updateHUD(){
-  $('#hSt b').textContent=S.stage;
-  $('#hGold b').textContent=S.gold;
-  const bl=bossLeft(),hb=$('#hBoss');hb.classList.toggle('now',bl===0);hb.querySelector('b').textContent=bl?bl:'BOSS';hb.querySelector('small').textContent=bl?'남음':'';
-  const pk=S.perks.join(',');if(hudPerkKey!==pk){hudPerkKey=pk;$('#hPerks').innerHTML=S.perks.length?S.perks.map(id=>perkTag(id)).join(''):'<span class="none">보유 퍽 없음</span>';}
-  const l=S.lv,d=$('#hDiff');d.textContent=DIFF[l];d.style.color=DCOL[l];
-  $('#hRes').innerHTML=[0,1,2].map(i=>'<i class="pip'+(i<S.cr?' on':'')+'"></i>').join('');
+  /* the HUD itself is painted from S by ui/screens.js (drawHUD) */
   let st=(S.stage>=6?'위협 '+S.threat+' '+thName():'');
   if(M&&(M.elite||M.boss)){const e=enrLvl();st+=(st?' · ':'')+'광폭 '+(e?'+'+[0,10,20,30][e]+'%':'-')+(e<3?' ('+([10,14,18][e]-M.actions)+')':'');}
   if(S.fxs&&S.fxs.length)st+=(st?' · ':'')+S.fxs.join('+');
   if(S.battleTmp&&(S.battleTmp.atk||S.battleTmp.glyph))st+=(st?' · ':'')+'임시버프';
   if(S.def)st='방어 패턴 '+(S.def.i+1)+'/'+S.def.n+' · 성공하면 공격 무효';
-  $('#stat').textContent=st||ROOMNAME[S.kind]||'';
+  UIREG.stat.textContent=st||ROOMNAME[S.kind]||'';
 }
 
 /* ---------- Effects helpers ---------- */

@@ -12,23 +12,24 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(17000);
   const cdp=await page.context().newCDPSession(page);
-  const tap=async s=>page.locator(s).first().tap();
+  // The UI is one canvas: buttons are pressed through the UI test API, the attack with real touches.
+  const tap=async s=>{await page.waitForFunction(s=>{try{return !!UI.find(s)}catch(e){return false}},s);await page.evaluate(s=>UI.click(s),s);};
   await page.goto(url,{waitUntil:'domcontentloaded'});console.log(await page.title());
   await tap('#bStart');await tap('.card');await tap('#vfl');await tap('[data-i=enter]');
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.patternDungeonActiveRunV32));
-  await page.waitForFunction(()=>document.querySelector('#tsec').textContent);
+  await page.waitForFunction(()=>UI.bar.left>0);
   await tap('#bMenu');
   let before=await snapshot();
   for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[390,844]]){
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>Math.abs(document.querySelector('#grid').width)>0);
+    await page.waitForFunction(()=>UI.W===innerWidth&&UI.H===innerHeight);
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
-    const rect=async sel=>page.locator(sel).boundingBox();
-    const [r,bar,menu]=await Promise.all(['#grid','#bar','#bMenu'].map(rect));
+    const rect=async n=>page.evaluate(n=>UI.rect(n),n);
+    const [r,bar,menu]=await Promise.all(['grid','bar','bMenu'].map(rect));
     console.log(width,height,'board',r.width,'touch',Math.round(r.width*138/600),'gap',Math.round(r.width*206/600),Math.round(r.width*184/600));
     assert(r.width===r.height&&r.y+r.height<=height+.5&&r.x>=0&&r.x+r.width<=width+.5);
     assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
-    const scene=await rect('#battle');
+    const scene=await rect('battle');
     if(height>width){
       assert(Math.abs(scene.width/scene.height-240/170)<.01);
       assert(r.width>=width*.73&&r.width<=width*.93);
@@ -36,7 +37,8 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   }
   await page.reload();await tap('#bStart');await tap('[data-a=cont]');await tap('[data-a=skipCount]');
   const resumed=await snapshot();assert.deepEqual(resumed.pat,before.pat);assert(resumed.ms<=before.ms+50);
-  const board=await page.locator('#grid').boundingBox();
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+  const board=await page.evaluate(()=>UI.rect('grid'));
   const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1,radiusX:8,radiusY:8}]});
   let from;
   for(const v of resumed.pat){

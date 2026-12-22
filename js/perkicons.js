@@ -97,41 +97,15 @@ function drawPerkBadge(c,id,S0){
   const g=PG[m[0]],s=Math.max(1,Math.floor((S0-6*u)/10)),off=Math.floor((S0-8*s)/2);
   spr(c,g,off,off,s,false,null,false,{a:PC[m[1]]||m[1],b:PC[m[2]]||m[2],w:PC.cream});
 }
-const PIMG={};
-function perkImg(id){
-  if(PIMG[id])return PIMG[id];
+const PIMG={},PCV={};
+/* perk badge as an off-page canvas (drawn on the UI canvas) */
+function perkCanvas(id){
+  if(PCV[id])return PCV[id];
   const cv=document.createElement('canvas');cv.width=cv.height=56;
   drawPerkBadge(cv.getContext('2d'),id,56);
-  return PIMG[id]=cv.toDataURL();
+  return PCV[id]=cv;
 }
-const perkTag=(id,cls)=>'<button type="button" class="pk'+(cls?' '+cls:'')+'" data-perk="'+id+'" aria-label="'+PERKS[id-1].name+'"><img src="'+perkImg(id)+'" alt=""></button>';
+function perkImg(id){return PIMG[id]||(PIMG[id]=perkCanvas(id).toDataURL());}
+/* dialogs describe perk icons with markup; ui/modal.js draws them and shows the tooltip */
+const perkTag=(id,cls)=>'<button type="button" class="pk'+(cls?' '+cls:'')+'" data-perk="'+id+'" aria-label="'+PERKS[id-1].name+'"></button>';
 function pixIcon(key,size,pal){const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;const s=Math.floor(size/10);spr(c,PG[key],s,s,s,false,null,false,pal);return cv.toDataURL();}
-
-/* ---------- tooltip: hover (mouse) or tap (touch) on [data-perk] ---------- */
-const ptip=document.createElement('div');ptip.id='ptip';ptip.setAttribute('role','tooltip');document.getElementById('app').appendChild(ptip);
-let ptipT=0,ptipFor=null;
-function showPTip(el){
-  const id=+el.dataset.perk,p=PERKS[id-1];if(!p)return;
-  ptipFor=el;
-  ptip.innerHTML='<img src="'+perkImg(id)+'" alt=""><div><b class="r'+p.g+'">'+p.name+'</b><small>'+GNAME[p.g]+' 퍽 · No.'+String(id).padStart(3,'0')+'</small><p>'+p.d+'</p></div>';
-  ptip.classList.add('on');
-  const a=document.getElementById('app').getBoundingClientRect(),r=el.getBoundingClientRect();
-  const w=ptip.offsetWidth,h=ptip.offsetHeight;
-  let x=r.left-a.left+r.width/2-w/2;x=Math.max(6,Math.min(a.width-w-6,x));
-  let y=r.bottom-a.top+8;if(y+h>a.height-6)y=r.top-a.top-h-8;
-  ptip.style.left=x+'px';ptip.style.top=y+'px';
-}
-function hidePTip(){ptip.classList.remove('on');ptipFor=null;clearTimeout(ptipT);}
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-perk]');if(el)showPTip(el);});
-document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-perk]');if(el&&!el.contains(e.relatedTarget))hidePTip();});
-document.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('[data-perk]');
-  if(el&&e.pointerType!=='mouse'){if(ptipFor===el){hidePTip();return;}showPTip(el);clearTimeout(ptipT);ptipT=setTimeout(hidePTip,3500);return;}
-  if(!el&&ptipFor)hidePTip();
-},true);
-document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-perk]');if(el)showPTip(el);});
-document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('[data-perk]'))hidePTip();});
-
-/* HUD pixel icons */
-document.querySelector('#hBoss img').src=pixIcon('demon',30,{a:PC.crimson,b:PC.ink,w:PC.gold});
-document.querySelector('#hGold img').src=pixIcon('coin',30,{a:PC.goldD,b:PC.gold,w:PC.cream});

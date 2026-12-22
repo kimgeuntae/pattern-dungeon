@@ -119,14 +119,7 @@ function drawBattle(tm){
   c.restore();
   const low=S.hp<=S.maxHp*.3,pulse=low&&!set.lowStim?.12*(1+Math.sin(tm/160)):0;
   stepVig(c,BW,BH,low?'142,47,58':'14,11,22',low?.55+pulse:.5,4);
-  c.fillStyle='rgba(14,11,22,.6)';c.fillRect(0,BH-35,BW,35);c.fillStyle=PC.oakD;c.fillRect(0,BH-36,BW,1);
-  const crit=S.hp<=S.maxHp*.1;
-  hpBar(c,12,BH-27,96,S.hp,S.ghost,S.maxHp,crit&&Math.floor(tm/200)%2?PC.crimson:S.hp/S.maxHp<.3?PC.ember:PC.leaf);
-  txt(c,Math.ceil(S.hp)+'/'+S.maxHp+(S.shield>0?' +'+S.shield:''),12,BH-10,7,PC.cream,'left');
-  if(M){
-    hpBar(c,132,BH-27,96,M.hp,M.ghost,M.maxHp,PC.crimson);
-    txt(c,(M.kr||M.name).slice(0,8)+' '+Math.ceil(M.hp),132,BH-10,7,PC.cream,'left');
-  }
+  /* HP bars / names are drawn in high resolution by ui/screens.js (battleHP) */
 }
 /* anime-style impact: radial speed lines + crossing slash streaks on combo hits */
 function drawImpact(c){
@@ -322,13 +315,7 @@ const getBestStage=()=>hasLS?(+localStorage.getItem('patternDungeonBestStage')||
 function showScreen(n){['title','sel','vil'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
 function recHtml(){return '<div class="stats"><span>최고 층</span><b class="num">'+getBestStage()+'</b><span>한 전투 최고 콤보</span><b class="num">'+getBest()+'</b><span>누적 성공</span><b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span><span></span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span><span></span>':'')+'</div>';}
 function showTitle(){closeModal();S=null;M=null;SKEY=MAIN_KEY;seedRequest='';projs.length=0;showScreen('title');refreshTitle();}
-function buildCards(){
-  const box=$('#cards');
-  box.innerHTML=Object.keys(CLS).map(k=>{const K=CLS[k];return '<button class="card" data-k="'+k+'"><canvas width="56" height="64"></canvas><div><b>'+K.name+' <em>'+K.en+'</em></b><span class="st">HP <i class="num">'+K.hp+'</i> · ATK <i class="num">'+K.atk+'</i></span><small>'+K.desc+'</small><small class="res">◆ '+K.res+'</small></div></button>';}).join('');
-  box.querySelectorAll('.card').forEach(b=>{
-    const c=b.querySelector('canvas').getContext('2d');c.imageSmoothingEnabled=false;if(!atlas(c,'heroes',Object.keys(CLS).indexOf(b.dataset.k),0,4,56))spr(c,CLS[b.dataset.k].spr,4,4,4,false);
-    b.addEventListener('click',()=>{ensureAudio();sfx.ok();SKEY=MAIN_KEY;newGame(b.dataset.k,null,{seed:seedRequest});});
-  });
-}
+/* hero cards are painted by ui/screens.js (drawSelect) */
+function buildCards(){SEL.scroll=0;UIBUS.dirty=true;}
 function showSelect(){closeModal();S=null;projs.length=0;buildCards();showScreen('sel');}
 

@@ -1,6 +1,8 @@
 /* ---------- Buttons / settings (v3.3: in-game controls live in the ☰ menu) ---------- */
 let hiddenAt=0;
-$('#file').addEventListener('change',e=>{
+/* off-page file picker for custom PNG sprites (opens the OS dialog only) */
+const fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/png,image/*';
+fileIn.addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();
   r.onload=()=>{const im=new Image();im.onload=()=>{heroImg=im;if(S)custom[S.cls]=im;};im.src=r.result;};
@@ -22,7 +24,7 @@ function settingsModal(){
 }
 ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
 ACT.resume=()=>closeModal();
-ACT.spng=()=>$('#file').click();
+ACT.spng=()=>fileIn.click();
 function refreshTitle(){$('#bStart').textContent=hasSave()?'이어하기':'모험 시작';}
 ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};
 ACT.newg=()=>showSelect();
@@ -34,7 +36,7 @@ $('#daily').onclick=dailyMenu;$('#codex').onclick=codex;$('#backTitle').onclick=
 $('#bMenu').addEventListener('click',()=>{ensureAudio();sfx.click();if(!modalOn&&S&&['play','reveal'].includes(S.mode))settingsModal();});
 $('#bSet').addEventListener('click',()=>{ensureAudio();sfx.click();settingsModal();});
 applySet();
-/* DOM HP bar with trailing ghost gauge (0.3s delay) */
+/* trailing ghost gauge (0.3s delay) for the village HP bar (drawn by ui/screens.js) */
 const HPG={};
 function hpUI(id,hp,max){
   const now=performance.now(),g=HPG[id]||(HPG[id]={v:hp,t:0,last:hp});
@@ -42,10 +44,6 @@ function hpUI(id,hp,max){
   if(hp>g.v)g.v=hp;
   if(now>g.t&&g.v>hp)g.v=Math.max(hp,g.v-max*.012);
   g.last=hp;
-  const f=$('#'+id+'hpf'),gh=$('#'+id+'hpg'),tx=$('#'+id+'hpt');
-  if(f){f.style.width=(100*hp/max)+'%';f.classList.toggle('low',hp<=max*.3);}
-  if(gh)gh.style.width=(100*g.v/max)+'%';
-  if(tx)tx.textContent=hp+'/'+max;
 }
 /* ambient pixel dust / embers */
 function updMotes(dt,w){
@@ -80,18 +78,17 @@ function update(dt,tm){
   updMotes(dt,'b');
   S.hudT=(S.hudT||0)+dt;if(S.hudT>.25){S.hudT=0;updateHUD();}
   if(modalOn||document.hidden||suspendedAt!==null)return;
-  const bar=$('#barf');
   if(S.mode==='reveal'&&now>=S.revealUntil){S.mode='play';S.t0=now;S.hide=S.fxs.includes('MEMORY');S.dark=S.fxs.includes('DARKNESS');}
   if(S.mode==='play'){
     const left=S.limit-(now-S.t0)/1000;
     if(left<=0){
       S.drag=false;S.ptr=null;S.res='bad';
-      bar.style.width='0%';
+      UI.bar.r=0;UI.bar.left=0;
       resolve('timeout');
     }else{
       const r=left/S.limit;
-      bar.style.width=Math.min(100,r*100)+'%';
-      bar.className=(left>2?'':left>.5?'warn':'crit')+(S.def?' def':'');$('#tsec').textContent=left.toFixed(1);
+      UI.bar.r=Math.min(1,r);UI.bar.left=left;
+      UI.bar.cls=(left>2?'':left>.5?'warn':'crit')+(S.def?' def':'');
       if(left<=.5&&!S.lastBeep){S.lastBeep=true;sfx.last();}
     }
   }
@@ -101,6 +98,7 @@ function loop(tm){
   const dt=Math.min(.05,(tm-last)/1000);last=tm;
   if(curScr==='game'&&S){update(dt,tm);drawBattle(tm);drawGrid(tm);}
   else if(curScr==='vil'&&S){updMotes(dt,'v');vupdate(dt,tm);vdraw(tm);}
+  uiFrame(dt);
   requestAnimationFrame(loop);
 }
 if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle,drawGrid,ACT,S:()=>S,M:()=>M,getModal:()=>({on:modalOn,html:lastHtml}),genPath,okLv,pstat,shape,norm,CLS,EFF,PERKS,inv,fwd,pickLv,eq,runQ,enterVillage,enterDungeon,safeRoom,vact,V,NPCS,OBJS,vtargets,nearTarget,vinteract,QD,pzOpen,pzAdd,pzFinish,pzAct,getPZ:()=>PZ,removePerk,takePerk,ensureStock,marketBuyConfirm,marketSellConfirm,getScreen:()=>curScr,saveRun,loadRun,hasSave,renderEvent,curseModal,victoryModal,chestModal,rewardModal,roomOf,comboMult,limitT,findPath,solidAt});

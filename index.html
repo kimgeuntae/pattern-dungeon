@@ -3,79 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1b1f3b">
-<title>패턴 던전 (PATTERN DUNGEON) v4.1</title>
-<!-- Neo둥근모 webfont: https://github.com/neodgm/neodgm-webfont (SIL Open Font License 1.1) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css">
-<link rel="stylesheet" href="css/style.css?v=4.1">
-<link rel="stylesheet" href="css/expedition.css?v=4.1">
+<meta name="theme-color" content="#0b0e1c">
+<title>패턴 던전 (PATTERN DUNGEON) v5.0</title>
+<!-- The whole UI is painted on one canvas (js/ui). Fonts: Pretendard, Neo둥근모 (SIL OFL 1.1), loaded with FontFace. -->
+<link rel="preload" as="image" href="assets/title.webp">
 <link rel="preload" as="image" href="assets/ashfall.webp">
 <link rel="preload" as="image" href="assets/walk.png">
 </head>
 <body>
-<div id="notice" role="status" hidden></div>
-<div id="app">
-  <div id="hud">
-    <div class="hrow">
-      <span class="hchip" id="hSt" title="현재 층"><b class="num">1</b><small>F</small></span>
-      <span class="hchip boss" id="hBoss" title="보스 방까지 남은 층"><img alt="보스"><b class="num">4</b><small>남음</small></span>
-      <span class="hchip" id="hGold" title="보유 골드"><img alt="골드"><b class="num gold">0</b><small>G</small></span>
-      <span class="hsp"></span>
-      <span id="hDiff">EASY</span>
-      <button id="hRes" aria-label="직업 자원 설명"></button>
-      <button id="bMenu" aria-label="일시정지 · 설정 메뉴"><i></i><i></i><i></i></button>
-    </div>
-    <div id="hPerks" aria-label="보유 퍽"></div>
-  </div>
-  <div id="stat" hidden></div>
-  <canvas id="battle"></canvas>
-  <div id="gwrap">
-    <div id="bar"><div id="barf"></div><span id="tsec" class="num"></span></div>
-    <canvas id="grid"></canvas>
-  </div>
-  <input type="file" id="file" accept="image/png,image/*" hidden>
-
-  <div id="title" class="screen on">
-    <div class="tbox">
-      <img src="assets/title.webp" alt="패턴 던전 타이틀 일러스트" draggable="false">
-      <button id="bStart">START</button>
-      <div class="nav"><button class="pbtn" id="daily">데일리</button><button class="pbtn" id="codex">도감</button><button id="bSet">설정</button></div>
-    </div>
-  </div>
-
-  <div id="sel" class="screen"><button class="pbtn" id="backTitle">타이틀로</button><h2>영웅 선택</h2><div class="sub">함께 던전에 들어갈 영웅을 고르세요</div><div id="cards"></div></div>
-
-  <div id="vil" class="screen">
-    <div id="vhud">
-      <div class="hpb"><div class="in"><i id="vhpg" class="gh"></i><i id="vhpf" class="fl"></i></div><i id="vhpt" class="tx"></i></div>
-      <span id="vatk"></span><span id="vg"></span><button id="vfl" aria-label="폐광 입구로 이동"></button>
-    </div>
-    <canvas id="vcv"></canvas>
-    <div id="vtalk"></div>
-    <div id="vctl">
-      <div id="joy" aria-label="이동 조이스틱"><div id="knob"></div></div>
-      <div id="vbtns"><button id="vAct">대화</button><button id="vQuest">퀘스트</button><button id="vBag">가방</button></div>
-    </div>
-  </div>
-
-  <div id="banner"></div>
-  <div id="modal"><div id="mbox" class="frame"></div></div>
-  <div id="fade"></div>
-</div>
-
-<script src="js/data.js?v=4.1"></script>
-<script src="js/pattern.js?v=4.1"></script>
-<script src="js/audio.js?v=4.1"></script>
-<script src="js/battle.js?v=4.1"></script>
-<script src="js/rewards.js?v=4.1"></script>
-<script src="js/perkicons.js?v=4.1"></script>
-<script src="js/run.js?v=4.1"></script>
-<script src="js/village.js?v=4.1"></script>
-<script src="js/town.js?v=4.1"></script>
-<script src="js/render.js?v=4.1"></script>
-<script src="js/art.js?v=4.1"></script>
-<script src="js/runes.js?v=4.1"></script>
-<script src="js/journal.js?v=4.1"></script>
-<script src="js/main.js?v=4.1"></script>
+<script src="js/ui/dom.js?v=5.0"></script>
+<script src="js/ui/core.js?v=5.0"></script>
+<script src="js/data.js?v=5.0"></script>
+<script src="js/pattern.js?v=5.0"></script>
+<script src="js/audio.js?v=5.0"></script>
+<script src="js/battle.js?v=5.0"></script>
+<script src="js/rewards.js?v=5.0"></script>
+<script src="js/perkicons.js?v=5.0"></script>
+<script src="js/run.js?v=5.0"></script>
+<script src="js/village.js?v=5.0"></script>
+<script src="js/town.js?v=5.0"></script>
+<script src="js/render.js?v=5.0"></script>
+<script src="js/art.js?v=5.0"></script>
+<script src="js/runes.js?v=5.0"></script>
+<script src="js/journal.js?v=5.0"></script>
+<script src="js/ui/modal.js?v=5.0"></script>
+<script src="js/ui/screens.js?v=5.0"></script>
+<script src="js/main.js?v=5.0"></script>
 </body>
 </html>

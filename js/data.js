@@ -1,4 +1,3 @@
-const $=s=>document.querySelector(s);
 // Only simulation code consumes these random numbers. Timing, rendering and sound
 // must not change a daily challenge or an interrupted command's outcome.
 function seedOf(text){
@@ -30,18 +29,8 @@ const BW=240,BH=170,GS=600;
 bc.width=BW;bc.height=BH;gc.width=GS;gc.height=GS;
 const bx=bc.getContext('2d'),gx=gc.getContext('2d');
 bx.imageSmoothingEnabled=false;
-function fit(){
-  const wrap=$('#gwrap'),bar=$('#bar'),cs=getComputedStyle(wrap);
-  const width=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  const height=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)
-    -bar.offsetHeight-parseFloat(cs.rowGap);
-  const side=Math.max(1,Math.floor(Math.min(width*(wrap.clientWidth<innerWidth*.75&&innerHeight<=510?1:.91),height,376)));
-  gc.style.width=gc.style.height=side+'px';
-  bar.style.width=Math.max(1,side-8)+'px';
-}
-// The HUD can resize after the font, perk icons or safe areas change.
-if(window.ResizeObserver)new ResizeObserver(fit).observe($('#gwrap'));
-addEventListener('resize',fit);addEventListener('load',fit);
+/* layout lives in ui/screens.js (gameLayout); kept for callers */
+function fit(){UIBUS.dirty=true;}
 
 /* ---------- 16-color warm retro palette (single source of truth) ---------- */
 const PC={
