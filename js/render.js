@@ -89,7 +89,7 @@ function drawBattle(tm){
     if(M.elite)pal.O=PC.ember;
     if(M.boss&&M.phase>=2)pal.O=M.phase>=3?PC.ember:PC.gold;
     c.globalAlpha=Math.max(0,M.alpha);
-    if(!enemyArt(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
+    if(!enemyArt(c,tm)&&!pixEnemy(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
     c.globalAlpha=1;
     if(M.alpha>.5&&S.mode!=='over'){
       const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-(M.boss?81:M.sid==='slime'?34:M.sid==='goblin'?48:M.h);
