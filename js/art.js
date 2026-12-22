@@ -76,9 +76,10 @@ function pixEnemy(c,tm){
   return true;
 }
 let heroSkin=0;
+const SKIN_FILTERS=['none','hue-rotate(170deg)','hue-rotate(320deg) saturate(1.6)','hue-rotate(240deg) brightness(1.25)'];
 function heroAtlas(c,i,x,y,size){
   c.save();
-  if(heroSkin)c.filter=['none','hue-rotate(170deg)','hue-rotate(320deg) saturate(1.6)','hue-rotate(240deg) brightness(1.25)'][heroSkin];
+  if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];
   const ok=atlas(c,'party',i,x,y,size);
   c.restore();return ok;
 }

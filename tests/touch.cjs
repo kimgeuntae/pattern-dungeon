@@ -28,7 +28,11 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
     console.log(width,height,'board',r.width,'touch',Math.round(r.width*138/600),'gap',Math.round(r.width*206/600),Math.round(r.width*184/600));
     assert(r.width===r.height&&r.y+r.height<=height+.5&&r.x>=0&&r.x+r.width<=width+.5);
     assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
-    if(height>width)assert(r.width>=width*.89);
+    const scene=await rect('#battle');
+    if(height>width){
+      assert(Math.abs(scene.width/scene.height-240/170)<.01);
+      assert(r.width>=width*.73&&r.width<=width*.93);
+    }
   }
   await page.reload();await tap('#bStart');await tap('[data-a=cont]');await tap('[data-a=skipCount]');
   const resumed=await snapshot();assert.deepEqual(resumed.pat,before.pat);assert(resumed.ms<=before.ms+50);

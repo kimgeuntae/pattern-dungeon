@@ -35,7 +35,7 @@ function fit(){
   const width=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   const height=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)
     -bar.offsetHeight-parseFloat(cs.rowGap);
-  const side=Math.max(1,Math.floor(Math.min(width,height)));
+  const side=Math.max(1,Math.floor(Math.min(width*(wrap.clientWidth<innerWidth*.75&&innerHeight<=510?1:.91),height,376)));
   gc.style.width=gc.style.height=side+'px';
   bar.style.width=Math.max(1,side-8)+'px';
 }

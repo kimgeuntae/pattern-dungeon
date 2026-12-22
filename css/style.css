@@ -313,16 +313,18 @@ body.lowstim *{animation:none!important}
 #mbox .countdown{font-size:40px;color:var(--gold)}
 #bStart,#bSet{white-space:nowrap}
 #grid{image-rendering:auto}
-#battle{max-height:38dvh}
+
 #hRes{cursor:pointer}
 #vfl,#hRes{color:var(--gold);background:var(--navyD);padding:5px;border:1px solid var(--oakL);cursor:pointer}
 #hRes{display:flex;gap:3px}
 #mbox .qlog button[data-a=v]:not(.rcard):not(.chest){font-size:13px;margin:2px 0;padding:8px}
 
-/* Keep the playfield square and give the thumb area priority on short screens. */
+/* Preserve the 240:170 scene even on short devices. */
 #gwrap{gap:7px;padding:8px 4px 7px}
 #grid{flex:none;touch-action:none;-webkit-touch-callout:none}
-#battle{max-height:clamp(150px,calc(100dvh - min(100vw,440px) - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),312px)}
+#battle{align-self:center;width:min(100%,calc(54dvh - 52px));height:auto;aspect-ratio:24/17;object-fit:contain}
+#grid{border-radius:4px;box-shadow:0 0 0 2px var(--oak),0 0 0 4px var(--ink)}
+@media(orientation:landscape) and (max-height:510px){#battle{width:100%}}
 #hPerks{flex-wrap:nowrap;gap:3px}
 #hPerks .pk{width:min(30px,calc((100% - 33px)/12));height:auto;aspect-ratio:1}
 #mbox #pzc{width:min(calc(100% - 10px),344px,49dvh)}
