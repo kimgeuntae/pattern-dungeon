@@ -98,8 +98,8 @@ function spawn(kind){
     if(kind==='curse'||S.doorNext){const c=FXKEYS.filter(k=>FXMIN[k]<=Math.max(8,st)&&!m.always.includes(k)&&okWith(m.always,k));if(c.length&&!m.pool.length)m.pool.push(c[rand(c.length)]);}
     if(P(93)||S.rel.turn>0)m.turn=Math.min(5,m.turn+1);
   }
-  const rows=SPR[m.sid];
-  M=Object.assign(m,{maxHp:m.hp,dh:m.hp,ghost:m.hp,ghostT:0,maxTurn:m.turn,w:rows[0].length*m.s,h:rows.length*m.s,alpha:1,dx:0,kx:0,flash:0,burn:0,poison:0,brk:0,frozen:0,weak:0,
+  const rows=SPR[m.sid],pd=!m.boss&&typeof pixDims==='function'?pixDims(m.sid):null;
+  M=Object.assign(m,{maxHp:m.hp,dh:m.hp,ghost:m.hp,ghostT:0,maxTurn:m.turn,w:pd?pd.w:rows[0].length*m.s,h:pd?pd.h:rows.length*m.s,alpha:1,dx:0,kx:0,flash:0,burn:0,poison:0,brk:0,frozen:0,weak:0,
     elite,trk,kind,actions:0,phase:1,shield:false,intent:'ATTACK',charging:false,needBlock:false,chgN:0,stops:0,vuln:false,delay:0,pdel:0,lastInt:'',enr3:false,sh:0,fxNext:null,rageOn:false,door:!!S.doorNext});
   S.doorNext=false;
   if(M.gim==='SHIELD'||M.needCross)M.shield=true;
