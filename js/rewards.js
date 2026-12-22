@@ -172,13 +172,15 @@ function buildReward(mode){
   if(mode==='boss'){const p=pk('attack',['R','E'])||pk('attack');L=p?cPerk(p,'공격'):cAtk1();}
   else if(mode==='elite'){const p=pk('attack');L=p?cPerk(p,'공격'):cTmpA();}
   else if(mode==='curse'){const p=pk('attack');L=p?cPerk(p,'공격'):cTmpA();}
-  else{const r=roll(),p=r<.30?pk('attack'):null;L=p?cPerk(p,'공격'):(r<.55&&atkE()<atkCap()?cAtk1():cTmpA());}
-  Mi=cHeal(.20);
+  else{const r=roll(),p=r<.55?pk('attack'):null;L=p?cPerk(p,'공격'):(r<.75&&atkE()<atkCap()?cAtk1():cTmpA());}
+  /* v5.1: the middle slot is no longer always a potion — perks show up more, healing less */
+  {const r=roll(),p=mode!=='shop'&&r<.35&&S.perks.length<MAXPERK?pk('any',['C','R']):null;
+   Mi=p?cPerk(p,'행운'):r<.5?{k:'supply',slot:'보급',icon:'gold',t:'보급 주머니',d:'+20G',tag:'보급'}:cHeal(.20);}
   if(mode==='boss'){const p=roll()<.5?pk('glyph',['R','E']):null;R=p?cPerk(p,'문양'):(cRelic()||(pk('glyph')&&cPerk(PERKS[used[used.length-1]-1],'문양'))||cTmpG());}
   else if(mode==='curse')R=cCurse()||cTmpG();
   else if(mode==='shop')R=cPaid();
   else if(mode==='elite'){const p=pk('glyph');R=p?cPerk(p,'문양'):cTmpG();}
-  else{const p=roll()<.35?pk('glyph'):null;R=p?cPerk(p,'문양'):cTmpG();}
+  else{const p=roll()<.6?pk('glyph'):null;R=p?cPerk(p,'문양'):cTmpG();}
   if(S.stage===1&&!S.daily&&S.perks.length<MAXPERK){
     const options=perkPool('glyph').filter(p=>evolutionOf(p.id));
     if(options.length)R=cPerk(options[rand(options.length)],'문양');

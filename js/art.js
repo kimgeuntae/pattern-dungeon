@@ -77,9 +77,16 @@ function pixEnemy(c,tm){
 }
 let heroSkin=0;
 const SKIN_FILTERS=['none','hue-rotate(170deg)','hue-rotate(320deg) saturate(1.6)','hue-rotate(240deg) brightness(1.25)'];
+/* v5.1 battle fighters: same modern proportions as the village walkers (48x64 cells: idle, breath, attack) */
+const fighters=new Image();fighters.src='assets/fighters.png?v=5.1';
 function heroAtlas(c,i,x,y,size){
   c.save();
   if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];
-  const ok=atlas(c,'party',i,x,y,size);
+  let ok=false;
+  if(fighters.naturalWidth&&i>=0){
+    const fr=F.hx>2?2:Math.floor(performance.now()/520)%2;
+    c.imageSmoothingEnabled=false;
+    c.drawImage(fighters,48*fr,64*i,48,64,Math.round(x+size/2-24),GROUND+2-62,48,64);ok=true;
+  }else ok=atlas(c,'party',i,x,y,size);
   c.restore();return ok;
 }

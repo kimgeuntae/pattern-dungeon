@@ -38,7 +38,7 @@ const SOLID_C=[{x:480,y:340,r:61},{x:540,y:205,r:14}];
 const villageImages={};
 for(const src of ['ashfall.webp','walk.png','props.png']){
   const img=new Image();
-  img.src='assets/'+src;
+  img.src='assets/'+src+'?v=5.1';
   villageImages[src.split('.')[0]]=img;
 }
 function solidAt(x,y,r){
@@ -155,17 +155,33 @@ function vupdate(dt,tm){
 function drawActor(c,x,y,row,frame,flip,hero=false){
   const sheet=villageImages.walk;
   if(!sheet.naturalWidth)return;
+  /* v5.1 sheet: 48x64 cells, adult proportions; contact shadow + night tone so actors sit in the scene */
   c.save();
   c.translate(Math.round(x),Math.round(y+12));
+  c.fillStyle='rgba(6,4,12,.5)';c.beginPath();c.ellipse(0,-1,11,4,0,0,7);c.fill();
   if(flip)c.scale(-1,1);
-  if(hero&&heroSkin)c.filter=SKIN_FILTERS[heroSkin];
-  c.drawImage(sheet,40*frame,48*row,40,48,-23,-50,46,55);
+  c.filter=(hero&&heroSkin?SKIN_FILTERS[heroSkin]+' ':'')+'brightness(.86) saturate(.92)';
+  c.drawImage(sheet,48*frame,64*row,48,64,-20,-50,40,53);
   c.restore();
 }
 const propIds=['board','well','altar','chest','lamp','sign'];
+/* warm light pools (world coords) + teal fountain glow; flicker like open flame */
+const VLIGHTS=[[100,160,80,'255,120,50'],[842,112,64,'255,150,70'],[420,598,58,'255,170,90'],[470,160,70,'255,160,80'],
+  [195,370,66,'255,150,80'],[780,372,66,'255,160,90'],[800,575,62,'255,130,90'],[150,565,54,'255,150,80'],[480,338,86,'70,220,200']];
+function drawVLights(c,tm){
+  if(set.lowStim)tm=0;
+  c.save();c.globalCompositeOperation='lighter';
+  VLIGHTS.forEach(([x,y,r,col],i)=>{
+    const f=1+.05*Math.sin(tm/120+i*1.7)+.03*Math.sin(tm/47+i);
+    const g=c.createRadialGradient(x,y,0,x,y,r*f);
+    g.addColorStop(0,'rgba('+col+',.20)');g.addColorStop(.5,'rgba('+col+',.07)');g.addColorStop(1,'rgba('+col+',0)');
+    c.fillStyle=g;c.fillRect(x-r*1.2,y-r*1.2,r*2.4,r*2.4);
+  });
+  c.restore();
+}
 function drawProp(c,o){
   const i=propIds.indexOf(o.id),sheet=villageImages.props;
-  if(i>=0&&sheet.naturalWidth)c.drawImage(sheet,48*i,0,48,48,o.x-22,o.y-35,44,44);
+  if(i>=0&&sheet.naturalWidth){c.fillStyle='rgba(6,4,12,.4)';c.beginPath();c.ellipse(o.x,o.y+8,14,4,0,0,7);c.fill();c.drawImage(sheet,48*i,0,48,48,o.x-22,o.y-35,44,44);}
 }
 function vResize(){
   const r=vcv.getBoundingClientRect();if(!r.width)return;
@@ -193,25 +209,32 @@ function vdraw(tm){
     else drawActor(c,V.x,V.y,Object.keys(CLS).indexOf(S.cls)*3+V.dir,V.frame,V.dir===1&&V.face<0,true);
   }});
   items.sort((a,b)=>a.y-b.y).forEach(it=>it.f());
+  drawVLights(c,tm);
   /* floating embers / dust */
-  motes.forEach(m=>{if(m.w!=='v')return;c.globalAlpha=m.a;c.fillStyle=m.c;c.fillRect(Math.round(m.x),Math.round(m.y),m.s,m.s);});c.globalAlpha=1;
+  c.save();c.globalCompositeOperation='lighter';motes.forEach(m=>{if(m.w!=='v')return;c.globalAlpha=m.a;c.fillStyle=m.c;c.fillRect(Math.round(m.x),Math.round(m.y),m.s,m.s);});c.restore();
   /* NPC name tags + quest marks + interact arrow */
   c.textAlign='center';c.textBaseline='bottom';
   NPCS.forEach(n=>{
     const hasQ=qOpts(n.id).length>0;
-    c.font="bold 9px 'NeoDunggeunmo',monospace";
-    const w=c.measureText(n.name).width+8;
-    c.fillStyle='rgba(14,11,22,.75)';c.fillRect(n.x-w/2,n.y-48,w,12);
-    c.fillStyle=PC.cream;c.fillText(n.name,n.x,n.y-37);
-    if(hasQ){const by=n.y-63+Math.round(Math.sin(tm/200)*2);c.fillStyle=PC.ink;c.fillRect(n.x-6,by-2,12,14);c.fillStyle=PC.gold;c.fillRect(n.x-4,by,8,10);c.fillStyle=PC.ink;c.fillRect(n.x-1,by+1,2,5);c.fillRect(n.x-1,by+7,2,2);}
+    c.font="600 7.5px 'Pretendard','Apple SD Gothic Neo',sans-serif";
+    const w=c.measureText(n.name).width+12,ty=n.y-50;
+    c.fillStyle='rgba(10,8,18,.72)';c.beginPath();c.roundRect(n.x-w/2,ty-6,w,12,6);c.fill();
+    c.strokeStyle='rgba(255,190,120,.22)';c.lineWidth=.6;c.stroke();
+    c.fillStyle='#f3e6d0';c.textBaseline='middle';c.fillText(n.name,n.x,ty+.5);c.textBaseline='bottom';
+    if(hasQ){const by=n.y-66+Math.sin(tm/220)*1.6;
+      c.save();c.translate(n.x,by);c.rotate(Math.PI/4);
+      c.shadowColor='rgba(255,170,60,.8)';c.shadowBlur=8;c.fillStyle='#f6c544';c.fillRect(-4,-4,8,8);c.restore();
+      c.fillStyle='#2a1606';c.font="800 7px 'Pretendard',sans-serif";c.textBaseline='middle';c.fillText('!',n.x,by+.5);c.textBaseline='bottom';}
   });
   if(near){const by=near.y-(near.kind==='npc'?78:near.r+26)+Math.round(Math.sin(tm/150)*2);c.fillStyle=PC.ink;c.beginPath();c.moveTo(near.x-7,by-1);c.lineTo(near.x+7,by-1);c.lineTo(near.x,by+8);c.fill();c.fillStyle=PC.gold;c.beginPath();c.moveTo(near.x-5,by);c.lineTo(near.x+5,by);c.lineTo(near.x,by+6);c.fill();}
   /* gate floor label */
-  c.font="bold 9px 'NeoDunggeunmo',monospace";const gl=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 가기 ↗';const gw=c.measureText(gl).width+10;
-  c.fillStyle=PC.ink;c.fillRect(840-gw/2,132,gw,13);c.fillStyle=PC.gold;c.fillText(gl,840,144);
+  c.font="700 8px 'Pretendard','Apple SD Gothic Neo',sans-serif";const gl=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 입구';const gw=c.measureText(gl).width+14;
+  c.fillStyle='rgba(10,8,18,.78)';c.beginPath();c.roundRect(840-gw/2,131,gw,14,7);c.fill();c.strokeStyle='rgba(246,197,68,.5)';c.lineWidth=.7;c.stroke();
+  c.fillStyle='#f6c544';c.textBaseline='middle';c.fillText(gl,840,138.5);c.textBaseline='bottom';
   c.setTransform(1,0,0,1,0,0);
-  /* soft vignette */
-  stepVig(c,vcv.width,vcv.height,'14,11,22',.35,3);
+  /* soft radial vignette */
+  const vw=vcv.width,vh=vcv.height,vg=c.createRadialGradient(vw/2,vh*.48,Math.min(vw,vh)*.35,vw/2,vh/2,Math.max(vw,vh)*.75);
+  vg.addColorStop(0,'rgba(8,5,14,0)');vg.addColorStop(1,'rgba(8,5,14,.62)');c.fillStyle=vg;c.fillRect(0,0,vw,vh);
 }
 
 // Route to the walkable side of an object, then use the normal interaction range.

@@ -139,8 +139,8 @@ function delayTurn(){
 /* ---------- Round generation ---------- */
 function pickLv(){
   const st=S.stage;let b=0;LMIN.forEach((m,i)=>{if(st>=m)b=i;});
-  const th=P(92)?[6,10,15]:[3,6,10],c=S.combo;
-  const p=c>=th[2]?.4:c>=th[1]?.3:c>=th[0]?.2:0;
+  const th=P(92)?[10,15,22]:[6,10,15],c=S.combo;
+  const p=c>=th[2]?.25:c>=th[1]?.15:c>=th[0]?.08:0;
   return Math.min(6,b+(roll()<p?1:0));
 }
 function chooseFx(){
@@ -149,8 +149,8 @@ function chooseFx(){
   if(M.gim==='REVRND'&&S.rounds%3===0&&okWith(l,'REVERSE'))l.push('REVERSE');
   if(M.pool.length&&(S.blockRound||roll()<(M.boss?.55:.4))){const c=shuffle(M.pool.slice()).find(k=>!l.includes(k)&&okWith(l,k));if(c)l.push(c);}
   if(M.fxNext){if(!l.includes(M.fxNext)&&okWith(l,M.fxNext))l.push(M.fxNext);M.fxNext=null;}
-  if(st>=6&&!l.length&&!S.blockRound){
-    let p=st<=10?.2:st<=20?.35:st<=30?.6:1;
+  if(st>=8&&!l.length&&!S.blockRound){
+    let p=st<=12?.12:st<=20?.25:st<=30?.45:.8;
     if(S.threat>=50)p+=.10;
     if(S.curses.includes('eye')&&st>=10)p+=.25;
     if(roll()<p){
@@ -198,7 +198,7 @@ function newRound(){
 }
 /* T = clamp(7.0 - 0.12*combo + bonus - penalty, 4.0, 10.0) */
 function limitT(){
-  let t=7+(P(55)?.7:0)+.5*S.rel.time-(P(44)?.3:0)-(S.curses.includes('glass')?1:0)-(P(67)?.08:.12)*S.combo+S.nextBonus-S.timePen;
+  let t=7+(P(55)?.7:0)+.5*S.rel.time-(P(44)?.3:0)-(S.curses.includes('glass')?1:0)-Math.min(1,(P(67)?.04:.06)*S.combo)+.3*Math.max(0,(S.pat?S.pat.length:4)-4)+S.nextBonus-S.timePen;
   if(S.first&&P(64))t+=1.5;
   S.nextBonus=0;S.timePen=0;S.first=false;
   return Math.min(10,Math.max(P(56)?4.5:4,t));
