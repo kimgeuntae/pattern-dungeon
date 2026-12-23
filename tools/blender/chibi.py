@@ -155,7 +155,9 @@ def figure(st, npc=False):
         p = blob(0, 2, 49, 3.8, mat('#3f7fe0'), sx=.6, sy=1.6, sz=1.1, sub=2, name='plume'); child(p, head)
     # props in the right hand
     pr = st.get('prop'); arm = R['armR']; hx, hz = 6.6, 11.0
-    def held(o): child(o, arm)
+    bpy.context.view_layer.update()
+    grip = empty('grip', (hx, 0, hz)); child(grip, arm); R['grip'] = grip
+    def held(o): child(o, grip)
     if pr == 'sword':
         held(box(hx - .7, hx + .7, -1.2, 1.2, hz - 1, hz + 3, mat('#6e4128'), name='hilt'))
         held(box(hx - 2.8, hx + 2.8, -1.0, 1.0, hz + 3, hz + 4.2, mat('#ffd45e'), name='guard'))
@@ -201,7 +203,7 @@ def pose(R, root, d, f):
     root.location.z = (1.0 if walking and abs(math.cos(ph)) > .7 else 0)
     root.rotation_euler = (0, 0, {0: 0, 1: math.radians(58), 2: math.pi}[d])
 
-def setup_cam_light():
+def setup_cam_light(w=48, h=64, feet=61):
     sc = bpy.context.scene
     cam = bpy.data.objects.get('ChibiCam')
     if not cam:
@@ -211,11 +213,11 @@ def setup_cam_light():
     # feet (0,0,0) -> pixel row 61 of 64; centre x
     cam.location = (0, -80, 0)
     sc.camera = cam
-    setup_render(48, 64, True)
+    setup_render(w, h, True)
     bpy.context.view_layer.update()
     from bpy_extras.object_utils import world_to_camera_view
-    y = (1 - world_to_camera_view(sc, cam, mathutils.Vector((0, 0, 0))).y) * 64
-    cam.location.z += (61 - y) / math.cos(TILT)
+    y = (1 - world_to_camera_view(sc, cam, mathutils.Vector((0, 0, 0))).y) * h
+    cam.location.z += (feet - y) / math.cos(TILT)
     sun = bpy.data.objects.get('ChibiSun')
     if not sun:
         ld = bpy.data.lights.new('ChibiSun', 'SUN'); ld.energy = 4.2; ld.color = (1, .96, .9)
@@ -251,5 +253,57 @@ def render_set(keys, dirs=(0, 1, 2), frames=range(9)):
                 pose(R, root, d, f); bpy.context.view_layer.update()
                 sc.render.filepath = os.path.join(OUT, '%s_d%d_f%d.png' % (k, d, f))
                 bpy.ops.render.render(write_still=True)
+    clear_chibi(); hide_village(False)
+    if bpy.data.objects.get('Cam'): sc.camera = bpy.data.objects['Cam']
+
+
+# ---------------- v6.3 battle sprites ----------------
+# assets/battle_party.png: 6 rows (sword, mage, bard, rogue, monk, alchemist) x 6 columns of 64x64,
+# rendered facing LEFT (weapon arm toward the camera) and mirrored in post.py to face the enemy: 0-1 idle (breath), 2 wind-up, 3 strike, 4 hurt, 5 victory/cast
+BATTLE_FRAMES = ['idle0', 'idle1', 'wind', 'strike', 'hurt', 'cheer']
+R2 = math.radians
+
+def battle_pose(R, root, fr, cls):
+    """Chibi heads hide anything overhead, so swings travel forward/back beside the body.
+    arm(a, b): a = X swing (- forward, + back), b = Y spread; blade(t): weapon direction in the
+    swing plane, t = a + grip (0 up, 90 forward, -90 back)."""
+    for k in ('legL', 'legR', 'armL', 'armR'): R[k].rotation_euler = (0, 0, 0)
+    R['grip'].rotation_euler = (0, 0, 0); R['head'].rotation_euler = (0, 0, 0)
+    root.location = (0, 0, 0)
+    def arm(side, a, b=0): R['arm' + side].rotation_euler = (R2(a), R2(b), 0)
+    def blade(a, t): R['grip'].rotation_euler = (R2(t - a), 0, 0)
+    staff = HEROES[cls].get('prop') in ('staff', 'flask')
+    fist = HEROES[cls].get('prop') is None
+    lean = 0; turn = 0
+    R['legL'].rotation_euler = (R2(-14), 0, 0); R['legR'].rotation_euler = (R2(14), 0, 0)
+    if fr in ('idle0', 'idle1'):
+        arm('R', -35, 8); arm('L', -20, -10); blade(-35, 25 if staff else 60)
+        if fist: arm('R', -75, 10); arm('L', -60, -10)
+        if fr == 'idle1': root.location.z = -.8; R['head'].rotation_euler = (R2(3), 0, 0)
+    elif fr == 'wind':
+        arm('R', 55, 14); arm('L', -55, -10); blade(55, -10 if staff else -35); lean = -8; turn = -14
+        if fist: arm('R', 45, 10); arm('L', -85, -10)
+    elif fr == 'strike':
+        arm('R', -100, 4); arm('L', 35, -10); blade(-100, 60 if staff else 105); lean = 12; turn = 10
+        R['legL'].rotation_euler = (R2(-34), 0, 0); R['legR'].rotation_euler = (R2(28), 0, 0)
+        if fist: arm('R', -95, 0); arm('L', 40, -10)
+    elif fr == 'hurt':
+        arm('R', 40, 25); arm('L', 40, -25); blade(40, 70); lean = -16; root.location.y = 1.5
+        R['head'].rotation_euler = (R2(-14), 0, 0)
+    elif fr == 'cheer':
+        arm('R', -90, 10); arm('L', -55, -15); blade(-90, 0); root.location.z = 1.2; turn = 18
+        R['head'].rotation_euler = (R2(-8), 0, 0)
+    root.rotation_mode = 'XYZ'   # lean (X, character frame) first, then face (Z)
+    root.rotation_euler = (R2(lean), 0, R2(-62 + turn))
+
+def render_battle(keys=None, frames=None):
+    os.makedirs(OUT, exist_ok=True); hide_village(True); setup_cam_light(64, 64, 60)
+    sc = bpy.context.scene
+    for k in keys or list(HEROES):
+        clear_chibi(); root, R = figure(HEROES[k])
+        for fr in frames or BATTLE_FRAMES:
+            battle_pose(R, root, fr, k); bpy.context.view_layer.update()
+            sc.render.filepath = os.path.join(OUT, 'battle_%s_%s.png' % (k, fr))
+            bpy.ops.render.render(write_still=True)
     clear_chibi(); hide_village(False)
     if bpy.data.objects.get('Cam'): sc.camera = bpy.data.objects['Cam']

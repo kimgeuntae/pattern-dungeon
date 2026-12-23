@@ -1,6 +1,7 @@
 """Pack Blender renders (tools/blender/out) into the game's assets (Pillow only).
 
   walk.png       9x19 cells of 48x64, 1px dark outline, binary alpha
+  battle_party.png 6x6 cells of 64x64 battle poses (idle0, idle1, wind, strike, hurt, cheer)
   vside_main.png quantized street layer (binary alpha)
   vside_far.png  sky gradient + mountains + clouds (opaque)
   vside_mid.png  hills layer (binary alpha)
@@ -10,7 +11,7 @@
 Run: python3 tools/blender/post.py   (from the repo root)
 """
 import os, sys
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'tools/blender/out')
@@ -59,6 +60,20 @@ def walk_sheet():
     out.save(os.path.join(DST, 'walk.png'), optimize=True)
 
 
+BATTLE_FRAMES = ['idle0', 'idle1', 'wind', 'strike', 'hurt', 'cheer']
+
+
+def battle_sheet():
+    """assets/battle_party.png: rows = heroes, columns = BATTLE_FRAMES, 64x64, facing right"""
+    out = Image.new('RGBA', (6 * 64, 6 * 64), (0, 0, 0, 0))
+    d = os.path.join(SRC, 'chibi')
+    for ci, k in enumerate(HEROES):
+        for fi, fr in enumerate(BATTLE_FRAMES):
+            im = ImageOps.mirror(Image.open(os.path.join(d, 'battle_%s_%s.png' % (k, fr))).convert('RGBA'))
+            out.alpha_composite(outline(im), (fi * 64, ci * 64))
+    out.save(os.path.join(DST, 'battle_party.png'), optimize=True)
+
+
 def sky(w, h):
     top, bot = (86, 176, 240), (206, 238, 255)
     im = Image.new('RGB', (w, h)); px = im.load()
@@ -105,6 +120,7 @@ def maps(main):
 
 
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['walk', 'village']
+    what = sys.argv[1:] or ['walk', 'battle', 'village']
     if 'walk' in what: walk_sheet(); print('walk.png')
+    if 'battle' in what: battle_sheet(); print('battle_party.png')
     if 'village' in what: m = layers(); maps(m); print('village layers + maps')

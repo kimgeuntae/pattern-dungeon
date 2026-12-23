@@ -34,7 +34,7 @@ const OBJS=[
 const villageImages={};
 for(const src of ['vside_far.png','vside_mid.png','vside_main.png','walk.png']){
   const img=new Image();
-  img.src='assets/'+src+'?v=6.2';
+  img.src='assets/'+src+'?v=6.3';
   villageImages[src.split('.')[0]]=img;
 }
 /* the lane is the only walkable band; NPCs never block (you walk in front of them) */

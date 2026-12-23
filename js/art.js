@@ -2,7 +2,7 @@
 const art={};
 for(const key of ['heroes','party','villagers','ruins','lords','champions','beasts','depths']){
   const img=new Image();
-  img.src='assets/'+key+'.webp?v=6.2';
+  img.src='assets/'+key+'.webp?v=6.3';
   art[key]=img;
   img.onload=()=>{
     if(key==='heroes'&&curScr==='sel')buildCards();
@@ -61,7 +61,7 @@ PIXMON.forEach(id=>{
     }catch(err){/* file:// or tainted canvas: keep full-frame bounds, no elite outline */}
     pix[id]=p;
   };
-  img.src='assets/pixel-v2/mon_'+id+'.png?v=6.2';
+  img.src='assets/pixel-v2/mon_'+id+'.png?v=6.3';
 });
 /* size of the pixel sprite for battle layout (null -> use the old SPR size) */
 function pixDims(sid){const p=pix[sid];return p?{w:p.x1-p.x0,h:p.y1-p.y0}:null;}
@@ -77,6 +77,15 @@ function pixEnemy(c,tm){
 }
 let heroSkin=0;
 const SKIN_FILTERS=['none','hue-rotate(170deg)','hue-rotate(320deg) saturate(1.6)','hue-rotate(240deg) brightness(1.25)'];
+/* v6.3 battle sprites (Blender chibi, tools/blender/chibi.py): rows = class, cols = idle0 idle1 wind strike hurt cheer */
+const battleParty=new Image();battleParty.src='assets/battle_party.png?v=6.3';
+const BF={idle0:0,idle1:1,wind:2,strike:3,hurt:4,cheer:5};
+function heroBattle(c,i,cx,feet,frame){
+  if(!battleParty.naturalWidth||i<0)return false;
+  c.save();if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];c.imageSmoothingEnabled=false;
+  c.drawImage(battleParty,BF[frame]*64,i*64,64,64,Math.round(cx-32),Math.round(feet-60),64,64);
+  c.restore();return true;
+}
 function heroAtlas(c,i,x,y,size){
   c.save();
   if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];

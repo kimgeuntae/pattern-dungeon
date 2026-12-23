@@ -132,7 +132,7 @@ void main(){
       if(!gl)throw Error('no webgl');
       pS=prog(FS_SCENE);pP=prog(FS_POST);
       buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-      for(const k in SRC){const i=new Image();i.src='assets/'+SRC[k]+'?v=6.2';img[k]=i;}
+      for(const k in SRC){const i=new Image();i.src='assets/'+SRC[k]+'?v=6.3';img[k]=i;}
       cv.addEventListener('webglcontextlost',e=>{e.preventDefault();X.ok=false;X.failed=true;});
       X.ok=true;
     }catch(e){console.warn('VFX off:',e.message);X.failed=true;X.ok=false;gl=null;}
