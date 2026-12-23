@@ -2,14 +2,20 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
-## v5.0 구조 — 전부 캔버스 UI
+## v6.3 — 즉시 전투
+- 처음 열면 시간 제한 없이 1 → 2 → 5 → 8 → 9를 그립니다. 완성하거나 건너뛰면 검사로 1층 전투가 시작됩니다.
+- 일반 모험이 저장돼 있으면 이어서 시작합니다. 예전 마을 저장은 마지막 안전 방 다음 층으로 이동합니다.
+- 전투 메뉴에서 저장 후 타이틀로 돌아가 영웅 선택, 도감, 데일리 던전을 이용할 수 있습니다.
+- 일반 전투 승리 시 별조각 1개를 얻고 10층마다 안전 방에서 교환합니다.
+
+## 현재 구조 — 전부 캔버스 UI
 - `index.html` — 스크립트만 있는 빈 페이지. HTML 요소·CSS 없이 화면 전체를 캔버스 한 장에 그린다.
 - `js/ui/dom.js` — 게임 코드가 만드는 마크업 문자열을 가상 노드로 해석 (`$`, `mbox`, `classList`, `dataset` 호환)
 - `js/ui/core.js` — 화면 캔버스·DPR·테마(모던 다크, 둥근 패널)·Pretendard 폰트·히트 영역·포인터 라우팅·버튼
 - `js/ui/modal.js` — 대화상자(가운데 카드 / 하단 시트) 배치·그리기·스크롤·화상 키보드
-- `js/ui/screens.js` — 타이틀·영웅 선택·전투 HUD·타이머·마을 조이스틱·배너·툴팁, 테스트 API(`UI.click` · `UI.count` · `UI.rect`)
-- `assets/` — 타이틀·아틀라스·마을·픽셀 몬스터 이미지 (캐릭터·몬스터·배경 도트 아트는 그대로)
-- `js/` — `data` · `pattern` · `audio` · `battle` · `rewards` · `perkicons` · `run` · `village` · `town` · `render` · `art` · `runes` · `journal` 다음 `ui/modal` · `ui/screens` · `main` 순서로 로드
+- `js/ui/screens.js` — 타이틀·영웅 선택·전투 HUD·타이머·배너·툴팁, 테스트 API(`UI.click` · `UI.count` · `UI.rect`)
+- `assets/` — 타이틀·아틀라스·픽셀 몬스터 이미지
+- `js/` — `data` · `pattern` · `audio` · `battle` · `rewards` · `perkicons` · `run` · `puzzle` · `render` · `art` · `runes` · `journal` 다음 `ui/modal` · `ui/screens` · `main` 순서로 로드
 - `tests/*.cjs` — Playwright 회귀 테스트 (`node tests/touch.cjs` 등). 버튼은 `UI.click`, 공격은 캔버스에 실제 터치로 입력
 
 참고: 캔버스 UI라서 스크린리더가 화면 글자를 읽지 못한다.

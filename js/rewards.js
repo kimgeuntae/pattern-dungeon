@@ -96,16 +96,16 @@ const PK=`화염 일섬|연속 직선 3점 포함 시 화염 추가 피해 ATK×
 치유의 기도|성공 시 10% 확률 HP +10
 반격의 방패|피격 직후 다음 공격 피해 +18%
 황금 손|전투 골드 보상 +35%
-단골 손님|상점·대장간·여관 가격 -25%(퍽 제외)
+단골 손님|상점 가격 -25%(퍽 제외)
 황금 갑옷|보유 100G당 ATK +1(최대 +5)
 보물 사냥꾼|보스 상자 전설의 검 가중치 2배
 행운의 주사위|확률형 퍽·치명타 확률 +5%p
 가이드 강조|목표 시작점·다음 점 강조
 난이도 완화|콤보 승급 기준 3/6/10 → 6/10/15
 턴 지연의 지팡이|일반 적 초기 TURN +1(최대 5)
-상점 리롤|상점방 유료 카드 1회 리롤 · 대장간 한도 +1
+상점 리롤|상점방 유료 카드 1회 리롤
 경험의 서|보스 자동 성장 ATK +1 / 최대 HP +4 추가
-상인과의 약속|다음 새 마을 진열부터 퍽 슬롯 +1
+상인과의 약속|상점방 유료 카드 리롤 +1회
 미다스의 일격|PERFECT당 +5G(층당 최대 15G)
 전직의 서|다른 직업 패시브 1개 획득
 이중 상자|다음 보스 상자에서 2개 선택
@@ -198,7 +198,7 @@ function battleStars(){
 function rewardModal(mode){
   if(S.post)S.post.phase='reward';
   S.lastStars=battleStars();metaBattleWon(S.lastStars,mode);
-  S.rw={mode,cards:buildReward(mode),sel:-1,claimed:false,reroll:mode==='shop'&&P(94)?1:0};
+  S.rw={mode,cards:buildReward(mode),sel:-1,claimed:false,reroll:mode==='shop'?Number(P(94))+Number(P(96)):0};
   saveRun();renderReward();
 }
 function cardHtml(c,i,sel){
@@ -214,7 +214,7 @@ function renderReward(){
   else btn=B('rok','','획득','go');
   const ls=S.lastStars||1,stars='<p class="gold">'+'★'.repeat(ls)+'<small>'+'☆'.repeat(3-ls)+'</small></p><p class="hint">승리 · 무피격 · 무실수 — 별 '+(S.stars||0)+'개'+(S.starBonus?' · 별 보상 +'+S.starBonus+'G':' (9개마다 +60G)')+'</p>';
   const sub=stars+(S.lastGrowth&&r.mode==='boss'?'<p class="growth">'+S.lastGrowth+'</p>':'')+'<p class="sm">+'+(S.lastGold||0)+'G 획득 · 보유 <b class="num gold">'+S.gold+'G</b> · 퍽 '+S.perks.length+'/'+MAXPERK+'</p>';
-  openModal('<h2>'+title+'</h2>'+sub+'<p class="hint">세 장 중 하나만 획득합니다'+(r.mode==='shop'?' · 오른쪽은 유료 카드':'')+'</p><div class="rcards">'+r.cards.map((x,i)=>cardHtml(x,i,sel)).join('')+'</div>'+btn+(r.reroll&&r.cards[2].paid?B('rroll','','유료 카드 리롤 (1회)'):''),true);
+  openModal('<h2>'+title+'</h2>'+sub+'<p class="hint">세 장 중 하나만 획득합니다'+(r.mode==='shop'?' · 오른쪽은 유료 카드':'')+'</p><div class="rcards">'+r.cards.map((x,i)=>cardHtml(x,i,sel)).join('')+'</div>'+btn+(r.reroll&&r.cards[2].paid?B('rroll','','유료 카드 리롤 ('+r.reroll+'회)'):''),true);
   mbox.querySelectorAll('canvas[data-ic]').forEach(cv=>drawIcon(cv,cv.dataset.ic));
 }
 function grantCard(c){
@@ -230,7 +230,7 @@ function grantCard(c){
   else if(c.k==='buyHeal')heal(Math.round(S.maxHp*.35));
 }
 ACT.rpick=i=>{if(!S.rw||S.rw.claimed)return;S.rw.sel=+i;sfx.click();renderReward();};
-ACT.rroll=()=>{if(!S.rw||!S.rw.reroll)return;S.rw.reroll=0;S.rw.cards[2]=cPaid();S.rw.sel=-1;saveRun();sfx.click();renderReward();};
+ACT.rroll=()=>{if(!S.rw||!S.rw.reroll)return;S.rw.reroll--;S.rw.cards[2]=cPaid();S.rw.sel=-1;saveRun();sfx.click();renderReward();};
 ACT.rok=()=>{
   const r=S.rw;if(!r||r.claimed||r.sel<0)return;
   const c=r.cards[r.sel];

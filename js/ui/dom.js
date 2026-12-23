@@ -134,9 +134,9 @@ function uiImage(src){if(UIIMG[src])return UIIMG[src];const im=new Image();im.on
 const UIBUS={dirty:true,focus:null};
 const UIREG={};
 function uiReg(id,node){node.attrs.id=id;UIREG[id]=node;return node;}
-['battle','grid','vcv'].forEach(id=>{const c=document.createElement('canvas');c.id=id;UIREG[id]=c;});
-['hud','title','sel','vil','modal','banner','fade','notice','bStart','daily','codex','bSet','bMenu','hRes','backTitle',
- 'vAct','vQuest','vBag','vfl','stat'].forEach(id=>uiReg(id,new VNode('div',{})));
+['battle','grid'].forEach(id=>{const c=document.createElement('canvas');c.id=id;UIREG[id]=c;});
+['hud','title','sel','modal','banner','fade','notice','bStart','daily','codex','bSet','bMenu','hRes','backTitle',
+ 'stat'].forEach(id=>uiReg(id,new VNode('div',{})));
 UIREG.mbox=uiReg('mbox',vroot());UIREG.mbox.tag='#root';
 UIREG.notice.hidden=true;
 const $=sel=>{

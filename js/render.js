@@ -316,7 +316,7 @@ const getBestStage=()=>hasLS?(+localStorage.getItem('patternDungeonBestStage')||
 const CLS_UNLOCK={rogue:5,monk:10,alchemist:15};
 const clsLocked=k=>(CLS_UNLOCK[k]||0)>getBestStage();
 function announceUnlocks(prev,now){Object.keys(CLS_UNLOCK).forEach(k=>{const f=CLS_UNLOCK[k];if(prev<f&&now>=f)setTimeout(()=>showBanner('<span class="rfl">새 영웅 해금</span><br><b class="rnm">'+CLS[k].name+'</b>',2600,'room'),900);});}
-function showScreen(n){['title','sel','vil'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
+function showScreen(n){['title','sel'].forEach(id=>$('#'+id).classList.toggle('on',id===n));curScr=n||'game';}
 function recHtml(){return '<div class="stats"><span>최고 층</span><b class="num">'+getBestStage()+'</b><span>한 전투 최고 콤보</span><b class="num">'+getBest()+'</b><span>누적 성공</span><b class="num">'+rdo('patternDungeonLifetimeSuccess')+'</b>'+(rdo('patternDungeonClear')?'<span class="gold">CLEAR</span><span></span>':'')+(rdo('patternDungeonMedal')?'<span class="gold">★ MEDAL</span><span></span>':'')+'</div>';}
 function showTitle(){closeModal();S=null;M=null;SKEY=MAIN_KEY;seedRequest='';projs.length=0;showScreen('title');refreshTitle();}
 /* hero cards are painted by ui/screens.js (drawSelect) */

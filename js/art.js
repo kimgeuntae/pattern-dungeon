@@ -1,6 +1,6 @@
 // Keep the original canvas sprites as a fallback while the atlases load.
 const art={};
-for(const key of ['heroes','party','villagers','ruins','lords','champions','beasts','depths']){
+for(const key of ['heroes','party','ruins','lords','champions','beasts','depths']){
   const img=new Image();
   img.src='assets/'+key+'.webp?v=6.2';
   art[key]=img;

@@ -318,7 +318,7 @@ function drawModal(){
   const c=sx,L=UIM.lay,g=L.g,A=UI.app;
   const k=set.lowStim?1:Math.min(1,(UI.t-UIM.openT)/.18),e=1-Math.pow(1-k,3);
   /* backdrop */
-  c.fillStyle='rgba(5,7,16,'+(.62*e)+')';c.fillRect(A.x,0,A.w,UI.H);
+  c.fillStyle='rgba(5,7,16,'+((curScr==='tutorial'?.26:.62)*e)+')';c.fillRect(A.x,0,A.w,UI.H);
   hit({x:A.x,y:0,w:A.w,h:UI.H,key:'backdrop',click:()=>{if(S&&S.vclose&&!PZ_ACTIVE())closeModal();}});
   const maxH=g.sheet?UI.H*.74:UI.H*.9;
   const boxH=Math.min(L.h+g.pad*2+(g.sheet?14:0),maxH);

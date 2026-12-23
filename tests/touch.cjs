@@ -15,7 +15,20 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   // The UI is one canvas: buttons are pressed through the UI test API, the attack with real touches.
   const tap=async s=>{await page.waitForFunction(s=>{try{return !!UI.find(s)}catch(e){return false}},s);await page.evaluate(s=>UI.click(s),s);};
   await page.goto(url,{waitUntil:'domcontentloaded'});console.log(await page.title());
-  await tap('#bStart');await tap('.card');await tap('#vfl');await tap('[data-i=enter]');
+  await page.waitForFunction(()=>curScr==='tutorial'&&mbox.querySelector('#pzc')?._scr);
+  await page.waitForTimeout(400);
+  if(process.env.INTRO)await page.screenshot({path:process.env.INTRO,scale:'css'});
+  const box=await page.evaluate(()=>mbox.querySelector('#pzc')._scr);
+  async function stroke(seq){
+    for(const [i,n] of seq.entries()){
+      const x=box.x+box.w*((n%3)+.5)/3,y=box.y+box.h*(Math.floor(n/3)+.5)/3;
+      await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y,id:1}]});
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await stroke([0,3]);assert(await page.evaluate(()=>PZ.fails===1&&!S));
+  await stroke([0,1,4,7,8]);
+  await page.waitForFunction(()=>curScr==='game'&&S.stage===1&&S.mode==='play');
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.patternDungeonActiveRunV32));
   await page.waitForFunction(()=>UI.bar.left>0);
   await tap('#bMenu');
@@ -35,7 +48,9 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
       assert(r.width>=width*.73&&r.width<=width*.93);
     }
   }
-  await page.reload();await tap('#bStart');await tap('[data-a=cont]');await tap('[data-a=skipCount]');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>curScr==='game'&&S?.mode==='play');
+  await page.evaluate(()=>{if(UI.find('[data-a=skipCount]'))UI.click('[data-a=skipCount]')});
   const resumed=await snapshot();assert.deepEqual(resumed.pat,before.pat);assert(resumed.ms<=before.ms+50);
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   const board=await page.evaluate(()=>UI.rect('grid'));

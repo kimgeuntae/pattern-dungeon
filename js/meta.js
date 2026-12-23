@@ -24,7 +24,7 @@ const chapterStars=(m,ci)=>{let t=0;for(let f=CHAPTERS[ci].f;f<CHAPTERS[ci].f+10
 const DAILY_POOL=[
   {id:'floors',t:'전투 5회 승리',goal:5},
   {id:'stars3',t:'★3 전투 2회',goal:2},
-  {id:'shards',t:'마을에서 별조각 3개 줍기',goal:3},
+  {id:'shards',t:'전투 승리로 별조각 3개 획득',goal:3},
   {id:'combo',t:'콤보 8 이상으로 전투 승리',goal:1},
   {id:'perks',t:'퍽 3개 획득',goal:3},
   {id:'boss',t:'보스 1회 처치',goal:1}
@@ -52,7 +52,7 @@ function metaBattleWon(stars,mode){
   const m=readMeta(),f=S.stage;
   if((m.floor[f]||0)<stars)m.floor[f]=stars;
   writeMeta(m);
-  missionProgress('floors');
+  metaShard();missionProgress('floors');
   if(stars===3)missionProgress('stars3');
   if(S.combo>=8)missionProgress('combo');
   if(mode==='boss')missionProgress('boss');
@@ -81,7 +81,7 @@ ACT.mchest=key=>{
   const m=readMeta();if(m.chest[key])return;
   const [ci,si]=key.split(':').map(Number),step=CHEST_STEPS[si];
   if(chapterStars(m,ci)<step[0])return;
-  m.chest[key]=1;step[2](m);writeMeta(m);sfx.coin&&sfx.coin();worldMap(curScr==='vil'?'close':'close');
+  m.chest[key]=1;step[2](m);writeMeta(m);sfx.coin&&sfx.coin();worldMap('close');
 };
 function missionsModal(){
   const m=readMeta(),d=dailyState(m);writeMeta(m);
@@ -101,11 +101,13 @@ const EXCH=[
   {k:'perk',c:5,t:'무작위 퍽',d:'일반·희귀 퍽 1개',ok:()=>S.perks.length<MAXPERK,go:()=>{const p=drawPerk('any',['C','R']);if(p){takePerk(p);missionProgress('perks');}}},
   {k:'atk',c:8,t:'별빛 숫돌',d:'ATK +1 (이번 런)',ok:()=>atkE()<atkCap(),go:()=>addAtk(1)}
 ];
+ACT.exchange=exchangeModal;
+ACT.backSafe=()=>safeRoom(true);
+ACT.trade=i=>exchangeBuy(+i);
 function exchangeModal(){
   const m=readMeta();
-  panel('별조각 교환소','<p class="say">별조각이라… 반짝이는 건 뭐든 사 주지. 보유 별조각 <b class="gold">'+m.shards+'</b></p>'+
-    EXCH.map((e,i)=>Bv('xch:'+i,e.t+' · '+e.d+'<small>별조각 '+e.c+'개</small>',m.shards<e.c||!e.ok(),m.shards>=e.c&&e.ok()?'gold':'')).join('')+
-    Bv('talk:mu','돌아가기'),NPCS.find(n=>n.id==='mu'));
+  openModal('<h2>별조각 교환소</h2><p>보유 별조각 '+m.shards+'개</p>'+
+    EXCH.map((e,i)=>B('trade','data-i="'+i+'" '+(m.shards<e.c||!e.ok()?'disabled':''),e.t+' · '+e.d+'<br>별조각 '+e.c+'개')).join('')+B('backSafe','','안전 방으로'));
 }
 function exchangeBuy(i){
   const e=EXCH[i],m=readMeta();if(!e||m.shards<e.c||!e.ok())return;

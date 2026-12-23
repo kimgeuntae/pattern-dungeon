@@ -36,19 +36,10 @@ $('#daily').onclick=dailyMenu;$('#codex').onclick=codex;$('#backTitle').onclick=
 $('#bMenu').addEventListener('click',()=>{ensureAudio();sfx.click();if(!modalOn&&S&&['play','reveal'].includes(S.mode))settingsModal();});
 $('#bSet').addEventListener('click',()=>{ensureAudio();sfx.click();settingsModal();});
 applySet();
-/* trailing ghost gauge (0.3s delay) for the village HP bar (drawn by ui/screens.js) */
-const HPG={};
-function hpUI(id,hp,max){
-  const now=performance.now(),g=HPG[id]||(HPG[id]={v:hp,t:0,last:hp});
-  if(hp<g.last)g.t=now+300;
-  if(hp>g.v)g.v=hp;
-  if(now>g.t&&g.v>hp)g.v=Math.max(hp,g.v-max*.012);
-  g.last=hp;
-}
 /* ambient pixel dust / embers */
 function updMotes(dt,w){
-  const W=w==='v'?WW:BW,H=w==='v'?WH:BH;
-  const want=set.lowStim?10:w==='v'?60:28;
+  const W=BW,H=BH;
+  const want=set.lowStim?10:28;
   while(motes.filter(m=>m.w===w).length<want){const e=Math.random()<.45;motes.push({w,x:Math.random()*W,y:H*(.3+Math.random()*.7),vx:(Math.random()-.5)*6,vy:-(e?8+Math.random()*10:2+Math.random()*4),a:0,life:4+Math.random()*5,t:0,s:w==='v'?(e?2:1):1,c:e?(Math.random()<.5?PC.ember:PC.gold):PC.parch,ph:Math.random()*6});}
   for(let i=motes.length-1;i>=0;i--){const m=motes[i];if(m.w!==w)continue;m.t+=dt;m.x+=(m.vx+Math.sin(m.t*1.7+m.ph)*4)*dt;m.y+=m.vy*dt;m.a=Math.min(.8,m.t*.6,(m.life-m.t)*.6);if(m.t>=m.life||m.y<-4)motes.splice(i,1);}
 }
@@ -97,18 +88,17 @@ function loop(tm){
   autosave();
   const dt=Math.min(.05,(tm-last)/1000);last=tm;
   if(curScr==='game'&&S){update(dt,tm);drawBattle(tm);drawGrid(tm);}
-  else if(curScr==='vil'&&S){updMotes(dt,'v');vupdate(dt,tm);vdraw(tm);}
   uiFrame(dt);
   requestAnimationFrame(loop);
 }
-if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle,drawGrid,ACT,S:()=>S,M:()=>M,getModal:()=>({on:modalOn,html:lastHtml}),genPath,okLv,pstat,shape,norm,CLS,EFF,PERKS,inv,fwd,pickLv,eq,runQ,enterVillage,enterDungeon,safeRoom,vact,V,NPCS,OBJS,vtargets,nearTarget,vinteract,QD,pzOpen,pzAdd,pzFinish,pzAct,getPZ:()=>PZ,removePerk,takePerk,ensureStock,marketBuyConfirm,marketSellConfirm,getScreen:()=>curScr,saveRun,loadRun,hasSave,renderEvent,curseModal,victoryModal,chestModal,rewardModal,roomOf,comboMult,limitT,findPath,solidAt});
+if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle,drawGrid,ACT,S:()=>S,M:()=>M,getModal:()=>({on:modalOn,html:lastHtml}),genPath,okLv,pstat,shape,norm,CLS,EFF,PERKS,inv,fwd,pickLv,eq,runQ,safeRoom,pzOpen,pzAdd,pzFinish,pzAct,getPZ:()=>PZ,removePerk,takePerk,getScreen:()=>curScr,saveRun,loadRun,hasSave,renderEvent,curseModal,victoryModal,chestModal,rewardModal,roomOf,comboMult,limitT});
 fit();
 $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
   seedRequest='';if(hasSave())openModal('<h2>START</h2><p class="say">진행 중인 런이 있습니다.</p>'+B('cont','','이어하기','go')+B('newg','','새 게임 (기존 런 삭제)')+B('close','','취소'));
   else showSelect();});
 /* global button click blip for non-modal UI buttons */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
-showTitle();
+if(hasSave())ACT.cont();else firstStroke();
 requestAnimationFrame(loop);
 $('#hRes').addEventListener('click',()=>{
   if(!S||modalOn||!M||S.mode!=='play')return;

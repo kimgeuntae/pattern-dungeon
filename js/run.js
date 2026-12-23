@@ -10,7 +10,7 @@ function mkS(cls){
      rounds:0,frozen:[],curse:[],Es:[],shownL:[],step:0,decoys:[],gold1:-1,auto:0,bad:false,healUsed:false,sealRound:false,sealNow:false,
      blockRound:false,blockWon:false,kind:'normal',first:true,firstHit:true,missB:0,stageMiss:false,guard:0,g23:false,g97:0,ev:null,relaxed:false,pid:-1,
      reveal:false,hide:false,dark:false,rhythmBad:false,lastBeep:false,stolen:0,poisT:0,poisD:0,
-     latestExit:0,maxExit:0,exitOpen:false,round:0,uses:{},stocks:{},qs:{},flags:{},rr:{},scene:'village',vclose:false,runId:Date.now()+'-'+visualRand(1e6)};
+     latestExit:0,maxExit:0,exitOpen:false,round:0,uses:{},stocks:{},qs:{},flags:{},rr:{},scene:'dungeon',vclose:false,runId:Date.now()+'-'+visualRand(1e6)};
 }
 // v1 only stored floor-level state. v2 stores a stable input boundary or a
 // write-ahead command; animation callbacks and DOM nodes are never serialized.
@@ -59,7 +59,7 @@ function saveRun(force=false){
     if(localStorage.getItem(SKEY)!==observed){tabConflict();return;}
     const now=performance.now(),o={v:2,t:Date.now()};
     for(const k of Object.keys(S))if(!VOLATILE.has(k)&&!['__proto__','constructor','prototype'].includes(k))o[k]=S[k];
-    if(S.scene==='village')o.pos=[V.x,V.y,V.face];
+
     if(S.scene==='dungeon'&&M){
       o.enemy=M;
       o.ms=S.mode==='reveal'?Math.max(0,S.revealUntil-playClock()):Math.max(0,S.limit*1000-(playClock()-S.t0));
@@ -108,9 +108,7 @@ addEventListener('pageshow',()=>{if(!document.hidden)resumeClock();});
 function autosave(){
   if(!S||modalOn||document.hidden||conflict)return;
   const now=performance.now();
-  if(S.scene==='village'&&now-lastWrite>600&&(V.x!==V.savedX||V.y!==V.savedY)){
-    saveRun();V.savedX=V.x;V.savedY=V.y;
-  }else if(M&&(S.mode==='play'||S.mode==='reveal')&&now-lastWrite>=500)saveRun();
+  if(M&&(S.mode==='play'||S.mode==='reveal')&&now-lastWrite>=500)saveRun();
 }
 function recoveryCountdown(){
   const cur=S,mode=S.mode;
@@ -162,8 +160,13 @@ function newGame(cls='sword',saved,config={}){
   if(!saved&&!config.daily){const sg=readMeta().startGold;if(sg)S.gold+=sg;}
   updateHUD();
   if(config.daily){showScreen(null);fit();takePerk(PERKS[config.perk-1]);return nextFloor();}
-  if(!saved||S.scene==='village')return enterVillage(saved?.pos);
   showScreen(null);fit();
+  if(!saved)return nextFloor();
+  if(S.scene==='village'){
+    // Old saves may have returned to town from a completed checkpoint.
+    if(S.latestExit){S.stage=S.latestExit;return advance();}
+    S.stage=1;return nextFloor();
+  }
   if(S.scene==='safe')return safeRoom(true);
 
   S.scene='dungeon';S.ghost=S.hp;
@@ -182,17 +185,6 @@ function newGame(cls='sword',saved,config={}){
   if(S.rw){S.q=[advance];return renderReward();}
   nextFloor();
 }
-function enterVillage(pos){
-  closeModal();S.q=[];S.scene='village';M=null;
-  if(S.round!==S.latestExit)S.round=S.latestExit;
-  S.uses[S.round]=S.uses[S.round]||{};
-  ensureStock();
-  vSpawn();
-  if(Array.isArray(pos)&&Number.isFinite(pos[0])&&Number.isFinite(pos[1])&&!solidAt(pos[0],pos[1],PR)){
-    V.x=V.cx=pos[0];V.y=V.cy=pos[1];V.face=pos[2]===-1?-1:1;
-  }
-  fadeTo(()=>{showScreen('vil');vResize();vupdate(0,0);});saveRun();
-}
 const LETTERS=[
  '폐광에서 리아의 수첩을 찾았다. 마지막 장에는 마을 사람 여섯 명과 이름이 지워진 한 사람이 그려져 있다.',
  '돌문 안쪽에는 일곱 개의 손자국이 있었다. 가장 작은 손자국에 무명의 금화가 꼭 들어맞았다.',
@@ -205,21 +197,12 @@ function safeRoom(re){
   if(!re){S.latestExit=S.stage;S.maxExit=Math.max(S.maxExit,S.stage);S.exitOpen=true;}
   S.scene='safe';S.mode='busy';S.command=null;M=null;saveRun();
   const f=S.latestExit;
-  openModal('<h2>안전 방 · '+f+'F</h2><p class="say">비상구가 열려 있습니다.<br>이 층은 클리어되어 안전합니다. 진행 상황은 그대로 유지됩니다.</p>'+(LETTERS[f/10-1]?'<p class="say">'+LETTERS[f/10-1]+'</p>':'')+B('next','',(f===50?'51층 엔드리스로':(f+1)+'층으로 이동'),'go')+B('town','','마을 돌아가기')+(f>=50?B('finish','','기록 저장 후 종료'):''));
-}
-function enterDungeon(){
-  closeModal();S.scene='dungeon';M=null;
-  fadeTo(()=>{showScreen(null);fit();
-    if(S.latestExit>0){S.stage=S.latestExit;safeRoom(true);}
-    else{S.stage=1;nextFloor();}
-  });
+  openModal('<h2>안전 방 · '+f+'F</h2><p class="say">비상구가 열려 있습니다.<br>이 층은 클리어되어 안전합니다. 진행 상황은 그대로 유지됩니다.</p>'+(LETTERS[f/10-1]?'<p class="say">'+LETTERS[f/10-1]+'</p>':'')+B('next','',(f===50?'51층 엔드리스로':(f+1)+'층으로 이동'),'go')+B('exchange','','별조각 교환소')+(f>=50?B('finish','','기록 저장 후 종료'):''));
 }
 ACT.next=()=>{advance();};
-ACT.town=()=>{enterVillage();};
+
 ACT.close=()=>{closeModal();};
 ACT.finish=()=>{finishAdventure(true);clearSave();S.mode='over';reportModal(S.summary);};
-ACT.v=i=>vact(i);
+
 ACT.pz=i=>pzAct(i);
 ACT.rst=()=>{openModal('<h2>런 포기?</h2><p class="say">현재 런이 종료됩니다. 기록(최고 층·콤보)은 유지됩니다.</p>'+B('yes','','포기하기','go')+B('no','','취소'));};
-/* 0.2s panel fade between village and dungeon (skipped with low-stim) */
-function fadeTo(fn){const f=$('#fade');if(set.lowStim||!f){fn();return;}f.classList.add('on');setTimeout(()=>{fn();f.classList.remove('on');},200);}

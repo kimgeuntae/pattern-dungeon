@@ -86,8 +86,7 @@ function showBuild(back='resume'){
     recipeList()+B(back,'','돌아가기','go'));
 }
 ACT.build=()=>showBuild();
-ACT.bagBuild=()=>showBuild('bag');
-ACT.bag=()=>bagModal();
+
 function drawTrail(cv,path){
   const c=cv.getContext('2d'),side=cv.width,unit=side/3;
   c.fillStyle=PC.navyD;c.fillRect(0,0,side,side);
