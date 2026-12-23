@@ -13,20 +13,23 @@ const ui=async(p,s)=>{await p.waitForFunction(s=>{try{return !!UI.find(s)}catch(
  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
  const failed=await p.evaluate(()=>{
    set.mute=true;const failed=[];
-   for(const start of [[480,460],[840,190],[205,464],[790,670]])for(const t of vtargets()){
-     vSpawn();[V.x,V.y]=start;if(solidAt(V.x,V.y,PR))throw Error('invalid start');walkTo(t.id);
-     for(let k=0;k<650&&!modalOn;k++)vupdate(1/60,k*16);
-     if(!modalOn)failed.push([start,t.id,V.x,V.y,V.path[0]]);
+   for(const start of [130,1300,1000,2160])for(const t of vtargets()){
+     vSpawn();V.x=start;if(solidAt(V.x,V.y,PR))throw Error('invalid start');walkTo(t.id);
+     for(let k=0;k<900&&!modalOn;k++)vupdate(1/60,k*16);
+     if(!modalOn)failed.push([start,t.id,V.x,V.path[0]]);
      closeModal();
    }
-   for(const [key,dir,face] of [['u',2],['d',0],['l',1,-1],['r',1,1]]){
-     vSpawn();V.x=360;V.y=480;V.keys[key]=1;
+   for(const [key,face] of [['l',-1],['r',1]]){
+     vSpawn();V.x=1300;V.keys[key]=1;
      const frames=new Set();
      for(let n=0;n<28;n++){vupdate(1/60,n*16);frames.add(V.frame);}
-     if(V.dir!==dir||face&&V.face!==face||frames.size!==8)failed.push([key,V.dir,V.face,frames.size]);
+     if(V.dir!==1||V.face!==face||V.y!==LANEY||frames.size!==8)failed.push([key,V.dir,V.face,frames.size]);
      V.keys={};for(let n=0;n<10;n++)vupdate(1/60,n*16);
      if(V.frame!==0)failed.push('idle');
    }
+   /* the mine entrance is the left end of the street */
+   vSpawn();V.x=1300;V.keys.l=1;for(let n=0;n<600;n++)vupdate(1/60,n*16);V.keys={};
+   if(V.x!==XMIN||!nearTarget()||nearTarget().id!=='gate')failed.push(['leftEnd',V.x,nearTarget()&&nearTarget().id]);
    return failed;
  });
  console.log('failed routes',failed);

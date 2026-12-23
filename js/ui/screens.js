@@ -242,7 +242,7 @@ function drawVillage(c,A){
   x+=hw+46;
   x+=chip(c,x,y,h,[{icon:(ix,iy)=>icoSword(c,ix+7,iy,14,TH.ember),w:18},{t:String(atkE()),f:fnt(15,800)}])+6;
   if(x+70<A.x+A.w-110)chip(c,x,y,h,[{icon:(ix,iy)=>icoCoin(c,ix+8,iy,8),w:20},{t:String(S.gold),f:fnt(15,800),col:TH.gold}]);
-  const fl=S.latestExit>0?'복귀 '+S.latestExit+'F':'폐광 가기 ↗',ff=fnt(13,700),fw=tw(c,fl,ff)+28;
+  const fl=S.latestExit>0?'← 복귀 '+S.latestExit+'F':'← 폐광 가기',ff=fnt(13,700),fw=tw(c,fl,ff)+28;
   button(c,A.x+A.w-10-fw,y,fw,h,fl,'ghost',clickReg('vfl'),{size:13,r:17,key:'vfl'});
   /* area title card (shown on arrival, like entering a new field) */
   const at=(performance.now()-(V.titleT||0))/1000;
@@ -254,6 +254,12 @@ function drawVillage(c,A){
     text(c,'잿불골',A.x+A.w/2,cy-4,fnt(26,800),'#f3e6d0','center');
     text(c,'ASHFALL · 불씨가 꺼지지 않는 마을',A.x+A.w/2,cy+14,fnt(11,600),'#e9cf98','center');
     c.restore();}
+  /* off-screen mine marker (left edge) */
+  {const cam=camPos(),gx=A.x+(173-cam.x)/cam.w*A.w;
+   if(gx<A.x+20){const my=H*.5,pulse=set.lowStim?0:Math.sin(UI.t*4)*3;
+     fillRR(c,A.x+8+pulse,my-17,94,34,17,'rgba(12,10,24,.78)','rgba(246,197,68,.5)');
+     text(c,'◀ 폐광 '+Math.round((V.x-173)/10)+'m',A.x+55+pulse,my,fnt(12.5,800),TH.gold,'center');
+     hit({x:A.x+8,y:my-17,w:94,h:34,key:'vMine',click:()=>{ensureAudio();if(!modalOn)walkTo('gate');}});}}
   /* context hint pill */
   const t=nearTarget();
   if(t){const hint=[{t:t.name,s:13,w:800,col:TH.gold},{t:' · '+(t.kind==='npc'?'대화하기':(t.id==='gate'?'던전 입장':'조사하기'))+'  ',s:13,w:600,col:TH.text}].concat(UI.mouse?[{kbd:1,t:'E',s:12}]:[]);
@@ -285,8 +291,8 @@ function drawVillage(c,A){
   const base=VJ.on?VJ:idle;
   c.save();c.globalAlpha=VJ.on?1:.45;
   c.beginPath();c.arc(base.x,base.y,R,0,7);c.fillStyle='rgba(12,10,24,.5)';c.fill();c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1.2;c.stroke();
-  for(let i=0;i<4;i++){const a2=i*Math.PI/2;c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.moveTo(base.x+Math.cos(a2)*(R-6),base.y+Math.sin(a2)*(R-6));c.lineTo(base.x+Math.cos(a2+.18)*(R-13),base.y+Math.sin(a2+.18)*(R-13));c.lineTo(base.x+Math.cos(a2-.18)*(R-13),base.y+Math.sin(a2-.18)*(R-13));c.fill();}
-  const kx=base.x+(V.joy?V.joy.x*R*.62:0),ky=base.y+(V.joy?V.joy.y*R*.62:0);
+  for(let i=0;i<4;i+=2){const a2=i*Math.PI/2;c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.moveTo(base.x+Math.cos(a2)*(R-6),base.y+Math.sin(a2)*(R-6));c.lineTo(base.x+Math.cos(a2+.18)*(R-13),base.y+Math.sin(a2+.18)*(R-13));c.lineTo(base.x+Math.cos(a2-.18)*(R-13),base.y+Math.sin(a2-.18)*(R-13));c.fill();}
+  const kx=base.x+(V.joy?V.joy.x*R*.62:0),ky=base.y;
   shadowed(c,10,3,'rgba(0,0,0,.45)',()=>{c.beginPath();c.arc(kx,ky,22,0,7);c.fillStyle=grad(c,ky-22,ky+22,'rgba(255,255,255,.42)','rgba(255,255,255,.2)');c.fill();});
   c.restore();
   const jm=(px,py)=>{let dx=(px-VJ.x)/R,dy=(py-VJ.y)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}V.joy={x:dx,y:dy};};
