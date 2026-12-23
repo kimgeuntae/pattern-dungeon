@@ -44,7 +44,8 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
     assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
     const scene=await rect('battle');
     if(height>width){
-      assert(Math.abs(scene.width/scene.height-240/170)<.01);
+      assert(scene.width/scene.height>=221/170&&scene.width/scene.height<=241/170);
+      assert(scene.y+scene.height<=bar.y&&scene.width>=width*.84);
       assert(r.width>=width*.73&&r.width<=width*.93);
     }
   }

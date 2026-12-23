@@ -2,6 +2,12 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.6 — 몬스터와 전투 화면
+- 일반 몬스터 13종과 보스 10종의 대기, 입장, 공격, 피격, 사망 동작은 각 6프레임입니다. 비행형은 입장 시 공중 이동합니다.
+- `assets/foes` 시트는 6열 5행입니다. Pillow와 NumPy 설치 후 루트에서 `python3 tools/foes.py`를 실행하면 원본에서 재생성합니다.
+- Playwright와 Chrome으로 `node tests/foes.cjs`를 실행하면 23종의 동작과 프레임 전환을 검사합니다.
+- 전투와 패턴판은 같은 금색 테두리를 사용합니다. 전투창은 화면 여유에 따라 확대하며 패턴 입력 좌표는 유지합니다.
+
 ## v6.5 — 전투 애니메이션
 - 여섯 직업의 시트는 각 칸이 320×320인 6열 5행 구성입니다. 위에서부터 대기, 입장 걷기, 공격, 피격, 사망 순서입니다.
 - 원본 `assets/party.webp`에서 Pillow로 시트를 다시 만들려면 프로젝트 루트에서 `python3 tools/hero_motion.py`를 실행합니다.

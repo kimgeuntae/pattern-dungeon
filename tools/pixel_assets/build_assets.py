@@ -25,7 +25,8 @@ def strip(frames, w, h):
 hero_fr = {k: [fn(fr).image() for fr in FRAMES] for k, fn in HEROES.items()}
 for k, frs in hero_fr.items(): strip(frs, 42, 48).save(f'{OUT}/hero_{k}.png')
 mon_fr = {k: [render(fn, fr) for fr in FRAMES] for k, fn in MONSTERS.items()}
-for k, frs in mon_fr.items(): strip(frs, 50, 50).save(f'{OUT}/mon_{k}.png')
+# Other battle sheets are built from portraits by tools/foes.py.
+for k in ('slime','goblin'): strip(mon_fr[k], 50, 50).save(f'{OUT}/mon_{k}.png')
 boss_fr = [[render(fn, fr, 64) for fr in FRAMES] for n, fn in BOSSES]
 for i, frs in enumerate(boss_fr): strip(frs, 66, 66).save(f'{OUT}/boss_{(i + 1) * 5:02d}.png')
 KEYS = ['crypt', 'cave', 'ice', 'abyss', 'lava']

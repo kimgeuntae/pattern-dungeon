@@ -128,7 +128,7 @@ function recoveryCountdown(){
 }
 ACT.skipCount=()=>{clearTimeout(delayTimer);closeModal();};
 function restoreBattle(saved){
-  M=saved.enemy;
+  M=saved.enemy;prepareFoe();
   M.alpha=1;M.ghost=M.hp;M.ghostT=0;M.dx=M.kx=M.flash=0;
   S.ghost=S.hp;C.n=S.combo;S.drag=false;S.ptr=null;
   const now=performance.now();

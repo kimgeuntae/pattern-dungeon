@@ -103,6 +103,7 @@ function spawn(kind){
   const rows=SPR[m.sid],pd=!m.boss&&typeof pixDims==='function'?pixDims(m.sid):null;
   M=Object.assign(m,{maxHp:m.hp,dh:m.hp,ghost:m.hp,ghostT:0,maxTurn:m.turn,w:pd?pd.w:rows[0].length*m.s,h:pd?pd.h:rows.length*m.s,alpha:1,dx:0,kx:0,flash:0,burn:0,poison:0,brk:0,frozen:0,weak:0,
     elite,trk,kind,actions:0,phase:1,shield:false,intent:'ATTACK',charging:false,needBlock:false,chgN:0,stops:0,vuln:false,delay:0,pdel:0,lastInt:'',enr3:false,sh:0,fxNext:null,rageOn:false,door:!!S.doorNext});
+  prepareFoe();
   S.doorNext=false;
   if(M.gim==='SHIELD'||M.needCross)M.shield=true;
   chooseIntent();
@@ -217,6 +218,7 @@ function nextPattern(){
   startClock();
 }
 function startClock(){
+  if(S.rounds===1&&foeMotion?.action==='walk')foeAction('walk');
   const rv=S.fxs.includes('MEMORY')?1.5:S.fxs.includes('DARKNESS')?1:0;
   if(rv){S.mode='reveal';S.revealUntil=performance.now()+rv*1000;}
   else{S.mode='play';S.t0=performance.now();}
@@ -241,7 +243,7 @@ function updateHUD(){
 function fl(text,x,y,o={}){floats.push({t:String(text),x,y,y0:y,vx:o.vx||0,vy:o.vy||0,g:o.g||0,life:o.life||1.1,size:o.size||8,col:o.col||PC.cream,al:o.al,bounce:o.bounce?1:0,sc:o.pop?1.8:1});}
 function burst(x,y,n,col){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:-Math.random()*3-.5,l:.7+Math.random()*.4,c:col});}
 function dmgNum(d,crit,big){
-  fl(d+(crit?'!':''),MX+(Math.random()-.5)*26,GROUND-M.h-4,{size:crit?16:(big?13:9),col:crit?PC.ember:(big?PC.gold:PC.cream),vy:-3.4,g:.24,life:1.1,bounce:1,pop:crit||big});
+  fl(d+(crit?'!':''),MX-39+(Math.random()-.5)*10,GROUND-M.h/2,{size:crit?16:(big?13:9),col:crit?PC.ember:(big?PC.gold:PC.cream),vy:-3.4,g:.24,life:1.1,bounce:1,pop:crit||big});
 }
 
 /* ---------- Input ---------- */
@@ -397,7 +399,7 @@ function applyHit(part,o){
   if(M.sh>0){const a=Math.min(M.sh,d);M.sh-=a;d-=a;if(d<=0){fl('BLOCKED',MX,GROUND-M.h-4,{size:7,col:PC.ice,life:.8});return;}}
   if(d>M.hp)S.over+=d-M.hp;
   if(P(74)&&!o.ex&&S.vamp<10){const h=Math.min(10-S.vamp,Math.round(d*.05));if(h>0){S.vamp+=h;heal(h);}}
-  M.hp=Math.max(0,M.hp-d);M.flash=.12;M.kx=o.big?14:6;M.ghostT=performance.now()+300;
+  M.hp=Math.max(0,M.hp-d);foeAction('hurt');M.flash=.12;M.kx=o.big?14:6;M.ghostT=performance.now()+300;
   F.shake=Math.max(F.shake,(o.big?9:4)+Math.min(5,S.combo*.5));
   const cx=MX,cy=GROUND-M.h/2+(Math.random()-.5)*M.h*.5;
   burst(cx,cy,o.big?Math.min(30,10+S.combo*2):6,o.col||PC.gold);
@@ -505,7 +507,7 @@ function dotTick(){
   let d=0;const A=atkE();
   if(M.burn>0){M.burn--;d+=Math.max(1,Math.round(A*.10));}
   if(M.poison>0)d+=Math.max(1,Math.round(A*.05))*M.poison;
-  if(d>0){M.hp=Math.max(0,M.hp-d);M.flash=.1;M.ghostT=performance.now()+300;fl(d,MX,GROUND-M.h-4,{size:8,col:PC.leaf,vy:-1.5,g:.1,life:.8});}
+  if(d>0){M.hp=Math.max(0,M.hp-d);foeAction('hurt');M.flash=.1;M.ghostT=performance.now()+300;fl(d,MX,GROUND-M.h-4,{size:8,col:PC.leaf,vy:-1.5,g:.1,life:.8});}
   return d>0;
 }
 function takeHit(base,kind){
@@ -522,7 +524,7 @@ function takeHit(base,kind){
   d=Math.max(1,Math.round(d));
   if(P(82))d=Math.max(1,d-4);
   if(S.shield>0){const a=Math.min(S.shield,d);S.shield-=a;d-=a;}
-  if(P(76)&&d>0){M.hp=Math.max(0,M.hp-Math.round(d*.5));M.ghostT=performance.now()+300;}
+  if(P(76)&&d>0){foeAction('hurt');M.hp=Math.max(0,M.hp-Math.round(d*.5));M.ghostT=performance.now()+300;}
   S.hp-=d;S.ghostT=performance.now()+300;if(d>0)S.stageHurt=true;
   if(S.hp<=0&&P(77)&&!S.k77){S.k77=1;S.hp=1;heal(Math.ceil(S.maxHp*.3),true);fl('UNYIELDING!',120,52,{size:8,col:PC.gold,life:1.2});}
   if(S.hp>0&&S.hp<=S.maxHp*.3&&P(80)&&!S.k80){S.k80=1;delayTurn();}
@@ -723,6 +725,7 @@ async function enemyAct(cur,act){
   }
   const dx=(HX+heroW()+2)-(MX-M.w/2);
   await sleep(150);if(S!==cur)return true;
+  foeAction('attack');
   await anim(260,t=>{M.dx=dx*t*t;});if(S!==cur)return true;
   const base=act==='BASIC'?curAtk():intentDmg(act);
   const kind=act==='BASIC'?'miss':(act==='ATTACK'?'basic':'strong');
@@ -820,6 +823,7 @@ async function defStep(cur,ok,msg){
 }
 async function guardAnim(cur){
   const dx=(HX+heroW()+2)-(MX-M.w/2);
+  foeAction('attack');
   await anim(220,t=>{M.dx=dx*t*t;});if(S!==cur)return;
   F.shake=Math.max(F.shake,5);F.flash=.2;M.kx=14;sfx.hit(0);
   burst(HX+heroW()+4,GROUND-24,16,PC.ice);
@@ -830,7 +834,8 @@ async function guardAnim(cur){
 async function kill(cur){
   S.mode='busy';sfx.die();S.kills++;
   burst(MX,GROUND-M.h/2,30,M.boss?PC.crimson:PC.leaf);
-  await anim(500,t=>{M.alpha=1-t;});if(S!==cur)return;
+  foeAction('death');
+  await anim(500,t=>{M.alpha=set.lowStim?1-t:Math.min(1,(1-t)*4);});if(S!==cur)return;
   const st=S.stage,boss=M.boss;
   /* finishCombo snapshot -> combo 0 */
   S.finishCombo=S.combo;

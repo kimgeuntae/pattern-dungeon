@@ -75,7 +75,7 @@ function drawBattle(tm){
   if(!arenaArt(c))drawWall(c,tm);
   const bob=0,br=Math.floor(tm/520)%2,hw=heroW(),pose=motionPose(tm),hxx=HX+F.hx+F.hkx+(pose?.dx||0);
   c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(hxx+hw/2,GROUND+1,hw*.45,3.5,0,0,7);c.fill();
-  if(M){c.beginPath();c.ellipse(MX+M.dx+M.kx,GROUND+1,M.w*.45,3.5,0,0,7);c.fill();}
+  if(M){c.beginPath();c.ellipse(MX+M.dx+M.kx+(foeMotion?.owner===M&&foeMotion.img.naturalWidth?foePose(tm).dx:0),GROUND+1,M.w*.45,3.5,0,0,7);c.fill();}
   drawGhosts(c,bob,hw,pose);
   if(pose||!(F.hhurt>0&&Math.floor(tm/60)%2)){
     const drawHero=(x,a)=>{c.globalAlpha=a;if(pose)paintMotion(c,pose,x);else if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else if(!heroAtlas(c,Object.keys(CLS).indexOf(S.cls),x-9,GROUND-51-br,55))spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
@@ -89,7 +89,7 @@ function drawBattle(tm){
     if(M.elite)pal.O=PC.ember;
     if(M.boss&&M.phase>=2)pal.O=M.phase>=3?PC.ember:PC.gold;
     c.globalAlpha=Math.max(0,M.alpha);
-    if(!enemyArt(c,tm)&&!pixEnemy(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
+    if(!paintFoe(c,tm)&&!enemyArt(c,tm))spr(c,SPR[M.sid],MX-M.w/2+M.dx+M.kx,GROUND-M.h,M.s,true,M.flash>0?PC.cream:null,false,pal,M.dx?0:Math.floor(tm/600+.5)%2);
     c.globalAlpha=1;
     if(M.alpha>.5&&S.mode!=='over'){
       const blink=M.turn<=1&&Math.floor(tm/200)%2,y0=GROUND-(M.boss?81:M.sid==='slime'?34:M.sid==='goblin'?48:M.h);
@@ -141,10 +141,20 @@ function drawImpact(c){
 function drawGrid(tm){
   const c=gx;
   c.clearRect(0,0,GS,GS);
-  /* wooden board: plank stripes, ink outline, top highlight / bottom shadow */
-  c.fillStyle=PC.navyD;c.fillRect(0,0,GS,GS);
-  for(let y=0;y<GS;y+=24){c.fillStyle=(y/24)%2?'rgba(44,52,99,.35)':'rgba(14,11,22,.18)';c.fillRect(0,y,GS,24);}
-  c.fillStyle='rgba(242,227,192,.05)';for(let i=0;i<40;i++)c.fillRect((i*137)%GS,(i*89)%GS,6,6);
+  // Slate masonry with staggered seams and turquoise inlay.
+  c.fillStyle='#101323';c.fillRect(0,0,GS,GS);
+  for(let j=0;j<10;j++)for(let i=-1;i<6;i++){
+    const x=i*108+(j%2)*54,y=j*60;
+    c.fillStyle=['#21223b','#1c2036','#192037'][(i+2*j+3)%3];
+    c.fillRect(x,y,106,58);
+    c.fillStyle='#30334a';c.fillRect(x,y,106,3);
+    c.fillStyle='#282e46';c.fillRect(x+12,y+10,14,4);
+  }
+  c.fillStyle='#323d50';
+  for(const x of [197,403])for(const y of [208,392]){
+    c.fillRect(x-4,y-12,8,24);c.fillRect(x-12,y-4,24,8);
+    c.fillStyle='#617578';c.fillRect(x-4,y-4,8,8);c.fillStyle='#323d50';
+  }
   c.lineCap='round';c.lineJoin='round';
   drawGridCombo(c);
   const gt=(s,x,y,sz,col,al)=>{c.font=Math.round(sz*1.35)+'px '+FONT;c.textAlign=al||'center';c.textBaseline='middle';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle=PC.ink;c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);};
@@ -200,9 +210,9 @@ function drawGrid(tm){
     /* chunky pixel orb: ink rim, body, top highlight, bottom shadow (6px pixel grid) */
     pixDisc(c,d.x,d.y+4,46,PC.ink);
     pixDisc(c,d.x,d.y,46,PC.ink);
-    pixDisc(c,d.x,d.y,40,fz?PC.ice:cu?PC.violet:on?col:PC.oakL);
-    pixDisc(c,d.x,d.y+3,31,fz?PC.navy:cu?PC.ink:on?PC.oakD:PC.oak);
-    pixDisc(c,d.x,d.y,28,fz?PC.navy:cu?PC.navyD:on?PC.oak:PC.oakD);
+    pixDisc(c,d.x,d.y,40,fz?PC.ice:cu?PC.violet:on?col:'#c18a52');
+    pixDisc(c,d.x,d.y+3,31,fz?PC.navy:cu?PC.ink:on?'#127672':'#704238');
+    pixDisc(c,d.x,d.y,28,fz?PC.navy:cu?PC.navyD:on?'#168886':'#182536');
     c.fillStyle='rgba(242,227,192,.55)';c.fillRect(Math.round(d.x-24),Math.round(d.y-33),12,6);c.fillRect(Math.round(d.x-30),Math.round(d.y-27),6,6);
     if(fz||cu){c.strokeStyle=fz?PC.cream:PC.cream;c.lineWidth=5;c.beginPath();c.moveTo(d.x-12,d.y-12);c.lineTo(d.x+12,d.y+12);c.moveTo(d.x+12,d.y-12);c.lineTo(d.x-12,d.y+12);c.stroke();}
     if(S.gold1===i){c.strokeStyle=PC.gold;c.lineWidth=5;c.beginPath();c.arc(d.x,d.y,52+Math.sin(tm/150)*2,0,7);c.stroke();}
