@@ -1,0 +1,55 @@
+{
+  "frame": [
+    64,
+    64
+  ],
+  "columns": 8,
+  "anchor": [
+    32,
+    59
+  ],
+  "facing": "right",
+  "rows": {
+    "idle": {
+      "row": 0,
+      "frames": 8,
+      "ms": 140
+    },
+    "walk": {
+      "row": 1,
+      "frames": 8,
+      "ms": 100
+    },
+    "gesture": {
+      "row": 2,
+      "frames": 8,
+      "ms": 120
+    }
+  },
+  "villagers": {
+    "bran": {
+      "file": "bran.png",
+      "walkPxPerCycle": 32
+    },
+    "loen": {
+      "file": "loen.png",
+      "walkPxPerCycle": 24
+    },
+    "ethan": {
+      "file": "ethan.png",
+      "walkPxPerCycle": 32
+    },
+    "mira": {
+      "file": "mira.png",
+      "walkPxPerCycle": 24
+    },
+    "lia": {
+      "file": "lia.png",
+      "walkPxPerCycle": 24
+    },
+    "mu": {
+      "file": "mu.png",
+      "walkPxPerCycle": 28
+    }
+  }
+}
