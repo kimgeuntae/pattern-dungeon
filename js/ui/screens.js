@@ -4,7 +4,7 @@
    controls, banners, notices, tooltip, fade. uiFrame() is called
    once per animation frame from main.js.
    ========================================================= */
-const titleImg=new Image();titleImg.src='assets/title.webp?v=6.1';titleImg.onload=()=>{UIBUS.dirty=true;};
+const titleImg=new Image();titleImg.src='assets/title.webp?v=6.2';titleImg.onload=()=>{UIBUS.dirty=true;};
 const HUDI={};
 function hudIcons(){
   if(HUDI.ok||typeof pixIcon!=='function')return;

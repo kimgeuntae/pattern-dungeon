@@ -21,13 +21,13 @@ const VFX=(()=>{
 uniform sampler2D tFar,tMid,tAlb,tNrm,tMat,tAoh;
 uniform vec4 uCam;uniform vec2 uWorld,uFarW,uMidW;uniform float uTime,uBase,uFlick,uRip;
 uniform vec3 uLp[16];uniform vec4 uLc[16];uniform int uN;
-uniform vec3 uMoonDir,uMoonCol,uAmbSky,uAmbGnd;
+uniform vec3 uMoonDir,uMoonCol,uAmbSky,uAmbGnd;uniform float uHaze;
 float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 bg(vec2 p){
   vec2 mu=vec2(mod(p.x-uCam.x*.6,uMidW.x)/uMidW.x,clamp(p.y/uWorld.y,0.,1.));
   vec2 fu=vec2(mod(p.x-uCam.x*.3,uFarW.x)/uFarW.x,clamp(p.y/uWorld.y,0.,1.));
   vec4 m=texture2D(tMid,mu);vec3 f=texture2D(tFar,fu).rgb;
-  return mix(f,m.rgb*.85,m.a);
+  return mix(f,m.rgb*uHaze,m.a);
 }
 float hgt(vec2 p){return texture2D(tAoh,p/uWorld).g*10.;}
 vec3 shade(vec2 p,vec3 base,bool full){
@@ -80,7 +80,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
   const FS_POST=HEAD+`
-uniform sampler2D tScene;uniform vec2 uRes;uniform float uFocus,uBand,uDof,uFlare;
+uniform sampler2D tScene;uniform vec2 uRes;uniform float uFocus,uBand,uDof,uFlare,uVig;
 vec3 tap(vec2 o){return texture2D(tScene,vUv+o/uRes).rgb;}
 void main(){
   float y=1.-vUv.y;
@@ -103,7 +103,7 @@ void main(){
   }
   c+=fl*vec3(.45,.65,1.35)*uFlare;
   c=c/(1.+max(c-1.,0.)*.6);
-  vec2 q=vUv-.5;c*=1.-dot(q,q)*.55;
+  vec2 q=vUv-.5;c*=1.-dot(q,q)*uVig;
   gl_FragColor=vec4(c,1.);
 }`;
   function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o;}
@@ -132,7 +132,7 @@ void main(){
       if(!gl)throw Error('no webgl');
       pS=prog(FS_SCENE);pP=prog(FS_POST);
       buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-      for(const k in SRC){const i=new Image();i.src='assets/'+SRC[k]+'?v=6.1';img[k]=i;}
+      for(const k in SRC){const i=new Image();i.src='assets/'+SRC[k]+'?v=6.2';img[k]=i;}
       cv.addEventListener('webglcontextlost',e=>{e.preventDefault();X.ok=false;X.failed=true;});
       X.ok=true;
     }catch(e){console.warn('VFX off:',e.message);X.failed=true;X.ok=false;gl=null;}
@@ -173,13 +173,15 @@ void main(){
     for(let i=0;i<n;i++){const L=lights[i];lp.set([L.x,L.y,L.z],i*3);lc.set([L.r,L.g,L.b,L.rad],i*4);}
     gl.uniform3fv(U(pS,'uLp'),lp);gl.uniform4fv(U(pS,'uLc'),lc);gl.uniform1i(U(pS,'uN'),n);
     const md=opt.moon;gl.uniform3f(U(pS,'uMoonDir'),md[0],md[1],md[2]);
-    gl.uniform3f(U(pS,'uMoonCol'),.26,.28,.42);gl.uniform3f(U(pS,'uAmbSky'),.42,.42,.6);gl.uniform3f(U(pS,'uAmbGnd'),.3,.24,.28);
+    const mc=opt.moonCol||[.26,.28,.42],as=opt.ambSky||[.42,.42,.6],ag=opt.ambGnd||[.3,.24,.28];
+    gl.uniform3f(U(pS,'uMoonCol'),mc[0],mc[1],mc[2]);gl.uniform3f(U(pS,'uAmbSky'),as[0],as[1],as[2]);gl.uniform3f(U(pS,'uAmbGnd'),ag[0],ag[1],ag[2]);
+    gl.uniform1f(U(pS,'uHaze'),opt.haze==null?.85:opt.haze);
     gl.drawArrays(gl.TRIANGLES,0,3);
     /* pass 2 */
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(pP);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fbt);gl.uniform1i(U(pP,'tScene'),0);
     gl.uniform2f(U(pP,'uRes'),w,h);gl.uniform1f(U(pP,'uFocus'),opt.focus);gl.uniform1f(U(pP,'uBand'),opt.band);
-    gl.uniform1f(U(pP,'uDof'),opt.dof);gl.uniform1f(U(pP,'uFlare'),opt.calm?.4:1);
+    gl.uniform1f(U(pP,'uDof'),opt.dof);gl.uniform1f(U(pP,'uFlare'),(opt.flare==null?1:opt.flare)*(opt.calm?.4:1));gl.uniform1f(U(pP,'uVig'),opt.vig==null?.55:opt.vig);
     gl.drawArrays(gl.TRIANGLES,0,3);
     /* adaptive resolution: drop to half-res on slow GPUs, recover when fast */
     const now=performance.now(),dt=now-(X.last||now);X.last=now;
