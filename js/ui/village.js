@@ -11,7 +11,10 @@ const villageStops=[
   ['chapel','빛의 성당',244,'숙련도',()=>ACT.bookTrials()],
   ['portal','던전 포탈',184,'모험 출발',()=>clickReg('bStart')()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
-const village={index:4,x:0,face:1,hero:new Image()};
+// x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
+const village={index:4,x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,talk:null,hero:new Image()};
+const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
+const villageKeys=new Set();
 // Frames in flat/idle.png, left to right across each row.
 const residents=[
   ['forge','대장장이 브란','그 망치 자국 보이지? 무기 두 개를 하나로 벼린 자리야. 어떤 조합이 있는지 볼래?'],
@@ -22,18 +25,22 @@ const residents=[
   ['shop','상인 무','등불 아래서 보면 옷감의 빛깔이 더 선명하지. 어울리는 걸 골라 봐.']
 ];
 const residentArt=new Image();
-function talkToResident(stop,name,line){
+const villageStop=id=>villageStops.find(s=>s.id===id);
+const residentX=id=>villageStop(id).x+RESIDENT_DX;
+function talkToResident([id,name,line]){
   if(modalOn)return;
-  village.index=villageStops.indexOf(stop);
-  village.x=stop.x;
-  village.face=-1;
+  const stop=villageStop(id);
+  haltVillage();
+  village.talk=stop;
+  village.face=Math.sign(residentX(id)-village.x)||village.face;
   openModal('<h2>'+name+'</h2><p class="say">'+line+'</p>'+
     B('residentAction','',stop.label,'go')+B('close','','돌아가기'));
 }
-ACT.residentAction=()=>{closeModal();villageStops[village.index].action();};
+ACT.residentAction=()=>{closeModal();village.talk.action();};
 
 function enterVillage(){
   if(!residentArt.src)residentArt.src='assets/villagers/flat/idle.png';
+  haltVillage();
   let edge=0;
   for(const stop of villageStops){
     stop.x=edge+stop.w/2;
@@ -44,24 +51,91 @@ function enterVillage(){
     }
   }
   village.hero.src='assets/motion/sword.webp?v=6.5';
-  village.x=villageStops[village.index].x;
+  village.width=edge-24;
+  village.x??=villageStops[village.index].x;
   showScreen('village');
 }
-function visitStop(i){
-  if(i<0||i>=villageStops.length||modalOn)return;
-  const stop=villageStops[i];
-  if(village.x===stop.x&&village.index===i){ensureAudio();stop.action();return;}
-  village.index=i;
+function haltVillage(){
+  village.goal=village.then=null;
+  village.walking=false;
+  villageKeys.clear();
 }
+function walkTo(x,then=null){
+  if(modalOn)return;
+  village.goal=Math.max(VILLAGE_EDGE,Math.min(village.width-VILLAGE_EDGE,x));
+  village.then=then;
+}
+function openStop(stop){haltVillage();ensureAudio();stop.action();}
+// Tapping a building walks to it; tapping the one the hero stands at opens it.
+function visitStop(i){
+  const stop=villageStops[i];
+  if(!stop||modalOn)return;
+  if(Math.abs(village.x-stop.x)<=stop.w/2)openStop(stop);
+  else walkTo(stop.x);
+}
+function visitResident(r){
+  const x=residentX(r[0]),side=Math.sign(village.x-x)||1;
+  if(Math.abs(village.x-x)<=TALK_RANGE-RESIDENT_DX)talkToResident(r);
+  else walkTo(x+side*TALK_RANGE,()=>talkToResident(r));
+}
+const nearResident=()=>residents.find(r=>Math.abs(village.x-residentX(r[0]))<=TALK_RANGE);
+function villageAct(){
+  const r=nearResident();
+  if(r)talkToResident(r);
+  else if(!modalOn)openStop(villageStops[village.index]);
+}
+// A quick tap still takes one visible step; holding keeps walking.
+function nudgeVillage(dir){walkTo(village.x+dir*36);}
+const villageDir=e=>({ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code]);
 window.addEventListener('keydown',e=>{
   if(curScr!=='village'||modalOn||e.altKey||e.metaKey||e.ctrlKey)return;
-  const dir={ArrowLeft:-1,ArrowRight:1,a:-1,d:1}[e.key];
-  if(dir)visitStop(village.index+dir);
-  else if(e.key==='Escape')showTitle();
-  else if(e.key==='Enter'&&!e.repeat)visitStop(village.index);
+  const dir=villageDir(e);
+  if(dir){
+    if(!e.repeat)nudgeVillage(dir);
+    villageKeys.add(e.code);
+  }else if(e.key==='Escape')showTitle();
+  else if(['Enter','ArrowUp','KeyW'].includes(e.code)){if(!e.repeat)villageAct();}
   else return;
   e.preventDefault();
 });
+window.addEventListener('keyup',e=>villageKeys.delete(e.code));
+window.addEventListener('blur',()=>villageKeys.clear());
+
+// Held direction from keys, the arrow buttons, or a sideways drag on the street.
+function heldDir(){
+  const p=UI.ptr;
+  if(p?.r?.key==='townLeft')return -1;
+  if(p?.r?.key==='townRight')return 1;
+  if(p?.r?.walk&&Math.abs(p.x-p.x0)>14)return Math.sign(p.x-p.x0);
+  let dir=0;
+  for(const code of villageKeys)dir+=villageDir({code});
+  return Math.sign(dir);
+}
+function stepVillage(dt,half){
+  const v=village,from=v.x;
+  if(modalOn)haltVillage();
+  else{
+    const dir=heldDir(),step=dt*VILLAGE_SPEED;
+    if(dir){
+      v.x+=dir*step;v.face=dir;
+      if(v.then||v.goal!==null&&(v.goal-v.x)*dir<=0)v.goal=v.then=null;
+    }else if(v.goal!==null){
+      const dx=v.goal-v.x;
+      if(dx)v.face=Math.sign(dx);
+      if(Math.abs(dx)<=step||set.lowStim){
+        const then=v.then;
+        v.x=v.goal;v.goal=v.then=null;
+        if(then)then();
+      }else v.x+=v.face*step;
+    }
+    v.x=Math.max(VILLAGE_EDGE,Math.min(v.width-VILLAGE_EDGE,v.x));
+  }
+  v.walking=v.x!==from;
+  // Stop scrolling at either end of the street and let the hero walk to the edge.
+  v.cam=v.width<=half*2?v.width/2:Math.max(half,Math.min(v.width-half,v.x));
+  const gap=s=>Math.abs(v.x-s.x)-s.w/2;
+  v.index=villageStops.reduce((best,s,i)=>gap(s)<gap(villageStops[best])?i:best,0);
+}
 
 function villageSky(c,w,h,ground,x){
   const sky=c.createLinearGradient(0,0,0,ground);
@@ -92,61 +166,55 @@ function villageSky(c,w,h,ground,x){
   }
 }
 function drawVillage(c,A,dt){
-  const v=village,stops=villageStops,stop=stops[v.index],w=A.w,h=UI.H;
+  const v=village,stops=villageStops,w=A.w,h=UI.H;
   const scale=Math.max(.2,Math.min(w/370,(h-144)/390,1.32)),ground=Math.round(h-116-44*scale);
-  const dx=stop.x-v.x,step=dt*380;
-  if(dx&&!modalOn){
-    v.face=Math.sign(dx);
-    v.x=Math.abs(dx)<=step||set.lowStim?stop.x:v.x+v.face*step;
-  }
-  const walking=v.x!==stop.x,mid=w/2;
+  const mid=w/2;
+  stepVillage(dt,mid/scale);
+  const stop=stops[v.index],walking=v.walking,near=nearResident();
+  const toX=x=>mid+(x-v.cam)*scale;
   c.save();c.translate(A.x,0);
-  villageSky(c,w,h,ground,v.x);
+  villageSky(c,w,h,ground,v.cam);
   c.fillStyle=grad(c,ground,h,'#805169','#100f25');c.fillRect(0,ground,w,h-ground);
   for(let row=0;row<8;row++){
     const y=ground+row*13;
     for(let i=-1;i<w/46+1;i++){
-      const x=Math.round(i*46-(v.x*scale%46)+row%2*23);
+      const x=Math.round(i*46-(v.cam*scale%46)+row%2*23);
       c.fillStyle=row%2?'#ffcb9624':'#30193844';c.fillRect(x,y,43,10);
       c.fillStyle='#ffcd9133';c.fillRect(x+3,y,24,2);
     }
   }
-  const swipe=(e,x,y,p)=>{
-    if(Math.abs(x-p.x0)>25&&!p.swiped){
-      p.swiped=true;visitStop(v.index+(x<p.x0?1:-1));
-    }
-  };
-  hit({x:A.x,y:56,w,h:h-150,key:'street',move:swipe});
+  hit({x:A.x,y:56,w,h:h-150,key:'street',walk:true,
+    click:e=>walkTo(v.cam+(e.clientX-A.x-mid)/scale)});
   for(const s of stops){
-    const width=s.w*scale,left=Math.round(mid+(s.x-v.x)*scale-width/2);
+    const width=s.w*scale,left=Math.round(toX(s.x)-width/2);
     if(left>w||left+width<0||!s.img.naturalWidth)continue;
     const height=Math.round(width*s.img.naturalHeight/s.img.naturalWidth);
     c.drawImage(s.img,left,ground-height,Math.round(width),height);
-    hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,move:swipe,click:()=>visitStop(stops.indexOf(s))});
+    hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(stops.indexOf(s))});
   }
   if(residentArt.naturalWidth){
     c.save();
     c.imageSmoothingEnabled=false;
-    residents.forEach(([id,name,line],i)=>{
-      const home=stops.find(s=>s.id===id);
-      const x=Math.round(mid+(home.x-v.x-82)*scale),size=Math.round(96*scale);
+    residents.forEach((r,i)=>{
+      const [id,name]=r;
+      const x=Math.round(toX(residentX(id))),size=Math.round(96*scale);
       if(x+size/2<0||x-size/2>w)return;
       const y=ground+12*scale;
       c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,28*scale,5*scale,0,0,Math.PI*2);c.fill();
       c.drawImage(residentArt,i%3*64,Math.floor(i/3)*64,64,64,
         x-Math.round(size/2),Math.round(y-size*59/64),size,size);
-      if(!walking&&home===stop){
+      if(r===near||!near&&!walking&&id===stop.id){
         const top=Math.round(y-size-22);
         c.fillStyle='#17132be8';c.fillRect(x-42,top,84,22);
         text(c,name,x,top+11,fnt(12,700),'#ffe39b','center');
       }
       const left=Math.max(0,x-size/2),top=y-size-22;
       hit({x:A.x+left,y:top,w:Math.min(w,x+size/2)-left,h:size+26,
-        key:'npc-'+id,move:swipe,click:()=>talkToResident(home,name,line)});
+        key:'npc-'+id,walk:true,click:()=>visitResident(r)});
     });
     c.restore();
   }
-  c.save();c.translate(mid,ground+36*scale);c.scale(scale*v.face,scale);
+  c.save();c.translate(toX(v.x),ground+36*scale);c.scale(scale*v.face,scale);
   c.fillStyle='#180f2877';c.beginPath();c.ellipse(0,0,33,6,0,0,Math.PI*2);c.fill();
   const frame=set.lowStim?0:Math.floor(UI.t*(walking?12:5))%6;
   c.imageSmoothingEnabled=false;
@@ -159,13 +227,13 @@ function drawVillage(c,A,dt){
     c.fillStyle=i===v.index?'#ffdd80':'#ffffff55';
     c.fillRect(mid+(i-4.5)*14-4,56,8,4);
   });
-  text(c,stop.name,mid,h-87,fnt(17,800),'#fff1cc','center');
+  text(c,near?near[1]:stop.name,mid,h-87,fnt(17,800),'#fff1cc','center');
   c.restore();
   button(c,A.x+12,10,68,44,'타이틀','ghost',showTitle,{key:'townExit',size:13});
   for(const d of [-1,1]){
-    button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',()=>visitStop(v.index+d),
-      {key:d<0?'townLeft':'townRight',disabled:!stops[v.index+d],r:16});
+    const end=d<0?VILLAGE_EDGE:v.width-VILLAGE_EDGE;
+    button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
+      {key:d<0?'townLeft':'townRight',disabled:v.x===end,r:16}).down=()=>nudgeVillage(d);
   }
-  button(c,A.x+84,h-65,w-168,50,walking?'이동 중':stop.label,'go',()=>visitStop(v.index),
-    {key:'townAction',disabled:walking,r:16});
+  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
 }
