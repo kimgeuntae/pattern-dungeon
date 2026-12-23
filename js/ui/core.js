@@ -4,12 +4,7 @@
    pointer routing. Game pixel art (battle, grid, village) is
    drawn into off-page canvases and composited here.
    ========================================================= */
-(function noSmooth(){
-  const P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,'imageSmoothingEnabled');if(!d||!d.set)return;
-  Object.defineProperty(P,'imageSmoothingEnabled',{configurable:true,get(){return false;},set(){d.set.call(this,false);}});
-  const gc=HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext=function(t,o){const x=gc.call(this,t,o);if(x&&t==='2d')d.set.call(x,false);return x;};
-})();
+/* image smoothing stays on for the illustrated art (v6.1); pixel layers turn it off locally */
 const UI={W:0,H:0,dpr:1,app:{x:0,y:0,w:0,h:0},regions:[],ptr:null,hover:null,press:null,t:0,mouse:false,
   bar:{r:1,left:0,cls:''},tip:null,toasts:[]};
 const scr=document.createElement('canvas');scr.id='screen';
@@ -18,7 +13,7 @@ const sx=scr.getContext('2d');
   const b=document.body.style,h=document.documentElement.style;
   h.height=b.height='100%';b.margin='0';b.overflow='hidden';b.background='#0b0e1c';h.background='#0b0e1c';
   b.touchAction='none';b.userSelect='none';b.webkitUserSelect='none';b.webkitTapHighlightColor='transparent';
-  Object.assign(scr.style,{position:'fixed',left:'0',top:'0',width:'100%',height:'100%',display:'block',touchAction:'none',outline:'none',imageRendering:'pixelated'});
+  Object.assign(scr.style,{position:'fixed',left:'0',top:'0',width:'100%',height:'100%',display:'block',touchAction:'none',outline:'none'});
   scr.tabIndex=0;scr.setAttribute('role','application');scr.setAttribute('aria-label','패턴 던전');
   document.body.appendChild(scr);
 })();
@@ -55,7 +50,7 @@ function uiApp(){
   UI.app.h=h;
 }
 function uiResize(){
-  const d=1,w=innerWidth,h=innerHeight;
+  const d=Math.min(3,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
   if(scr.width!==Math.round(w*d)||scr.height!==Math.round(h*d)){scr.width=Math.round(w*d);scr.height=Math.round(h*d);}
   UI.W=w;UI.H=h;UI.dpr=d;
   uiApp();

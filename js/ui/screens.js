@@ -4,7 +4,7 @@
    controls, banners, notices, tooltip, fade. uiFrame() is called
    once per animation frame from main.js.
    ========================================================= */
-const titleImg=new Image();titleImg.src='assets/title.webp?v=6.0';titleImg.onload=()=>{UIBUS.dirty=true;};
+const titleImg=new Image();titleImg.src='assets/title.webp?v=6.1';titleImg.onload=()=>{UIBUS.dirty=true;};
 const HUDI={};
 function hudIcons(){
   if(HUDI.ok||typeof pixIcon!=='function')return;
@@ -18,7 +18,8 @@ function uiFrame(dt){
   UI.t+=dt;UI.regions=[];
   uiApp();
   const c=sx;
-  c.setTransform(1,0,0,1,0,0);
+  c.setTransform(UI.dpr,0,0,UI.dpr,0,0);
+  c.imageSmoothingEnabled=true;
   /* page background outside the app column */
   c.fillStyle=TH.bg0;c.fillRect(0,0,UI.W,UI.H);
   const A=UI.app;

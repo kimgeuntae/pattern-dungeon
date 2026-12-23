@@ -9,6 +9,8 @@ const WW=2240,WH=560,LANEY=398,XMIN=118,XMAX=WW-70;
 const vcv=$('#vcv'),vx=vcv.getContext('2d');
 const V={x:1300,y:LANEY,vx:0,vy:0,cx:1300,cy:LANEY,face:-1,walk:0,path:[],goal:null,keys:{},joy:null,hudT:0,dir:1,frame:0,step:0,zoom:2};
 const PR=12;
+/* column of each NPC in walk.png row 18 (sheet order: bran, ethan, loen, mira, lia, mu) */
+const NPC_COL={bran:0,ethan:1,loen:2,mira:3,lia:4,mu:5};
 /* NPCs stand on the sidewalk in front of their shops (x must match tools/pixel_assets/village_side.py) */
 const NPCS=[
  {id:'loen',name:'경비병 로언',x:300,y:LANEY-10,spr:'hero',pal:{b:PC.navy,r:PC.navyD}},
@@ -32,7 +34,7 @@ const OBJS=[
 const villageImages={};
 for(const src of ['vside_far.png','vside_mid.png','vside_main.png','walk.png']){
   const img=new Image();
-  img.src='assets/'+src+'?v=6.0';
+  img.src='assets/'+src+'?v=6.1';
   villageImages[src.split('.')[0]]=img;
 }
 /* the lane is the only walkable band; NPCs never block (you walk in front of them) */
@@ -127,6 +129,7 @@ vcv.addEventListener('pointerdown',e=>{
 function vupdate(dt,tm){
   dt=Math.min(dt,.033);
   if(!modalOn)updShards(dt);
+  updSmoke(dt);
   let ix=0,mag=1;
   if(modalOn){V.keys={};V.path=[];V.joy=null;V.vx=0;V.goal=null;}
   else if(V.joy){const m=Math.abs(V.joy.x);if(m>.18){ix=Math.sign(V.joy.x);mag=Math.min(1,(m-.18)/.62);}}
@@ -199,6 +202,98 @@ function parallax(c,img,cam,f){
   let sx=cam.x-ox%iw;
   for(let x=sx-iw;x<cam.x+cam.w;x+=iw)if(x+iw>cam.x)c.drawImage(img,Math.floor(x),0,iw,WH);
 }
+/* ---------- v6.1 effects: GL lights, lit actors, cast shadows, puddle reflections, smoke, window spill ---------- */
+const PUDDLES=[[470,446,34,7],[812,470,46,8],[1130,438,28,6],[1404,488,52,9],[1660,452,38,7],[1985,476,44,8],[262,462,30,6],[2150,440,22,5]]; /* = village_side.py */
+const GL_LIGHTS=[
+  {x:98,y:300,z:14,c:[1,.55,.22],i:2.2,rad:125,fl:1},{x:246,y:300,z:14,c:[1,.55,.22],i:2.2,rad:125,fl:1},
+  {x:396,y:372,z:22,c:[1,.48,.16],i:2.2,rad:165,fl:.8},
+  {x:322,y:332,z:12,c:[1,.74,.42],i:1.8,rad:110,fl:.25},{x:896,y:332,z:12,c:[1,.74,.42],i:1.8,rad:110,fl:.25},
+  {x:1220,y:332,z:12,c:[1,.74,.42],i:1.8,rad:110,fl:.25},{x:1740,y:332,z:12,c:[1,.74,.42],i:1.8,rad:110,fl:.25},
+  {x:2070,y:332,z:12,c:[1,.74,.42],i:1.8,rad:110,fl:.25},{x:873,y:287,z:10,c:[1,.7,.35],i:1.4,rad:80,fl:.4},
+  {x:665,y:352,z:16,c:[1,.62,.3],i:1.1,rad:95,fl:.2},{x:825,y:352,z:16,c:[1,.62,.3],i:1.1,rad:95,fl:.2},
+  {x:1060,y:300,z:18,c:[1,.66,.34],i:1.1,rad:125,fl:.2},{x:1610,y:300,z:18,c:[.4,.85,1],i:1.4,rad:125,fl:.2},
+  {x:1900,y:340,z:16,c:[.72,.45,1],i:1.6,rad:125,fl:.3},{x:1360,y:370,z:10,c:[.3,.9,.85],i:1,rad:90,fl:0},
+  {x:283,y:366,z:8,c:[.72,.45,1],i:.9,rad:60,fl:0}
+];
+const AMB=[.42,.4,.56];
+function lightsNow(tm){
+  const calm=set.lowStim;
+  return GL_LIGHTS.map((L,k)=>{const f=calm?1:1+L.fl*(.13*Math.sin(tm/85+k*7)+.08*Math.sin(tm/31+k*3));const i=L.i*f;return{x:L.x,y:L.y,z:L.z,r:L.c[0]*i,g:L.c[1]*i,b:L.c[2]*i,rad:L.rad};});
+}
+/* light reaching a point on the lane: ambient + point lights; the strongest one is the key (rim + cast shadow) */
+function lightAt(x,y,lights){
+  let r=AMB[0],g=AMB[1],b=AMB[2],key=null,kw=0;
+  for(const L of lights){const d=Math.hypot(L.x-x,(L.y-y)*.8);if(d>L.rad)continue;const a=(1-d/L.rad)**2;r+=L.r*a*.5;g+=L.g*a*.5;b+=L.b*a*.5;const w=a*(L.r+L.g+L.b);if(w>kw){kw=w;key={L,a};}}
+  return{r:Math.min(1,r),g:Math.min(1,g),b:Math.min(1,b),key};
+}
+const ACV=document.createElement('canvas');ACV.width=48;ACV.height=64;const acx=ACV.getContext('2d');
+const SCV=document.createElement('canvas');SCV.width=48;SCV.height=64;const scx=SCV.getContext('2d');
+function spriteTo(x2,row,frame,flip,hero){
+  x2.save();x2.clearRect(0,0,48,64);if(flip){x2.translate(48,0);x2.scale(-1,1);}
+  if(hero&&heroSkin&&'filter' in x2)x2.filter=SKIN_FILTERS[heroSkin];
+  x2.imageSmoothingEnabled=false;x2.drawImage(villageImages.walk,48*frame,64*row,48,64,0,0,48,64);x2.restore();
+}
+/* sprite shaded by the scene light (multiply) with a rim light on the key-light side */
+function litSprite(row,frame,flip,hero,Lt){
+  spriteTo(acx,row,frame,flip,hero);
+  acx.globalCompositeOperation='multiply';acx.fillStyle='rgb('+Math.round(Lt.r*255)+','+Math.round(Lt.g*255)+','+Math.round(Lt.b*255)+')';acx.fillRect(0,0,48,64);
+  acx.globalCompositeOperation='destination-in';spriteTo(scx,row,frame,flip,hero);acx.drawImage(SCV,0,0);
+  if(Lt.key){const K=Lt.key.L,side=K.x>V.x?1:-1,a=Math.min(.6,Lt.key.a*1.4),cc=[K.r,K.g,K.b].map(v=>Math.min(255,Math.round(v/Math.max(K.r,K.g,K.b)*255)));
+    acx.globalCompositeOperation='source-atop';const g=acx.createLinearGradient(side>0?40:8,0,side>0?26:22,0);
+    g.addColorStop(0,'rgba('+cc+','+a+')');g.addColorStop(1,'rgba('+cc+',0)');acx.fillStyle=g;acx.fillRect(0,0,48,64);}
+  acx.globalCompositeOperation='source-over';
+  return ACV;
+}
+/* planar cast shadows (key light + moon), contact AO, and the mirrored image in nearby puddles */
+function actorFx(c,x,y,row,frame,flip,hero,lights){
+  const Lt=lightAt(x,y,lights),feet=Math.round(y+15);
+  spriteTo(scx,row,frame,flip,hero);scx.globalCompositeOperation='source-in';scx.fillStyle='#000';scx.fillRect(0,0,48,64);scx.globalCompositeOperation='source-over';
+  const cast=(shear,sq,alpha)=>{c.save();c.globalAlpha=alpha;c.setTransform(c.getTransform().multiply(new DOMMatrix([1,0,-shear,sq,Math.round(x),feet])));c.drawImage(SCV,-24,-64);c.restore();};
+  cast(-.55,.16,.22);                                   /* moonlight from the upper right */
+  if(Lt.key){const K=Lt.key.L,dx=x-K.x,sh=Math.max(-1.7,Math.min(1.7,dx/45));cast(sh,.22,Math.min(.5,Lt.key.a*1.3));}
+  c.fillStyle='rgba(0,0,0,.45)';c.fillRect(Math.round(x)-11,feet-2,22,3);c.fillRect(Math.round(x)-7,feet-3,14,5);
+  const spr=litSprite(row,frame,flip,hero,Lt);
+  for(const [px,py,rx,ry] of PUDDLES){
+    if(Math.abs(px-x)>rx+24||py<feet)continue;
+    c.save();c.beginPath();c.ellipse(px,py,rx,ry,0,0,7);c.clip();
+    c.globalAlpha=.5;c.translate(Math.round(x)+(set.lowStim?0:Math.round(Math.sin(performance.now()/300+px)*.8)),feet);c.scale(1,-1);c.drawImage(spr,-24,-64);c.restore();
+  }
+  c.drawImage(spr,Math.round(x)-24,feet-64);
+}
+/* chimney smoke */
+const SMOKE=[],SMOKE_SRC=[[527,174,.35],[647,148,.2]];let smokeT=0;
+function updSmoke(dt){
+  smokeT+=dt;const every=set.lowStim?.5:.16;
+  while(smokeT>every){smokeT-=every;SMOKE_SRC.forEach(([x,y,dk])=>SMOKE.push({x:x+Math.random()*6,y,vx:3+Math.random()*4,vy:-9-Math.random()*6,r:2+Math.random()*1.5,t:0,life:5+Math.random()*2.5,dk}));}
+  for(let i=SMOKE.length-1;i>=0;i--){const p=SMOKE[i];p.t+=dt;p.x+=(p.vx+Math.sin(p.t*1.3+p.y)*3)*dt;p.y+=p.vy*dt;p.vy*=.996;p.r+=dt*2.3;if(p.t>p.life)SMOKE.splice(i,1);}
+}
+function drawSmoke(c){
+  SMOKE.forEach(p=>{const a=(1-p.t/p.life)*Math.min(1,p.t*2)*.42,g=Math.round(70+40*(1-p.dk)-p.t*4);
+    c.fillStyle='rgba('+g+','+(g-4)+','+(g+10)+','+a.toFixed(3)+')';const r=Math.round(p.r);
+    c.fillRect(Math.round(p.x-r),Math.round(p.y-r*.7),r*2,Math.round(r*1.4));c.fillRect(Math.round(p.x-r*.7),Math.round(p.y-r),Math.round(r*1.4),r*2);});
+}
+/* warm light spilling from lit windows onto the sidewalk and street */
+const WSPILL=[[640,334,26,32,'255,170,90'],[800,334,26,32,'255,170,90'],[486,300,22,26,'255,170,90'],[944,288,20,34,'255,176,96'],[984,288,20,34,'255,176,96'],
+  [1120,288,20,34,'255,176,96'],[1160,288,20,34,'255,176,96'],[1520,282,16,40,'110,220,240'],[1560,282,16,40,'110,220,240'],[1648,282,16,40,'110,220,240'],[1688,282,16,40,'110,220,240'],[372,352,48,40,'255,140,60']];
+function drawSpill(c,tm){
+  c.save();c.globalCompositeOperation='lighter';
+  WSPILL.forEach(([x,y,w,h,col],k)=>{const f=set.lowStim?1:.9+.1*Math.sin(tm/170+k*5);const y0=y+h+2,y1=LANEY+46;
+    const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba('+col+','+(.16*f).toFixed(3)+')');g.addColorStop(1,'rgba('+col+',0)');
+    c.fillStyle=g;c.beginPath();c.moveTo(x-2,y0);c.lineTo(x+w+2,y0);c.lineTo(x+w+18,y1);c.lineTo(x-18,y1);c.closePath();c.fill();});
+  c.restore();
+}
+function vdrawFx(c,cam,glc,tm){
+  const z=cam.z,lights=lightsNow(tm);
+  c.setTransform(1,0,0,1,0,0);c.drawImage(glc,0,0,vcv.width,vcv.height);
+  c.setTransform(z,0,0,z,-Math.round(cam.x)*z,-Math.round(cam.y)*z);
+  drawSpill(c,tm);drawSmoke(c);
+  if(V.tap){c.strokeStyle=PC.gold;c.globalAlpha=V.tap.t;c.lineWidth=1.5;c.beginPath();c.ellipse(V.tap.x,V.tap.y,12*(1.4-V.tap.t*.4),3.5*(1.4-V.tap.t*.4),0,0,7);c.stroke();c.globalAlpha=1;}
+  NPCS.forEach(n=>{if(Math.abs(n.x-cam.x-cam.w/2)<cam.w)actorFx(c,n.x,n.y,18,NPC_COL[n.id],false,false,lights);});
+  drawShards(c,tm);
+  if(heroImg)c.drawImage(heroImg,Math.round(V.x-15),Math.round(V.y-26),30,38);
+  else actorFx(c,V.x,V.y,Object.keys(CLS).indexOf(S.cls)*3+1,V.frame,V.face<0,true,lights);
+  return lights;
+}
 function vdraw(tm){
   vResize();
   const c=vx,cam=camPos(),z=cam.z;
@@ -206,16 +301,22 @@ function vdraw(tm){
   c.setTransform(1,0,0,1,0,0);c.fillStyle='#0a0818';c.fillRect(0,0,vcv.width,vcv.height);
   c.setTransform(z,0,0,z,-Math.round(cam.x)*z,-Math.round(cam.y)*z);
   if(!villageImages.vside_main.naturalWidth)return;
+  if(!VFX.ok&&!VFX.failed)VFX.init();
+  const glc=VFX.ok?VFX.render({x:Math.round(cam.x),y:Math.round(cam.y),w:cam.w,h:cam.h},vcv.width,vcv.height,tm,lightsNow(tm),
+    {base:LANEY,moon:[.45,-.72,.53],focus:(LANEY-Math.round(cam.y))/cam.h-.08,band:.24,dof:2.8,calm:set.lowStim}):null;
+  if(glc)vdrawFx(c,cam,glc,tm);
+  else{
   parallax(c,villageImages.vside_far,cam,.7);
   parallax(c,villageImages.vside_mid,cam,.4);
   c.drawImage(villageImages.vside_main,0,0,WW,WH);
   if(V.tap){c.strokeStyle=PC.gold;c.globalAlpha=V.tap.t;c.lineWidth=1.5;c.beginPath();c.ellipse(V.tap.x,V.tap.y,12*(1.4-V.tap.t*.4),3.5*(1.4-V.tap.t*.4),0,0,7);c.stroke();c.globalAlpha=1;}
   drawVLights(c,tm,cam.x,cam.x+cam.w);
   /* NPCs behind the lane, then the hero */
-  NPCS.forEach((n,i)=>{if(Math.abs(n.x-cam.x-cam.w/2)<cam.w)drawActor(c,n.x,n.y,18,i,false);});
+  NPCS.forEach(n=>{if(Math.abs(n.x-cam.x-cam.w/2)<cam.w)drawActor(c,n.x,n.y,18,NPC_COL[n.id],false);});
   drawShards(c,tm);
   if(heroImg)c.drawImage(heroImg,Math.round(V.x-15),Math.round(V.y-26),30,38);
   else drawActor(c,V.x,V.y,Object.keys(CLS).indexOf(S.cls)*3+1,V.frame,V.face<0,true);
+  }
   /* floating embers */
   c.save();c.globalCompositeOperation='lighter';motes.forEach(m=>{if(m.w!=='v')return;c.globalAlpha=m.a;c.fillStyle=m.c;c.fillRect(Math.round(m.x),Math.round(m.y),m.s,m.s);});c.restore();
   /* NPC name tags + quest marks */
@@ -238,6 +339,7 @@ function vdraw(tm){
   label('대장간',447,249,'#f3e6d0',"7px Galmuri7,sans-serif");
   label('← 폐광',2110,LANEY-52,'#2a1606',"7px Galmuri7,sans-serif");
   c.setTransform(1,0,0,1,0,0);
+  if(glc)return;
   const vw=vcv.width,vh=vcv.height,vg=c.createRadialGradient(vw/2,vh*.6,Math.min(vw,vh)*.35,vw/2,vh*.6,Math.max(vw,vh)*.8);
   vg.addColorStop(0,'rgba(8,5,14,0)');vg.addColorStop(1,'rgba(8,5,14,.55)');c.fillStyle=vg;c.fillRect(0,0,vw,vh);
 }

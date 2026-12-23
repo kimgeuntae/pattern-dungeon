@@ -2,7 +2,7 @@
 function panel(title,html,who){
   openModal((who?'<div class="por"><canvas width="48" height="56"></canvas><div><b>'+who.name+'</b><small>잿불골</small></div></div>':'<h2>'+title+'</h2>')+html);
   S.vclose=true;mbox.classList.add('sheet');
-  if(who){const cv=mbox.querySelector('.por canvas');if(cv){const c=cv.getContext('2d');c.imageSmoothingEnabled=false;if(atlas(c,'villagers',NPCS.indexOf(who),0,4,48))return;spr(c,SPR[who.spr||'hero'],6,6,3,false,null,false,who.pal);}}
+  if(who){const cv=mbox.querySelector('.por canvas');if(cv){const c=cv.getContext('2d');c.imageSmoothingEnabled=false;if(atlas(c,'villagers',NPC_COL[who.id],0,4,48))return;spr(c,SPR[who.spr||'hero'],6,6,3,false,null,false,who.pal);}}
 }
 const Bv=(code,label,dis,cls)=>B('v','data-i="'+code+'" '+(dis?'disabled':''),label,cls);
 function say(id,text,choices){
