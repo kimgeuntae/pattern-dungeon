@@ -13,6 +13,10 @@ function playMotion(action){
   };
   img.src='assets/motion/'+m.cls+'.webp?v=6.5';
 }
+// True while the sheet is on its way. Draw nothing then, so older art never flashes first.
+function motionPending(){
+  return !heroImg&&heroMotion.cls===S.cls&&!heroMotion.img.complete;
+}
 function motionPose(tm){
   const {img,cls,action,start}=heroMotion;
   if(heroImg||cls!==S.cls||!img?.naturalWidth)return null;
@@ -67,7 +71,9 @@ function foePose(tm){
     dx:action==='walk'?Math.round((M.boss?5:20)*(1-elapsed/span)):0};
 }
 function paintFoe(c,tm){
-  if(foeMotion?.owner!==M||!foeMotion.img.naturalWidth)return false;
+  if(foeMotion?.owner!==M)return false;
+  if(!foeMotion.img.complete)return true;
+  if(!foeMotion.img.naturalWidth)return false;
   const {img}=foeMotion,n=img.naturalWidth/6;
   const {row,frame,dx}=foePose(tm);
   const size=M.boss?86:M.sid==='slime'?44:56;

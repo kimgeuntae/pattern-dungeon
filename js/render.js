@@ -76,8 +76,9 @@ function drawBattle(tm){
   const bob=0,br=Math.floor(tm/520)%2,hw=heroW(),pose=motionPose(tm),hxx=HX+F.hx+F.hkx+(pose?.dx||0);
   c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(hxx+hw/2,GROUND+1,hw*.45,3.5,0,0,7);c.fill();
   if(M){c.beginPath();c.ellipse(MX+M.dx+M.kx+(foeMotion?.owner===M&&foeMotion.img.naturalWidth?foePose(tm).dx:0),GROUND+1,M.w*.45,3.5,0,0,7);c.fill();}
-  drawGhosts(c,bob,hw,pose);
-  if(pose||!(F.hhurt>0&&Math.floor(tm/60)%2)){
+  const pending=motionPending();
+  if(!pending)drawGhosts(c,bob,hw,pose);
+  if(!pending&&(pose||!(F.hhurt>0&&Math.floor(tm/60)%2))){
     const drawHero=(x,a)=>{c.globalAlpha=a;if(pose)paintMotion(c,pose,x);else if(heroImg){c.imageSmoothingEnabled=false;c.drawImage(heroImg,Math.round(x),GROUND-42-br,hw,42+br);}else if(!heroAtlas(c,Object.keys(CLS).indexOf(S.cls),x-9,GROUND-51-br,55))spr(c,CLS[S.cls].spr,x,GROUND-42,3,false,null,false,null,F.hx?0:br);c.globalAlpha=1;};
     if(F.hx>8){drawHero(hxx-22,.18);drawHero(hxx-11,.32);}
     drawHero(hxx,1);

@@ -1,4 +1,4 @@
-// Keep the original canvas sprites as a fallback while the atlases load.
+// The original canvas sprites are a fallback for atlases that fail, not for ones still loading.
 const art={};
 for(const key of ['heroes','party','ruins','lords','champions','beasts','depths']){
   const img=new Image();
@@ -10,7 +10,9 @@ for(const key of ['heroes','party','ruins','lords','champions','beasts','depths'
 }
 function atlas(c,key,index,x,y,size){
   const img=art[key];
-  if(!img.naturalWidth||index<0)return false;
+  if(index<0)return false;
+  if(!img.complete)return true;
+  if(!img.naturalWidth)return false;
   const side=img.naturalWidth/3;
   c.drawImage(img,index%3*side,Math.floor(index/3)*side,side,side,Math.round(x),Math.round(y),size,size);
   return true;
