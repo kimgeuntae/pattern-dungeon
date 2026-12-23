@@ -4,12 +4,18 @@ function ensureAudio(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
   if(AC&&AC.state==='suspended')AC.resume();
 }
+/* 25% duty pulse (the thin NES lead), built once from its Fourier series */
+let _p25=null;function PULSE25(){if(_p25||!AC)return _p25;const n=32,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)im[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*.25);_p25=AC.createPeriodicWave(re,im);return _p25;}
 function tone(f,d,type='square',v=.05,when=0,slide=0){
   if(!AC||set.mute)return;
   const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+when;
-  o.type=type;o.frequency.setValueAtTime(f,t);
+  /* 8-bit sound chip: only pulse and triangle voices; pitch snapped to semitones; volume steps */
+  const nes=type==='sine'?'triangle':type==='sawtooth'?'pulse':type;
+  if(nes==='pulse'&&PULSE25())o.setPeriodicWave(PULSE25());else o.type=nes==='pulse'?'square':nes;
+  f=440*Math.pow(2,Math.round(12*Math.log2(Math.max(20,f)/440))/12);
+  o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  g.gain.setValueAtTime(v,t);for(let i=1;i<=4;i++)g.gain.setValueAtTime(v*(1-i/5),t+d*i/5);g.gain.setValueAtTime(.0001,t+d);
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
 }
 function noise(d,v=.1){

@@ -2,7 +2,7 @@
 const art={};
 for(const key of ['heroes','party','villagers','ruins','lords','champions','beasts','depths']){
   const img=new Image();
-  img.src='assets/'+key+'.webp';
+  img.src='assets/'+key+'.webp?v=6.0';
   art[key]=img;
   img.onload=()=>{
     if(key==='heroes'&&curScr==='sel')buildCards();
@@ -61,7 +61,7 @@ PIXMON.forEach(id=>{
     }catch(err){/* file:// or tainted canvas: keep full-frame bounds, no elite outline */}
     pix[id]=p;
   };
-  img.src='assets/pixel-v2/mon_'+id+'.png?v=3.6';
+  img.src='assets/pixel-v2/mon_'+id+'.png?v=6.0';
 });
 /* size of the pixel sprite for battle layout (null -> use the old SPR size) */
 function pixDims(sid){const p=pix[sid];return p?{w:p.x1-p.x0,h:p.y1-p.y0}:null;}

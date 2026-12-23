@@ -4,7 +4,7 @@
    controls, banners, notices, tooltip, fade. uiFrame() is called
    once per animation frame from main.js.
    ========================================================= */
-const titleImg=new Image();titleImg.src='assets/title.webp';titleImg.onload=()=>{UIBUS.dirty=true;};
+const titleImg=new Image();titleImg.src='assets/title.webp?v=6.0';titleImg.onload=()=>{UIBUS.dirty=true;};
 const HUDI={};
 function hudIcons(){
   if(HUDI.ok||typeof pixIcon!=='function')return;
@@ -18,8 +18,7 @@ function uiFrame(dt){
   UI.t+=dt;UI.regions=[];
   uiApp();
   const c=sx;
-  c.setTransform(UI.dpr,0,0,UI.dpr,0,0);
-  c.imageSmoothingEnabled=true;
+  c.setTransform(1,0,0,1,0,0);
   /* page background outside the app column */
   c.fillStyle=TH.bg0;c.fillRect(0,0,UI.W,UI.H);
   const A=UI.app;
@@ -96,11 +95,9 @@ function drawSelect(c,A){
     text(c,K.en,tx+tw(c,K.name,fnt(18,800))+8,y+25,fnt(11,700),TH.mute);
     let cx=tx;[['HP',K.hp,TH.green],['ATK',K.atk,TH.ember]].forEach(([l,v,col])=>{const t2=l+' '+v,f=fnt(11.5,700),w2=tw(c,t2,f)+16;fillRR(c,cx,y+38,w2,20,10,alphaCol(col,.15));text(c,t2,cx+w2/2,y+48.5,f,col,'center');cx+=w2+6;});
     const dl=plainLines(c,K.desc,12.5,500,TH.sub,tw2,1.4).slice(0,2);drawLines(c,dl,tx,y+62,tw2,'left');
-    const rl=plainLines(c,'◆ '+K.res,11.5,500,'#e9cf98',tw2,1.35).slice(0,1);if(rl[0]){const it=rl[0].items[rl[0].items.length-1];if(it)it.t=fitText(c,it.t,fnt(11.5,500),tw2-it.x);}
+    const rl=plainLines(c,locked?'■ 잠김 · 최고 '+CLS_UNLOCK[k]+'층 도달 시 해금':'◆ '+K.res,11.5,locked?800:500,locked?TH.gold:'#e9cf98',tw2,1.35).slice(0,1);if(rl[0]){const it=rl[0].items[rl[0].items.length-1];if(it)it.t=fitText(c,it.t,fnt(11.5,500),tw2-it.x);}
     drawLines(c,rl,tx,y+62+linesH(dl)+1,tw2,'left');
-    if(locked){c.restore();
-      const t2='최고 '+CLS_UNLOCK[k]+'층 도달 시 해금',f=fnt(11.5,800),w2=tw(c,t2,f)+18;
-      const ly=y+cardH-32;fillRR(c,x+w-w2-10,ly,w2,22,11,'rgba(10,8,18,.9)','rgba(233,207,152,.5)');text(c,t2,x+w-w2/2-10,ly+11.5,f,'#e9cf98','center');}
+    if(locked)c.restore();
     c.restore();
   });
   c.restore();
@@ -263,7 +260,7 @@ function drawVillage(c,A){
   /* context hint pill */
   const t=nearTarget();
   if(t){const hint=[{t:t.name,s:13,w:800,col:TH.gold},{t:' · '+(t.kind==='npc'?'대화하기':(t.id==='gate'?'던전 입장':'조사하기'))+'  ',s:13,w:600,col:TH.text}].concat(UI.mouse?[{kbd:1,t:'E',s:12}]:[]);
-    const hl=wrapRuns(c,hint,A.w-40,1.4),hlw=Math.min(A.w-24,hl[0].w+28),hly=H-196;
+    const hl=wrapRuns(c,hint,A.w-40,1.4),hlw=Math.min(A.w-24,hl[0].w+28),hly=H<520?54:H-196;
     fillRR(c,A.x+(A.w-hlw)/2,hly,hlw,30,15,'rgba(12,14,30,.78)','rgba(246,197,68,.35)');drawLines(c,hl.slice(0,1),A.x+(A.w-hlw)/2+14,hly+15-hl[0].h/2,hlw-28,'center');}
   /* action cluster (right thumb): one big context button + two small round buttons on an arc */
   const AR=40,ax=A.x+A.w-24-AR,ay=H-28-AR;

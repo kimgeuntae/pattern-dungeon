@@ -327,8 +327,9 @@ function drawModal(){
   const bx0=g.x,by0=g.sheet?UI.H-boxH+(1-e)*60:(UI.H-boxH)/2+(1-e)*14;
   c.save();c.globalAlpha=e;
   const R=g.sheet?24:22;
-  shadowed(c,40,12,'rgba(0,0,0,.55)',()=>{rr(c,bx0,by0,g.w,boxH+(g.sheet?R:0),R);c.fillStyle=grad(c,by0,by0+boxH,'#1d2246','#151935');c.fill();});
-  rr(c,bx0+.5,by0+.5,g.w-1,boxH+(g.sheet?R:0)-1,R);c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=1;c.stroke();
+  shadowed(c,40,12,'rgba(0,0,0,.55)',()=>{rr(c,bx0,by0,g.w,boxH+(g.sheet?R:0),R);c.fillStyle='#0c0c28';c.fill();});
+  /* classic 8-bit dialog frame: white 3px border with a dark inner keyline */
+  {const bh=boxH+(g.sheet?R:0);fillRR(c,bx0,by0,g.w,bh,R,null,'#fcfcfc',3);fillRR(c,bx0+3,by0+3,g.w-6,bh-6,R-3,null,'#000000',1);}
   hit({x:bx0,y:by0,w:g.w,h:boxH,key:'mbox',wheel:d=>{UIM.scroll=Math.max(0,Math.min(UIM.maxScroll,UIM.scroll+d));}});
   UI.regions[UI.regions.length-1]=mkScroll(UI.regions[UI.regions.length-1]);
   let top=by0+g.pad;
