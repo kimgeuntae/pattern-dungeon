@@ -61,7 +61,7 @@ function nextFloor(){
 function advance(){S.stage++;nextFloor();}
 function runQ(){const f=S.q.shift();if(f)f();}
 function startBattle(kind){
-  S.kind=kind;S.mode='busy';spawn(kind);
+  S.kind=kind;S.mode='busy';spawn(kind);playMotion('walk');
   S.combo=0;C.n=0;C.vis=0;C.red=0;C.glow=0;
   S.timePen=0;S.rounds=0;S.fxHist=[];S.missB=0;S.first=true;S.firstHit=true;S.blockRound=false;S.blockWon=false;
   S.k80=0;S.k51=0;S.k61=0;S.stageMiss=false;S.stageHurt=false;S.guard=0;S.bossShield=M.boss?1:0;S.g23=false;S.g97=0;S.poisT=0;S.streak=0;
@@ -409,6 +409,7 @@ function applyHit(part,o){
 }
 
 async function runAttack(cur,kind,D,spec){
+  playMotion('attack');
   const s=spec||buildSpec(kind),n=s.n,tot=D,ok=()=>S===cur;
   const mw=MX-M.w/2,cy=GROUND-M.h/2,hx0=HX+heroW(),lunge=mw-(hx0+4);
   const wt=i=>s.lethal&&i===n-1?3:1,wS=Array.from({length:n},(_,i)=>wt(i)).reduce((a,b)=>a+b,0),part=i=>Math.round(tot*(i+wt(i))/wS)-Math.round(tot*i/wS);
@@ -728,6 +729,7 @@ async function enemyAct(cur,act){
   if(act==='EXECUTION')fl('EXECUTION!',120,40,{size:9,col:PC.crimson,life:1.2,pop:1});
   else if(act==='HEAVY')fl('HEAVY ATTACK!',120,40,{size:8,col:PC.ember,life:1});
   const got=takeHit(base,kind);
+  if(got>0)playMotion('hurt');
   F.shake=kind==='strong'?13:9;F.hhurt=.6;F.flash=kind==='strong'?.4:.25;F.hkx=-9;sfx.mhit();
   burst(HX+18,GROUND-20,12,PC.crimson);
   if(got>0)fl('-'+got,HX+18,GROUND-45,{size:12,col:PC.crimson,vy:-3.2,g:.22,life:1.1,bounce:1,pop:1});
@@ -745,7 +747,7 @@ async function after(cur,wasMiss){
   if(S.stage>=6&&M.actions===8)addThreat(2);
   if(dotTick()){await sleep(250);if(S!==cur)return;if(M.hp<=0)return kill(cur);}
   if(M.gim==='KINGHEAL'&&M.actions%4===0&&M.hp<M.maxHp){const h=Math.round(M.maxHp*.05);M.hp=Math.min(M.maxHp,M.hp+h);fl('+'+h,MX,GROUND-M.h-8,{size:7,col:PC.leaf,life:1});}
-  if(S.poisT>0){S.poisT--;S.hp-=S.poisD;S.stageHurt=true;S.ghostT=performance.now()+300;fl('-'+S.poisD,HX+18,GROUND-45,{size:8,col:PC.leaf,vy:-1.5,life:.9});F.hhurt=.3;if(S.hp<=0)return gameOver(cur);}
+  if(S.poisT>0){S.poisT--;S.hp-=S.poisD;S.stageHurt=true;S.ghostT=performance.now()+300;fl('-'+S.poisD,HX+18,GROUND-45,{size:8,col:PC.leaf,vy:-1.5,life:.9});F.hhurt=.3;playMotion('hurt');if(S.hp<=0)return gameOver(cur);}
   if(M.gim==='RAGE'&&!M.rageOn&&M.hp<=M.maxHp*.3){M.rageOn=true;M.maxTurn=Math.max(3,M.maxTurn-1);M.turn=Math.min(M.turn,M.maxTurn);fl('RAGE!',MX,GROUND-M.h-24,{size:8,col:PC.ember,life:1.2});}
   const el=enrLvl();
   if(el>(M.enrShown||0)){M.enrShown=el;fl('ENRAGE +'+[0,10,20,30][el]+'%',MX,GROUND-M.h-24,{size:7,col:PC.ember,life:1.2});sfx.warn();}
@@ -883,7 +885,7 @@ function buildPostQ(stage){
 }
 async function gameOver(cur){
   if(S.mode==='over')return;
-  S.mode='over';sfx.over();finishAdventure(false,M?.kr+'에게 쓰러졌습니다.');clearSave();
+  S.mode='over';playMotion('death');sfx.over();finishAdventure(false,M?.kr+'에게 쓰러졌습니다.');clearSave();
   await sleep(500);if(S!==cur)return;
   const best=rdo('patternDungeonBestComboV32'),fb=Math.max(S.fightBest||0,S.runBest||0),isNew=fb>best;
   if(isNew)sto('patternDungeonBestComboV32',fb);
