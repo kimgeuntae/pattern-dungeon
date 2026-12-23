@@ -48,7 +48,7 @@ ACT.reload=()=>location.reload();
 addEventListener('storage',e=>{
   if(e.key!==SKEY&&e.key!==null)return;
   if(S&&S.mode!=='over'&&observed!==localStorage.getItem(SKEY))tabConflict();
-  else if(!S&&curScr==='title')refreshTitle();
+  else if(!S&&curScr==='title'&&typeof refreshTitle==='function')refreshTitle();
 });
 function saveRun(force=false){
   if(!S||conflict||S.mode==='over')return;
