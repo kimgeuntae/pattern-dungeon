@@ -52,7 +52,7 @@ const sheets=/assets\/(motion|foes)\//;
   ({ctx,p}=await visit(slow,save));
   await p.evaluate(()=>{if(!S)loadRun();});
   assert.equal(await p.evaluate(()=>S?.cls),'mage');
-  await p.waitForTimeout(2600);
+  await p.waitForFunction(()=>drawn.motion&&drawn.foes);
   d=await p.evaluate(()=>({...drawn}));
   console.log('resumed run     ',d);
   assert.deepEqual(legacy(d),[]);
