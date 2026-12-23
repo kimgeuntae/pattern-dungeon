@@ -30,10 +30,12 @@ function uiFrame(dt){
     if(art.ruins.naturalWidth)c.drawImage(art.ruins,120,0,300,324,A.x,0,A.w,UI.H);
     if(UI.H>730)text(c,'패 턴   던 전',A.x+A.w/2,(UI.H-512)/4,fnt(28,800),TH.gold,'center');
   }else if(curScr==='title')drawTitle(c,A);
+  else if(curScr==='village')drawVillage(c,A,dt);
+  else if(curScr==='prologue')drawStory(c,A);
   else if(curScr==='sel')drawSelect(c,A);
 
   else if(curScr==='game'&&S)drawGame(c,A);
-  drawBanner(c,A);
+  if(curScr==='game')drawBanner(c,A);
   drawModal();
   drawNotice(c,A);
   drawTip(c,A);
@@ -60,6 +62,7 @@ function drawTitle(c,A){
   button(c,A.x+(A.w-bw)/2,by,bw,bh,lab,'go',clickReg('bStart'),{size:19,weight:800,r:29,key:'bStart'});
   const nav=[['daily','데일리',clickReg('daily')],['missions','임무',()=>{ensureAudio();missionsModal();}],['map','지도',()=>{ensureAudio();worldMap();}],['codex','도감',clickReg('codex')],['bSet','설정',clickReg('bSet')]];
   const g2=6,sw=(bw-g2*(nav.length-1))/nav.length,sy=by-14-44;
+  button(c,A.x+(A.w-132)/2,sy-52,132,44,'마을 산책','ghost',enterVillage,{key:'village',r:22});
   nav.forEach(([id,l,fn],i)=>button(c,A.x+(A.w-bw)/2+i*(sw+g2),sy,sw,44,l,'ghost',fn,{size:13.5,weight:700,r:22,key:id}));
   const dm=readMeta(),dd=dailyState(dm),ready=dd.tasks.some(t=>!t.done&&t.p>=DAILY_POOL.find(q=>q.id===t.id).goal);
   if(ready){c.fillStyle=TH.red;c.beginPath();c.arc(A.x+(A.w-bw)/2+(sw+g2)+sw-8,sy+8,4.5,0,7);c.fill();}
@@ -112,7 +115,7 @@ function drawSelect(c,A){
   text(c,'영웅 선택',A.x+A.w/2,28,fnt(19,800),TH.text,'center');
   text(c,'함께 던전에 들어갈 영웅을 고르세요',A.x+A.w/2,48,fnt(12,500),TH.sub,'center');
 }
-function pickClass(k){if(clsLocked(k))return;ensureAudio();sfx.ok();SKEY=MAIN_KEY;newGame(k,null,{seed:seedRequest});}
+function pickClass(k){if(clsLocked(k))return;ensureAudio();sfx.ok();SKEY=MAIN_KEY;beginStory(k);}
 
 /* ---------- battle screen ---------- */
 const GL={};

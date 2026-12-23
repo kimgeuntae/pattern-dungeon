@@ -98,7 +98,7 @@ $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
   else showSelect();});
 /* global button click blip for non-modal UI buttons */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
-if(hasSave())ACT.cont();else firstStroke();
+if(hasSave())ACT.cont();else beginStory("sword",true);
 requestAnimationFrame(loop);
 $('#hRes').addEventListener('click',()=>{
   if(!S||modalOn||!M||S.mode!=='play')return;

@@ -116,7 +116,7 @@ function firstStroke(){
     if(hasSave())return ACT.cont();
     newGame('sword');
   }
-  pzOpen({intro:true,title:'첫 번째 공격',steps:[{target,show:target,keep:true,
+  pzOpen({intro:true,title:'금화의 문양 · 첫 번째 공격',steps:[{target,show:target,keep:true,
     text:'금색 고리에서 시작해 손을 떼지 말고<br>1 → 2 → 5 → 8 → 9 순서로 이으세요.'}],
     onDone:start,onClose:start});
 }

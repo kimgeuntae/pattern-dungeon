@@ -15,6 +15,7 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   // The UI is one canvas: buttons are pressed through the UI test API, the attack with real touches.
   const tap=async s=>{await page.waitForFunction(s=>{try{return !!UI.find(s)}catch(e){return false}},s);await page.evaluate(s=>UI.click(s),s);};
   await page.goto(url,{waitUntil:'domcontentloaded'});console.log(await page.title());
+  await page.evaluate(()=>finishStory());
   await page.waitForFunction(()=>curScr==='tutorial'&&mbox.querySelector('#pzc')?._scr);
   await page.waitForTimeout(400);
   if(process.env.INTRO)await page.screenshot({path:process.env.INTRO,scale:'css'});

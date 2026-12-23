@@ -7,13 +7,14 @@ const ui=async(p,s)=>{await p.waitForFunction(s=>{try{return !!UI.find(s)}catch(
  const p=await b.newPage({viewport:{width:360,height:640},hasTouch:true,isMobile:true});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href,{waitUntil:'domcontentloaded'});
+  await p.evaluate(()=>finishStory());
  await ui(p,'[data-i=close]');await ui(p,'#bMenu');await ui(p,'[data-a=saveHome]');
  await ui(p,'#codex');await ui(p,'[data-a=bookHands]');
  assert.equal(await p.evaluate(()=>UI.count('.hand')),10);
  assert.deepEqual(await p.evaluate(()=>HANDS.filter(h=>{const a=[...h.demo].map(n=>+n-1);return !eq(norm(a),a)||!h.test(shape(a))}).map(h=>h.id)),[]);
  await ui(p,'[data-a=codex]');await ui(p,'[data-a=bookRecipes]');assert.equal(await p.evaluate(()=>UI.count('.recipe')),4);
  await ui(p,'[data-a=codex]');await ui(p,'[data-a=close]');
- await ui(p,'#bStart');await ui(p,'[data-a=newg]');await ui(p,'[data-k=bard]');await ui(p,'#bMenu');await ui(p,'[data-a=saveHome]');
+ await ui(p,'#bStart');await ui(p,'[data-a=newg]');await ui(p,'[data-k=bard]');await p.evaluate(()=>finishStory());await ui(p,'#bMenu');await ui(p,'[data-a=saveHome]');
  const normal=await p.evaluate(()=>localStorage.patternDungeonActiveRunV32);
  await ui(p,'#daily');await ui(p,'[data-a=dailyStart]');
  await p.waitForFunction(()=>S?.mode==='play');
