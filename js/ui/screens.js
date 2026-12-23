@@ -163,6 +163,7 @@ function gameLayout(A){
 }
 function drawGame(c,A){
   const L=gameLayout(A);
+  drawOssuary(c,A,L);
   /* battle pixel art */
   const sourceW=Math.min(BW,Math.round(L.bw*BH/L.bh));
   c.imageSmoothingEnabled=false;
@@ -177,7 +178,9 @@ function drawGame(c,A){
   c.imageSmoothingEnabled=false;
   c.drawImage(gc,L.gx,L.gy,L.side,L.side);
   c.imageSmoothingEnabled=true;
-  runeFrame(c,L.gx,L.gy,L.side,L.side);
+  for(const [d,col] of [[0,'#09091a'],[2,'#3b3e5c']])for(const v of [d,L.side-d-2]){
+    c.fillStyle=col;c.fillRect(L.gx+d,L.gy+v,L.side-2*d,2);c.fillRect(L.gx+v,L.gy+d,2,L.side-2*d);
+  }
   hit({x:L.gx,y:L.gy,w:L.side,h:L.side,key:'grid',drag:false,
     down:e=>forwardPtr(gc,'pointerdown',e),move:e=>forwardPtr(gc,'pointermove',e),up:(e,x,y,cancel)=>forwardPtr(gc,cancel?'pointercancel':'pointerup',e)});
 }

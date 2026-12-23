@@ -53,14 +53,14 @@ const assert=require('node:assert/strict');
     await p.keyboard.down('KeyA');await p.waitForTimeout(400);await p.keyboard.up('KeyA');await still();
     assert.ok(from-await x()>60);
     assert.equal(await p.evaluate(()=>village.face),-1);
-    // Both ends stop the hero and the camera.
-    for(const [key,end] of [['ArrowLeft','VILLAGE_EDGE'],['ArrowRight','village.width-VILLAGE_EDGE']]){
-      await p.keyboard.down(key);
-      await p.waitForFunction(end=>village.x===eval(end),end,{timeout:15000});
-      if(process.env.VILLAGE_PREVIEW)await p.screenshot({path:process.env.VILLAGE_PREVIEW.replace('.png','-'+key+'.png')});
-      await p.keyboard.up(key);
-      assert.ok(await p.evaluate(()=>village.cam>100&&village.cam<village.width-100));
-    }
+    // The left end stops the hero and the camera; the camera also stops before the portal.
+    await p.keyboard.down('ArrowLeft');
+    await p.waitForFunction(()=>village.x===VILLAGE_EDGE,null,{timeout:15000});
+    await p.keyboard.up('ArrowLeft');
+    assert.ok(await p.evaluate(()=>village.cam>100));
+    await p.evaluate(()=>{village.x=portalX()-4;});
+    await p.waitForFunction(()=>village.cam>2000);
+    assert.ok(await p.evaluate(()=>village.cam<village.width-100));
     // A distant resident: walk over, then talk.
     await p.evaluate(()=>{village.x=villageStop('board').x+120;visitResident(residents.find(r=>r[0]==='board'));});
     await p.waitForFunction(()=>!!UI.find('[data-a=residentAction]'));
@@ -89,6 +89,16 @@ const assert=require('node:assert/strict');
     await tap('townExit');
     await p.waitForFunction(()=>curScr==='title');
     assert.equal(await saved(),before);
+    // Walking into the portal resumes the saved run.
+    await tap('village');
+    await p.waitForFunction(()=>curScr==='village'&&village.x<portalX());
+    await p.evaluate(()=>{village.x=portalX()-90;});
+    await p.keyboard.down('ArrowRight');
+    await p.waitForFunction(()=>curScr==='game'&&!!S);
+    await p.keyboard.up('ArrowRight');
+    // Without a save it opens the hero select.
+    await p.evaluate(()=>{showTitle();localStorage.removeItem('patternDungeonActiveRunV32');enterVillage();village.x=portalX()-90;visitStop(villageStops.length-1);});
+    await p.waitForFunction(()=>curScr==='sel');
     assert.deepEqual(errors,[]);
     console.log('Village navigation and save preservation passed');
   }finally{await browser.close();}

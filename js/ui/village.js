@@ -9,10 +9,10 @@ const villageStops=[
   ['well','별빛 우물',102,'별 보상',()=>worldMap()],
   ['potions','물약 상점',200,'패턴 족보',()=>ACT.bookHands()],
   ['chapel','빛의 성당',244,'숙련도',()=>ACT.bookTrials()],
-  ['portal','던전 포탈',184,'모험 출발',()=>clickReg('bStart')()]
+  ['portal','던전 포탈',184,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
-const village={index:4,x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,talk:null,hero:new Image()};
+const village={index:4,x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,hero:new Image()};
 const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
 const villageKeys=new Set();
 // Frames in flat/idle.png, left to right across each row.
@@ -28,7 +28,7 @@ const residentArt=new Image();
 const villageStop=id=>villageStops.find(s=>s.id===id);
 const residentX=id=>villageStop(id).x+RESIDENT_DX;
 function talkToResident([id,name,line]){
-  if(modalOn)return;
+  if(modalOn||village.entering)return;
   const stop=villageStop(id);
   haltVillage();
   village.talk=stop;
@@ -52,7 +52,9 @@ function enterVillage(){
   }
   village.hero.src='assets/motion/sword.webp?v=6.5';
   village.width=edge-24;
-  village.x??=villageStops[village.index].x;
+  village.entering=0;
+  // Come back outside the portal, not inside it.
+  village.x=Math.min(village.x??villageStops[village.index].x,portalX()-90);
   showScreen('village');
 }
 function haltVillage(){
@@ -60,16 +62,29 @@ function haltVillage(){
   village.walking=false;
   villageKeys.clear();
 }
+// The street ends inside the dungeon portal: walking that far enters it.
+const portalX=()=>villageStop('portal').x;
+function enterPortal(){
+  if(modalOn||village.entering)return;
+  if(village.x<portalX())return walkTo(portalX());
+  haltVillage();
+  sfx.ok();
+  village.entering=.01;
+}
+function startDungeon(){
+  if(hasSave())ACT.cont();
+  else showSelect();
+}
 function walkTo(x,then=null){
-  if(modalOn)return;
-  village.goal=Math.max(VILLAGE_EDGE,Math.min(village.width-VILLAGE_EDGE,x));
+  if(modalOn||village.entering)return;
+  village.goal=Math.max(VILLAGE_EDGE,Math.min(portalX(),x));
   village.then=then;
 }
 function openStop(stop){haltVillage();ensureAudio();stop.action();}
 // Tapping a building walks to it; tapping the one the hero stands at opens it.
 function visitStop(i){
   const stop=villageStops[i];
-  if(!stop||modalOn)return;
+  if(!stop||modalOn||village.entering)return;
   if(Math.abs(village.x-stop.x)<=stop.w/2)openStop(stop);
   else walkTo(stop.x);
 }
@@ -114,7 +129,10 @@ function heldDir(){
 function stepVillage(dt,half){
   const v=village,from=v.x;
   if(modalOn)haltVillage();
-  else{
+  else if(v.entering){
+    v.entering+=dt*1.8;
+    if(v.entering>=1||set.lowStim){startDungeon();return;}
+  }else{
     const dir=heldDir(),step=dt*VILLAGE_SPEED;
     if(dir){
       v.x+=dir*step;v.face=dir;
@@ -128,9 +146,10 @@ function stepVillage(dt,half){
         if(then)then();
       }else v.x+=v.face*step;
     }
-    v.x=Math.max(VILLAGE_EDGE,Math.min(v.width-VILLAGE_EDGE,v.x));
+    v.x=Math.max(VILLAGE_EDGE,Math.min(portalX(),v.x));
+    if(v.x===portalX()&&from<v.x)enterPortal();
   }
-  v.walking=v.x!==from;
+  v.walking=v.x!==from||v.entering>0;
   // Stop scrolling at either end of the street and let the hero walk to the edge.
   v.cam=v.width<=half*2?v.width/2:Math.max(half,Math.min(v.width-half,v.x));
   const gap=s=>Math.abs(v.x-s.x)-s.w/2;
@@ -214,7 +233,9 @@ function drawVillage(c,A,dt){
     });
     c.restore();
   }
-  c.save();c.translate(toX(v.x),ground+36*scale);c.scale(scale*v.face,scale);
+  // Entering: step back into the archway, shrinking and fading out.
+  const e=v.entering,size=scale*(1-.35*e);
+  c.save();c.globalAlpha=1-e;c.translate(toX(v.x),ground+36*scale*(1-e));c.scale(size*v.face,size);
   c.fillStyle='#180f2877';c.beginPath();c.ellipse(0,0,33,6,0,0,Math.PI*2);c.fill();
   const frame=set.lowStim?0:Math.floor(UI.t*(walking?12:5))%6;
   c.imageSmoothingEnabled=false;
@@ -231,9 +252,8 @@ function drawVillage(c,A,dt){
   c.restore();
   button(c,A.x+12,10,68,44,'타이틀','ghost',showTitle,{key:'townExit',size:13});
   for(const d of [-1,1]){
-    const end=d<0?VILLAGE_EDGE:v.width-VILLAGE_EDGE;
     button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
-      {key:d<0?'townLeft':'townRight',disabled:v.x===end,r:16}).down=()=>nudgeVillage(d);
+      {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE,r:16}).down=()=>nudgeVillage(d);
   }
   button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
 }
