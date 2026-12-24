@@ -820,15 +820,14 @@ async function defStep(cur,ok,msg){
   if(await enemyAct(cur,d.act))return;
   endTurn();
 }
+// A guarded foe never reaches the hero: it lunges back and forth on the spot, then misses.
 async function guardAnim(cur){
-  const dx=(HX+heroW()+2)-(MX-M.w/2);
+  const reach=set.lowStim?0:10;
   foeAction('attack');
-  await anim(220,t=>{M.dx=dx*t*t;});if(S!==cur)return;
-  F.shake=Math.max(F.shake,5);F.flash=.2;M.kx=14;sfx.hit(0);
-  burst(HX+heroW()+4,GROUND-24,16,PC.ice);
   fl('GUARD!',HX+18,GROUND-50,{size:13,col:PC.ice,vy:-2,g:.12,life:1.1,bounce:1,pop:1});
-  await anim(260,t=>{M.dx=dx*(1-t);});M.dx=0;
-  await sleep(200);
+  await anim(780,t=>{M.dx=-Math.round(reach*(1-t*.6)*Math.sin(t*Math.PI*5));});M.dx=0;if(S!==cur)return;
+  fl('MISS!',MX-M.w/2-20,GROUND-24,{size:9,col:PC.cream,life:.9});
+  await sleep(300);
 }
 async function kill(cur){
   S.mode='busy';sfx.die();S.kills++;

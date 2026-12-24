@@ -47,6 +47,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    },i));
   }
   console.log(ids);assert.equal(new Set(ids).size,23);
+  // A successful guard keeps the foe in place: it sways both ways, never reaches the hero and deals no damage.
+  const guard=await p.evaluate(async()=>{
+   S.stage=1;spawn('normal');const hp=S.hp,dx=[];
+   anim=async(ms,fn)=>{for(let i=0;i<=40;i++){fn(i/40);dx.push(M.dx);}};
+   await guardAnim(S);
+   return {min:Math.min(...dx),max:Math.max(...dx),end:M.dx,lost:hp-S.hp,action:foeMotion.action};
+  });
+  assert.ok(guard.min<-4&&guard.min>=-10&&guard.max>4&&guard.max<=10,JSON.stringify(guard));
+  assert.deepEqual([guard.end,guard.lost,guard.action],[0,0,'attack']);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
