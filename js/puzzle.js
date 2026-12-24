@@ -83,7 +83,7 @@ function pzTick(){
     left=st.limit-(now-PZ.t0)/1000;
     if(left<=0&&!PZ.done){PZ.fails++;PZ.drag=false;PZ.seq=[];PZ.msg='시간 초과! 다시 버튼을 눌러 다시 시도하세요.';PZ.phase='timeout';sfx.miss();}
   }
-  c.clearRect(0,0,300,300);c.fillStyle=PC.oakD;c.fillRect(0,0,300,300);
+  c.drawImage(boardArt(),0,0,300,300);
   c.lineCap='round';c.lineJoin='round';
   if(st.axis){c.save();c.strokeStyle='rgba(140,200,255,.55)';c.lineWidth=2;c.setLineDash([8,6]);c.beginPath();c.moveTo(150,10);c.lineTo(150,290);c.stroke();c.restore();}
   const guide=PZ.phase==='reveal'?st.target:(st.show||null);
@@ -96,8 +96,8 @@ function pzTick(){
   if(((st.keep&&PZ.phase!=='reveal')||PZ.hint)&&PZ.phase!=='flash'){const d=DPz(st.target[0]);c.strokeStyle=PC.gold;c.lineWidth=4;c.setLineDash([6,5]);c.beginPath();c.arc(d.x,d.y,30,0,7);c.stroke();c.setLineDash([]);if(PZ.hint){const n=DPz(st.target[1]);c.strokeStyle=PC.cream;c.beginPath();c.moveTo(d.x,d.y);c.lineTo((d.x+n.x)/2,(d.y+n.y)/2);c.stroke();}}
   for(let i=0;i<9;i++){
     const d=DPz(i),cu=st.curse?.includes(i),fz=cu||st.frozen?.includes(i),on=PZ.seq.includes(i),lit=PZ.phase==='flash'&&st.target[PZ.lit]===i;
-    c.fillStyle=fz?PC.cream:lit?PC.gold:on?PC.gold:PC.oakL;c.beginPath();c.arc(d.x,d.y,24,0,7);c.fill();
-    c.fillStyle=fz?(cu?PC.violet:PC.ice):lit?PC.goldD:PC.oakD;c.beginPath();c.arc(d.x,d.y,18,0,7);c.fill();
+    // The same stones as the battle board, at half size.
+    c.drawImage(cu?orbArt(PC.violet,PC.ink,PC.navyD):fz?orbArt(PC.ice,PC.navy,PC.navy):lit||on?orbArt(PC.gold,'#127672','#168886'):orbArt('#c18a52','#704238','#182536'),d.x-27,d.y-27,54,54);
     c.fillStyle=PC.cream;c.font="16px NeoDunggeunmo,monospace";c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),d.x+1,d.y+1);
     if(fz){c.strokeStyle=PC.cream;c.lineWidth=3;c.beginPath();c.moveTo(d.x-8,d.y-8);c.lineTo(d.x+8,d.y+8);c.moveTo(d.x+8,d.y-8);c.lineTo(d.x-8,d.y+8);c.stroke();}
   }

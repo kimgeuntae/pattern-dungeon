@@ -94,8 +94,8 @@ function drawStory(c,A){
   text(c,(o.i+1)+' / '+o.scenes.length,w-24,panel+(short?22:32),fnt(13,600),'#aaaed0','right');
   drawLines(c,lines,26,panel+(short?34:54),w-54,'left');
   c.restore();
-  button(c,A.x+w-101,6,92,40,'건너뛰기','ghost',finishStory,{key:'storySkip',size:13,r:4});
-  button(c,A.x+18,h-60,76,44,'이전','ghost',()=>storyStep(-1),{key:'storyPrev',disabled:!o.i,r:4});
+  button(c,A.x+w-101,6,92,40,'건너뛰기','ghost',finishStory,{key:'storySkip',size:13});
+  button(c,A.x+18,h-60,76,44,'이전','ghost',()=>storyStep(-1),{key:'storyPrev',disabled:!o.i});
   const last=o.i===o.scenes.length-1;
-  button(c,A.x+104,h-60,w-122,44,last?'폐광으로 걸어가기':'다음  ▶','go',()=>storyStep(1),{key:'storyNext',r:4});
+  button(c,A.x+104,h-60,w-122,44,last?'폐광으로 걸어가기':'다음  ▶','go',()=>storyStep(1),{key:'storyNext'});
 }

@@ -125,8 +125,10 @@ function drawTrail(cv,path){
   c.lineWidth=side*.045;c.strokeStyle=PC.gold;c.lineJoin='round';
   c.beginPath();path.forEach(n=>c.lineTo(...pos(n)));c.stroke();
   for(let n=0;n<9;n++){
-    c.beginPath();c.arc(...pos(n),side*(n===path[0]?.094:.06),0,7);
-    c.fillStyle=n===path[0]?PC.gold:path.includes(n)?PC.cream:'#57618c';c.fill();
+    // A square with its corners cut off reads as a round pixel dot.
+    const [x,y]=pos(n).map(Math.round),u=Math.max(1,Math.round(side/64)),r=u*(n===path[0]?5:3);
+    c.fillStyle=n===path[0]?PC.gold:path.includes(n)?PC.cream:'#57618c';
+    c.fillRect(x-r,y-r+u,r*2,r*2-u*2);c.fillRect(x-r+u,y-r,r*2-u*2,r*2);
   }
 }
 function advanceChoice(){

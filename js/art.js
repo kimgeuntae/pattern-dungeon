@@ -2,11 +2,11 @@
 const art={};
 function loadArt(key){
   const img=art[key]=new Image();
-  img.src='assets/'+key+'.webp?v=6.2';
+  img.src='assets/'+key+'.webp?v='+(key==='arenas'?'6.24':'6.2');
   return img;
 }
 // Battle floors and hero select need these at once. The rest load on first use.
-loadArt('ruins');loadArt('heroes');
+loadArt('arenas');loadArt('heroes');
 // One-off drawings run now or once the atlas settles.
 function withArt(key,fn){
   const img=art[key]||loadArt(key);
@@ -21,13 +21,13 @@ function atlas(c,key,index,x,y,size){
   c.drawImage(img,index%3*side,Math.floor(index/3)*side,side,side,Math.round(x),Math.round(y),size,size);
   return true;
 }
+// One 264x162 scene per chapter, stacked. A 12px margin on each side covers screen shake.
+const arenaRow=floor=>Math.floor((Math.max(1,floor)-1)%50/10)*162;
 function arenaArt(c){
-  const img=art.ruins;
+  const img=art.arenas;
   if(!img.naturalWidth)return false;
-  const zone=Math.floor((S.stage-1)%50/10),tile=[0,1,2,3,3][zone];
   c.fillStyle=PC.ink;c.fillRect(-12,-12,BW+24,BH+24);
-  c.drawImage(img,(tile%2)*576+2,Math.floor(tile/2)*324+2,572,320,0,0,BW,150);
-  c.fillStyle='rgba(14,11,22,.25)';c.fillRect(0,0,BW,150);
+  c.drawImage(img,0,arenaRow(S.stage),264,162,-12,-12,264,162);
   return true;
 }
 function enemyArt(c,tm){

@@ -152,7 +152,7 @@ function shareCard(r){
   const cv=document.createElement('canvas');cv.width=720;cv.height=920;
   const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
   c.fillStyle=PC.navyD;c.fillRect(0,0,720,920);
-  if(art.ruins.naturalWidth)c.drawImage(art.ruins,0,0,576,324,0,0,720,405);
+  if(art.arenas.naturalWidth)c.drawImage(art.arenas,12,arenaRow(r.floor)+12,240,135,0,0,720,405);
   c.fillStyle='#0e0b1699';c.fillRect(0,0,720,405);
   c.strokeStyle=PC.gold;c.lineWidth=4;c.strokeRect(16,16,688,888);
   function label(s,x,y,size,color,align='center'){
