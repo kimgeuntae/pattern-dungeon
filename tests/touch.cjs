@@ -34,7 +34,7 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   await page.waitForFunction(()=>UI.bar.left>0);
   await tap('#bMenu');
   let before=await snapshot();
-  for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080],[390,844]]){
+  for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[768,1024],[1440,900],[1920,1080],[390,844]]){
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>UI.W===innerWidth&&UI.H===innerHeight);
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
@@ -45,7 +45,8 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
     assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
     const scene=await rect('battle');
     assert(scene.x>=0&&scene.x+scene.width<=width+.5&&scene.y+scene.height<=height+.5);
-    if(width>height)assert(scene.x+scene.width<r.x&&r.width>=height*.55);
+    // Large windows show the phone-width column in the middle.
+    if(height>=720){const a=await page.evaluate(()=>UI.app);assert(a.w===Math.min(width,460)&&Math.abs(a.x*2+a.w-width)<=1);}
     if(height>width&&width<=460){
       assert(scene.width/scene.height>=221/170&&scene.width/scene.height<=241/170);
       assert(scene.y+scene.height<=bar.y&&scene.width>=width*.84);

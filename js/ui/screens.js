@@ -26,10 +26,7 @@ function uiFrame(dt){
   c.fillStyle=grad(c,0,UI.H,'#141933','#0d1024');c.fillRect(A.x,0,A.w,UI.H);
   hudIcons();
   if(curScr==='tutorial'){
-    if(art.ruins.naturalWidth){
-      const k=Math.max(A.w/300,UI.H/324),sw=A.w/k,sh=UI.H/k;
-      c.drawImage(art.ruins,120+(300-sw)/2,(324-sh)/2,sw,sh,A.x,0,A.w,UI.H);
-    }
+    if(art.ruins.naturalWidth)c.drawImage(art.ruins,120,0,300,324,A.x,0,A.w,UI.H);
     if(UI.H>730)text(c,'패 턴   던 전',A.x+A.w/2,(UI.H-512)/4,fnt(28,800),TH.gold,'center');
   }else if(curScr==='title')drawTitle(c,A);
   else if(curScr==='village')drawVillage(c,A,dt);
@@ -54,15 +51,14 @@ const clickReg=id=>()=>{ensureAudio();UIREG[id].dispatch('click',{bubbles:false}
 function drawSelect(c,A){
   const H=UI.H,top=64;
   const ks=Object.keys(CLS),pad=16,cardH=118,gap=12,hero=villageHero();
-  const cols=A.w>=1080?3:A.w>=700?2:1,full=Math.min(A.w,cols*420+pad*2),cw=(full-pad*2-gap*(cols-1))/cols;
-  const listH=Math.ceil(ks.length/cols)*(cardH+gap)-gap+pad*2;
+  const listH=ks.length*(cardH+gap)-gap+pad*2;
   SEL.max=Math.max(0,listH-(H-top));SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll));
   const area=hit({x:A.x,y:top,w:A.w,h:H-top,key:'selArea',wheel:d=>{SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll+d));}});
   let lastY=0;const scrollMv=(e,x,y,p)=>{if(p.moved)SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll-(y-lastY)));lastY=y;};
   area.down=(e,x,y)=>{lastY=y;};area.move=scrollMv;
   c.save();c.beginPath();c.rect(A.x,top,A.w,H-top);c.clip();
   ks.forEach((k,i)=>{
-    const K=CLS[k],x=A.x+(A.w-full)/2+pad+i%cols*(cw+gap),y=top+pad+Math.floor(i/cols)*(cardH+gap)-SEL.scroll,w=cw;
+    const K=CLS[k],x=A.x+pad,y=top+pad+i*(cardH+gap)-SEL.scroll,w=A.w-pad*2;
     if(y>H||y+cardH<top)return;
     const locked=clsLocked(k);
     const r=hit({x,y,w,h:cardH,key:'cls:'+k,clip:{x:A.x,y:top,w:A.w,h:H-top},click:()=>{if(locked){sfx.click&&sfx.click();UI.lockT={k,t:UI.t};return;}pickClass(k);}});
@@ -121,25 +117,23 @@ function runeFrame(c,x,y,w,h){
 function gameLayout(A){
   const H=UI.H;
   if(UI.wide){ /* landscape: battle left, board right */
-    const hudH=54,gap=12,side=Math.floor(Math.min(H-hudH-28-gap*2,A.w*.46,720));
-    let bw=A.w-side-gap*4,bh=Math.round(bw*BH/BW);
+    const hudH=54,gap=12,side=Math.floor(Math.min(H-hudH-28-gap*2,A.w*.46));
+    const gxp=A.x+A.w-side-gap,gy=hudH+28+Math.max(0,(H-hudH-28-gap-side)/2);
+    let bw=gxp-gap*2-A.x,bh=Math.round(bw*BH/BW);
     if(bh>H-hudH-gap*2){bh=H-hudH-gap*2;bw=Math.round(bh*BW/BH);}
-    const bx=A.x+Math.round((A.w-bw-side-gap*2)/2),gxp=bx+bw+gap*2;
-    const gy=hudH+28+Math.max(0,Math.round((H-hudH-28-gap-side)/2)),by=hudH+Math.max(gap,Math.round((H-hudH-bh)/2));
+    const bx=A.x+gap+(gxp-gap*2-A.x-bw)/2,by=hudH+Math.max(gap,(H-hudH-bh)/2);
     Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
     setRect(gc,gxp,gy,side,side);return GL;
   }
   const hudH=S.perks.length?88:54,gap=8,barH=28;
-  // Upright tablets get a wider centred column; phones use their full width.
-  const col=Math.min(A.w,Math.max(460,H*.6)),most=col>460?col*.9:400;
   // Uniform zoom on roomy displays. Keep the full arena on short phones.
-  const sw=Math.max(222,Math.min(BW,Math.ceil(col*BH/Math.max(1,H-hudH-barH-2*gap-col*.86))));
-  let bw=col,bh=Math.round(col*BH/sw);
-  const minGrid=col*.8;
+  const sw=Math.max(222,Math.min(BW,Math.ceil(A.w*BH/Math.max(1,H-hudH-barH-2*gap-A.w*.86))));
+  let bw=A.w,bh=Math.round(A.w*BH/sw);
+  const minGrid=A.w*.8;
   if(H-hudH-bh<minGrid+barH+gap*2){bh=Math.max(140,H-hudH-minGrid-barH-gap*2);bw=Math.round(bh*BW/BH);}
   const bx=A.x+(A.w-bw)/2,by=hudH;
   const g0=by+bh+gap,avail=H-g0-gap;
-  const side=Math.max(150,Math.floor(Math.min(col*.92,avail-barH,most)));
+  const side=Math.max(150,Math.floor(Math.min(A.w*.92,avail-barH,400)));
   const gy=g0+barH+Math.max(0,Math.min(26,(avail-barH-side)*.35)),gxp=A.x+(A.w-side)/2;
   Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
   setRect(gc,gxp,gy,side,side);

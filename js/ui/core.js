@@ -41,12 +41,13 @@ const fnt=(s,w)=>{for(const [m,px,f] of PXF)if(s<m)return px+'px '+(f==='Galmuri
 })();
 
 /* ---------- canvas sizing ---------- */
-/* every screen fills the window; battles switch to two panes when there is room side by side */
+/* app column: phone-width, except a wide two-pane battle in landscape */
 UI.wide=false;
 function uiApp(){
-  const w=UI.W,h=UI.H,wide=typeof curScr!=='undefined'&&curScr==='game'&&(w>=h*1.25||w>=h*1.1&&w>=760);
-  const aw=w;
-  if(!UI.app||UI.app.w!==aw||UI.wide!==wide){UI.app={x:Math.round((w-aw)/2),y:0,w:aw,h};UI.wide=wide;UIBUS.dirty=true;}
+  const w=UI.W,h=UI.H,wide=typeof curScr!=='undefined'&&curScr==='game'&&w>=h*1.25&&h<720;
+  const aw=wide?Math.min(w,1000):Math.min(w,460);
+  const x=Math.round((w-aw)/2);
+  if(!UI.app||UI.app.w!==aw||UI.app.x!==x||UI.wide!==wide){UI.app={x,y:0,w:aw,h};UI.wide=wide;UIBUS.dirty=true;}
   UI.app.h=h;
 }
 function uiResize(){

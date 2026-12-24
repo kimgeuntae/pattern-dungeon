@@ -266,7 +266,7 @@ function paintSky(c,w,h,ground,x,moonX,moonY){
 }
 function drawVillage(c,A,dt){
   const v=village,stops=villageStops,w=A.w,h=UI.H;
-  const scale=Math.max(.2,Math.min(w/370,(h-144)/390,2.2)),ground=Math.round(h-116-44*scale);
+  const scale=Math.max(.2,Math.min(w/370,(h-144)/390,1.32)),ground=Math.round(h-116-44*scale);
   const mid=w/2;
   stepVillage(dt,mid/scale);
   const stop=stops[v.index],walking=v.walking,near=nearResident();
@@ -333,10 +333,9 @@ function drawVillage(c,A,dt){
   text(c,near?near[1]:stop.name,mid,h-87,fnt(17,800),'#fff1cc','center');
   c.restore();
   button(c,A.x+12,10,68,44,'타이틀','ghost',showTitle,{key:'townExit',size:13});
-  const bar=Math.min(w,460),left=A.x+(w-bar)/2;
   for(const d of [-1,1]){
-    button(c,left+(d<0?16:bar-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
+    button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
       {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE,r:16}).down=()=>nudgeVillage(d);
   }
-  button(c,left+84,h-65,bar-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
+  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
 }

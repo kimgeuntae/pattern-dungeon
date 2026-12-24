@@ -290,7 +290,7 @@ function layInput(c,n,x,y,w,st,ops){
 /* ---------- layout entry ---------- */
 function modalGeom(){
   const root=UIREG.mbox,A=UI.app,sheet=hasC(root,'sheet'),wide=hasC(root,'wide');
-  const w=sheet?Math.min(A.w,560):Math.min(A.w-(wide?16:32),wide?460:400),pad=sheet?18:wide?14:20;
+  const w=sheet?A.w:Math.min(A.w-(wide?16:32),wide?460:400),pad=sheet?18:wide?14:20;
   return{sheet,wide,w,pad,x:A.x+(A.w-w)/2};
 }
 function layoutModal(){

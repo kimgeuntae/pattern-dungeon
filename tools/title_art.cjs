@@ -54,17 +54,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
         mix(x,y,[o[p],o[p+1],o[p+2]].map((v,k)=>v+(DARK[k]-v)*(y-1022)/110),edge(x,152,606,14)*(1-(y-1022)/88));
       }
       const [scene,sg]=make(W,H);sg.putImageData(img,0,0);save('scene',scene,.92);
-
-      // Side walls repeat outwards on wide windows; the heroes' weapons are covered with rubble.
-      const S=160,[wall,wg]=make(S*2,H);
-      wg.drawImage(scene,0,0,S,H,0,0,S,H);wg.drawImage(scene,W-S,0,S,H,S,0,S,H);
-      const w0=wg.getImageData(0,0,S*2,H),w1=wg.getImageData(0,0,S*2,H);
-      const fold=(v,n)=>{v%=n*2;return v<n?v:n*2-1-v;};
-      for(let y=780;y<1000;y++)for(let x=0;x<S;x++)for(const [to,from] of [[x,fold(x,58)],[S*2-1-x,S*2-1-fold(x,64)]]){
-        const a=edge(y,780,1000,24),p=(y*S*2+to)*4,q=(y*S*2+from)*4;
-        for(let k=0;k<3;k++)w1.data[p+k]=w0.data[p+k]*(1-a)+w0.data[q+k]*a;
-      }
-      wg.putImageData(w1,0,0);save('wall',wall,.9);
       return files;
     },src);
     for(const [name,url] of Object.entries(files))fs.writeFileSync(path.join(out,name+'.webp'),Buffer.from(url.split(',')[1],'base64'));

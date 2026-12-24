@@ -1,39 +1,26 @@
 // Title screen: layers cut from tools/title_main.webp by tools/title_art.cjs.
 // Positions below are pixels of that 756x1344 picture.
-const TITLE_V='?v=6.19',titleArt={};
-['scene','wall','logo','tap','start','settings'].forEach(k=>{titleArt[k]=new Image();titleArt[k].src='assets/title/'+k+'.webp'+TITLE_V;});
-const TITLE_W=756,TITLE_H=1344,TITLE_WALL=160,TITLE_DARK='20,29,38';
+const TITLE_V='?v=6.20',titleArt={};
+['scene','logo','tap','start','settings'].forEach(k=>{titleArt[k]=new Image();titleArt[k].src='assets/title/'+k+'.webp'+TITLE_V;});
+const TITLE_W=756,TITLE_H=1344,TITLE_DARK='20,29,38';
 const titleReady=()=>Object.values(titleArt).every(i=>i.naturalWidth);
 let titleBack=null;
-// Portrait and tall windows show the whole picture. Low, wide ones put the gate left and the controls right.
+// The picture fills the phone-width column; low windows enlarge the backdrop and put the buttons side by side.
 function titleLayout(A){
-  const w=A.w,H=UI.H;
-  if(H<560&&w>H*1.2){
-    const k=H/640,u=Math.min(w*.42/624,H/650),mid=w*.74,y=(H-622*u)/2;
-    return {side:true,k,u,x:w*.27-378*k,y:-378*k,mid,logo:y,tap:y+318*u,start:y+372*u,set:y+508*u};
-  }
-  const k=Math.min(H/TITLE_H,w/640),y=(H-TITLE_H*k)/2;
-  return {side:false,k,u:k,x:w/2-378*k,y,mid:w/2,logo:y+56*k,tap:y+382*k,start:y+1044*k,set:y+1178*k};
+  const w=A.w,H=UI.H,mid=w/2,low=H<560;
+  const u=low?Math.min(w/900,H/820):Math.min(H/TITLE_H,w/640),k=Math.max(u,w/TITLE_W);
+  const y=low?8-56*u:(H-TITLE_H*u)/2,row=H-Math.max(12,30*u)-113*u,floor=low?row-8:y+1000*u;
+  return {low,k,u,mid,x:mid-378*k,y:floor-1000*k,logo:y+56*u,tap:y+382*u,start:low?row:y+1044*u,set:low?row+8*u:y+1178*u};
 }
 // The still backdrop is painted once per window size.
 function titleBackdrop(A,L){
   const d=UI.dpr,W=Math.round(A.w*d),H=Math.round(UI.H*d);
   if(titleBack&&titleBack.width===W&&titleBack.height===H)return titleBack;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const c=cv.getContext('2d'),dark='rgb('+TITLE_DARK+')',k=L.k*d,y=Math.round(L.y*d),h=Math.round(TITLE_H*k);
-  c.imageSmoothingQuality='high';c.fillStyle=dark;c.fillRect(0,0,W,H);
-  const x0=Math.round(L.x*d),x1=x0+Math.round(TITLE_W*k),s=Math.max(1,Math.round(TITLE_WALL*k));
-  const tile=(right,x,flip)=>{
-    c.save();c.translate(flip?x+s:x,y);c.scale(flip?-1:1,1);
-    c.drawImage(titleArt.wall,right?TITLE_WALL:0,0,TITLE_WALL,TITLE_H,0,0,s,h);c.restore();
-  };
-  for(let i=0,x=x0-s;x>-s;i++,x-=s)tile(false,x,i%2===0);
-  for(let i=0,x=x1;x<W;i++,x+=s)tile(true,x,i%2===0);
-  const shade=(a,b,from,to)=>{const g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'rgba('+TITLE_DARK+','+from+')');g.addColorStop(1,'rgba('+TITLE_DARK+','+to+')');c.fillStyle=g;c.fillRect(Math.min(a,b),0,Math.abs(b-a),H);};
-  c.drawImage(titleArt.scene,x0,y,x1-x0,h);
-  if(x0>0)shade(x0,Math.min(0,x0-s*3),0,.85);
-  if(x1<W&&!L.side)shade(x1,Math.max(W,x1+s*3),0,.85);
-  if(L.side){const a=(L.mid-A.w*.23)*d;shade(a-70*d,a,0,.93);c.fillStyle='rgba('+TITLE_DARK+',.93)';c.fillRect(a,0,W-a,H);}
+  const c=cv.getContext('2d'),end=L.tap*d,g=c.createLinearGradient(0,end*.6,0,end*1.35);
+  c.imageSmoothingQuality='high';c.fillStyle='rgb('+TITLE_DARK+')';c.fillRect(0,0,W,H);
+  c.drawImage(titleArt.scene,L.x*d,L.y*d,TITLE_W*L.k*d,TITLE_H*L.k*d);
+  if(L.k>L.u*1.02){g.addColorStop(0,'rgba('+TITLE_DARK+',.9)');g.addColorStop(1,'rgba('+TITLE_DARK+',0)');c.fillStyle=g;c.fillRect(0,0,W,H);}
   return titleBack=cv;
 }
 function titleGlow(c,x,y,r,rgb,a){
@@ -71,7 +58,7 @@ function drawTitle(c,A){
   put(titleArt.logo,L.logo);
   put(titleArt.tap,L.tap-titleArt.tap.naturalHeight*u/2+Math.sin(t*2.4)*Math.max(4,7*u));
   c.restore();
-  titleButton(c,A,titleArt.start,'bStart',L.mid,L.start,u,start);
-  titleButton(c,A,titleArt.settings,'bSet',L.mid,L.set,u,clickReg('bSet'));
-  if(!L.side)text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-14,UI.H-14,fnt(10.5,600),'rgba(255,255,255,.35)','right');
+  titleButton(c,A,titleArt.start,'bStart',L.mid-(L.low?205*u:0),L.start,u,start);
+  titleButton(c,A,titleArt.settings,'bSet',L.mid+(L.low?225*u:0),L.set,u,clickReg('bSet'));
+  if(!L.low)text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-14,UI.H-14,fnt(10.5,600),'rgba(255,255,255,.35)','right');
 }

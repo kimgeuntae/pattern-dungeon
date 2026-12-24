@@ -38,11 +38,9 @@ function storyStep(dir){
 function drawStory(c,A){
   const o=opening,[place,npc,speaker,line]=o.scenes[o.i];
   const w=A.w,h=UI.H,short=h<510,sz=short?14:w<350?15:17;
-  const lines=wrapRuns(c,[{t:line,s:sz,w:600,col:'#fff4de'}],Math.min(w-54,680),1.5);
+  const lines=wrapRuns(c,[{t:line,s:sz,w:600,col:'#fff4de'}],w-54,1.5);
   const panel=h-Math.max(short?143:204,linesH(lines)+(short?100:128));
   const ground=panel-(short?18:39),mid=w/2;
-  // Actors, lanterns and controls stay together in the middle of a wide window.
-  const stage=Math.min(w,Math.max(460,h*.8)),cw=Math.min(w,734),cx=mid-cw/2;
   c.save();c.translate(A.x,0);c.imageSmoothingEnabled=false;
   villageSky(c,w,h,ground,100+['inn','board','well','portal'].indexOf(place)*270);
   c.fillStyle='#583751';c.fillRect(0,ground,w,h-ground);
@@ -51,25 +49,25 @@ function drawStory(c,A){
   }
   const img=o.places[place];
   if(img.naturalWidth){
-    const scale=Math.min(stage*.88/img.naturalWidth,Math.max(36,ground-(short?86:112))/img.naturalHeight);
+    const scale=Math.min(w*.88/img.naturalWidth,Math.max(36,ground-(short?86:112))/img.naturalHeight);
     const bw=Math.round(img.naturalWidth*scale),bh=Math.round(img.naturalHeight*scale);
     c.drawImage(img,Math.round(mid-bw/2),ground-bh,bw,bh);
   }
   // Six lit lanterns and one empty hook mirror the missing name.
   const y=short?60:84;
   for(let i=0;i<7;i++){
-    const x=Math.round(mid+(i-3)*stage/8),b=y+8-Math.abs(i-3)*3;
+    const x=Math.round(mid+(i-3)*w/8),b=y+8-Math.abs(i-3)*3;
     c.fillStyle='#261b36';c.fillRect(x-1,b-14,2,14);c.fillRect(x-7,b,14,14);
     c.fillStyle=i===6?'#4e445f':'#e58539';c.fillRect(x-5,b+2,10,10);
     c.fillStyle=i===6?'#262037':'#fff19b';c.fillRect(x-3,b+3,6,7);
   }
-  const size=dotSize(Math.max(30,Math.min(stage*.32,(ground-70)*.64))),base=ground+(short?8:23);
-  for(const x of [mid-stage*.22,mid+stage*.22]){
+  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23);
+  for(const x of [w*.28,w*.72]){
     c.fillStyle='#180e32aa';c.fillRect(x-size*.31,base-3,size*.62,7);
   }
   // The resident gestures while speaking and only listens to the hero's line.
-  drawResident(c,npc,speaker===CLS[o.cls].name?0:2,UI.t,Math.round(mid-stage*.22),base,size);
-  drawVillager(c,o.hero,0,UI.t+.4,mid+stage*.22,base,size,-1);
+  drawResident(c,npc,speaker===CLS[o.cls].name?0:2,UI.t,Math.round(w*.28),base,size);
+  drawVillager(c,o.hero,0,UI.t+.4,w*.72,base,size,-1);
   if(o.i>=3&&ground>150){
     const cy=Math.round(ground*.56),x=Math.round(mid);
     c.save();c.translate(x,cy);
@@ -92,12 +90,12 @@ function drawStory(c,A){
   if(!short)text(c,'별빛 마을  ·  '+({inn:'달빛 여관',board:'의뢰 게시판',well:'별빛 우물',portal:'폐광 입구'})[place],17,53,fnt(13,600),'#f1ddff');
   c.fillStyle='#14152d';c.fillRect(0,panel,w,h-panel);
   runeFrame(c,0,panel,w,h-panel);
-  text(c,speaker,cx+24,panel+(short?22:32),fnt(17,800),'#ffd586');
-  text(c,(o.i+1)+' / '+o.scenes.length,cx+cw-24,panel+(short?22:32),fnt(13,600),'#aaaed0','right');
-  drawLines(c,lines,cx+26,panel+(short?34:54),cw-54,'left');
+  text(c,speaker,24,panel+(short?22:32),fnt(17,800),'#ffd586');
+  text(c,(o.i+1)+' / '+o.scenes.length,w-24,panel+(short?22:32),fnt(13,600),'#aaaed0','right');
+  drawLines(c,lines,26,panel+(short?34:54),w-54,'left');
   c.restore();
   button(c,A.x+w-101,6,92,40,'건너뛰기','ghost',finishStory,{key:'storySkip',size:13,r:4});
-  button(c,A.x+cx+18,h-60,76,44,'이전','ghost',()=>storyStep(-1),{key:'storyPrev',disabled:!o.i,r:4});
+  button(c,A.x+18,h-60,76,44,'이전','ghost',()=>storyStep(-1),{key:'storyPrev',disabled:!o.i,r:4});
   const last=o.i===o.scenes.length-1;
-  button(c,A.x+cx+104,h-60,cw-122,44,last?'폐광으로 걸어가기':'다음  ▶','go',()=>storyStep(1),{key:'storyNext',r:4});
+  button(c,A.x+104,h-60,w-122,44,last?'폐광으로 걸어가기':'다음  ▶','go',()=>storyStep(1),{key:'storyNext',r:4});
 }

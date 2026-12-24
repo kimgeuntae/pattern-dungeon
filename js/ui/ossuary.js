@@ -1,4 +1,4 @@
-// Skull and bone wall behind the battle screen. Built once per layout, two screen pixels per art pixel, three on large screens.
+// Skull and bone wall behind the battle screen. Built once per layout, two screen pixels per art pixel.
 const BONE={L:'#a89b82',M:'#7d7068',D:'#544858',K:'#100d1c'};
 const boneShapes=[
   ['..LLLLLL..','.LLLLLLLM.','LLLLLLLLMM','LKKKLLKKKM','LKKKLLKKKM','LLKKLLKKMD','.LLLKKLMD.','..LLLLMD..','..LKLKMK..','..M.M.D...'],
@@ -46,17 +46,17 @@ function buildOssuary(w,h,holes){
 }
 const ossuary={key:'',cv:null};
 function drawOssuary(c,A,L){
-  const x=A.x,y=L.hudH,px=A.w>900?3:2,w=Math.ceil(A.w/px),h=Math.ceil((UI.H-y)/px);
+  const x=A.x,y=L.hudH,w=Math.ceil(A.w/2),h=Math.ceil((UI.H-y)/2);
   const key=[w,h,L.bx-x,L.by,L.bw,L.bh,L.gx-x,L.gy,L.side,L.barY].join();
   if(ossuary.key!==key){
     const hole=(hx,hy,hw,hh)=>{
-      const x0=Math.floor((hx-x)/px),y0=Math.floor((hy-y)/px);
-      return {x:x0,y:y0,w:Math.ceil((hx+hw-x)/px)-x0,h:Math.ceil((hy+hh-y)/px)-y0};
+      const x0=Math.floor((hx-x)/2),y0=Math.floor((hy-y)/2);
+      return {x:x0,y:y0,w:Math.ceil((hx+hw-x)/2)-x0,h:Math.ceil((hy+hh-y)/2)-y0};
     };
     ossuary.key=key;
     ossuary.cv=buildOssuary(w,h,[hole(L.bx,L.by,L.bw,L.bh),hole(L.gx,L.gy,L.side,L.side),hole(L.gx,L.barY-2,L.side,L.barH+4)]);
   }
   c.imageSmoothingEnabled=false;
-  c.drawImage(ossuary.cv,x,y,w*px,h*px);
+  c.drawImage(ossuary.cv,x,y,w*2,h*2);
   c.imageSmoothingEnabled=true;
 }
