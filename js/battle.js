@@ -197,9 +197,9 @@ function newRound(){
   if(fxs.includes('DECOY')){for(let i=0;i<2;i++){const d=genPath(0,[]);if(d&&keyOf(d)!==keyOf(S.show))S.decoys.push(d);}}
   S.gold1=(P(23)&&!S.g23)?S.pat[rand(S.pat.length)]:-1;
 }
-/* T = clamp(7.0 - 0.12*combo + bonus - penalty, 4.0, 10.0) */
+/* T = clamp(5.0 - 0.12*combo + bonus - penalty, 4.0, 10.0) */
 function limitT(){
-  let t=7+(P(55)?.7:0)+.5*S.rel.time-(P(44)?.3:0)-(S.curses.includes('glass')?1:0)-Math.min(1,(P(67)?.04:.06)*S.combo)+.3*Math.max(0,(S.pat?S.pat.length:4)-4)+S.nextBonus-S.timePen;
+  let t=5+(P(55)?.7:0)+.5*S.rel.time-(P(44)?.3:0)-(S.curses.includes('glass')?1:0)-Math.min(1,(P(67)?.04:.06)*S.combo)+.3*Math.max(0,(S.pat?S.pat.length:4)-4)+S.nextBonus-S.timePen;
   if(S.first&&P(64))t+=1.5;
   S.nextBonus=0;S.timePen=0;S.first=false;
   return Math.min(10,Math.max(P(56)?4.5:4,t));
@@ -783,7 +783,7 @@ function endTurn(){
 /* ---------- Defense patterns (v3.3): normal 1 / elite 2 / boss 3 patterns cancel the attack ---------- */
 const isDmgAct=a=>a==='ATTACK'||a==='HEAVY'||a==='CHARGING'||a==='EXECUTION';
 const defCount=()=>M.boss?3:M.kind==='elite'?2:1;
-const defTime=()=>Math.max(3.5,Math.min(5.5,5.5-.04*S.stage));
+const defTime=()=>Math.max(3.5,Math.min(5,5.5-.04*S.stage));
 async function startDef(cur,act){
   S.def={n:defCount(),i:0,act};
   showBanner('<b class="big">GUARD!</b><br>방어 패턴 '+S.def.n+'개를 맞춰 공격을 막아라');

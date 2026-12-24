@@ -6,7 +6,7 @@ function mkS(cls){
   return{cls,eff:null,perks:[],acq:[],sold:[],rel:{time:0,rate:0,gold:0,turn:0},curses:[],stage:1,rooms:{},lastShop:-99,maxClear:0,tmpAtk:0,tmpGlyph:0,post:null,rw:null,ch:null,runBest:0,fightBest:0,ghost:0,ghostT:0,gold:80,atk:K.atk,maxHp:K.hp,hp:K.hp,dh:K.hp,shield:0,
      combo:0,maxCombo:0,kills:0,cr:0,streak:0,trait:null,succ:0,medal:false,dbl:0,spent99:false,carry:0,carryIn:0,over:0,buys:{atk:0,max:0,pot:0},
      threat:0,eliteBlock:-9,doorNext:false,firstBonus:0,nextFirst:0,noHeal:false,k77:0,revenge:0,hpGain:0,fxHist:[],hist:[],lastT:[],q:[],sword:false,
-     mode:'busy',seq:[],pat:null,show:null,fxs:[],res:null,drag:false,ptr:null,lv:0,limit:7,t0:0,lastAdd:0,tapT:0,timePen:0,nextBonus:0,
+     mode:'busy',seq:[],pat:null,show:null,fxs:[],res:null,drag:false,ptr:null,lv:0,limit:5,t0:0,lastAdd:0,tapT:0,timePen:0,nextBonus:0,
      rounds:0,frozen:[],curse:[],Es:[],shownL:[],step:0,decoys:[],gold1:-1,auto:0,bad:false,healUsed:false,sealRound:false,sealNow:false,
      blockRound:false,blockWon:false,kind:'normal',first:true,firstHit:true,missB:0,stageMiss:false,guard:0,g23:false,g97:0,ev:null,relaxed:false,pid:-1,
      reveal:false,hide:false,dark:false,rhythmBad:false,lastBeep:false,stolen:0,poisT:0,poisD:0,

@@ -1,7 +1,7 @@
 // Title artwork: the seventh lantern's road to the dungeon portal, in the village's pixel art.
 // The buttons are drawn by drawTitle (screens.js) below `floor`.
 const titleArt={logo:new Image(),portal:new Image(),heroes:null};
-titleArt.logo.src='assets/title_logo.png?v=6.14';
+titleArt.logo.src='assets/title_logo.png?v=6.15';
 titleArt.portal.src='assets/village/portal.webp';
 // Class, offset from the middle in hero widths, back or front row. Everyone faces the portal.
 const TITLE_CAST=[['monk',-1.08,0],['alchemist',1.08,0],['bard',-1.3,1],['rogue',1.3,1],['sword',-.55,1],['mage',.58,1]];
@@ -10,7 +10,7 @@ function drawTitleScene(c,A,floor){
   const w=A.w,mid=w/2,still=set.lowStim,t=still?0:Math.max(0,UI.t),img=titleArt;
   img.heroes??=TITLE_CAST.map(([cls])=>{const im=new Image();im.src=villageHeroSrc(cls);return im;});
   const snap=v=>Math.round(v*UI.dpr)/UI.dpr;
-  const logoW=Math.min(w*.86,floor*.86),lu=Math.max(1,Math.floor(logoW*UI.dpr/124))/UI.dpr;
+  const logoW=Math.min(w*.86,floor*.86),lu=Math.max(1,Math.floor(logoW*UI.dpr/140))/UI.dpr;
   const lw=img.logo.naturalWidth*lu,lh=img.logo.naturalHeight*lu;
   const road=Math.round(Math.max(34,Math.min(92,floor*.13))),ground=Math.round(floor-road);
   const logoY=Math.max(8,Math.min(floor*.075,(ground-lh)*.3));

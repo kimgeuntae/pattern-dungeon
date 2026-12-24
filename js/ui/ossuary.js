@@ -54,7 +54,7 @@ function drawOssuary(c,A,L){
       return {x:x0,y:y0,w:Math.ceil((hx+hw-x)/2)-x0,h:Math.ceil((hy+hh-y)/2)-y0};
     };
     ossuary.key=key;
-    ossuary.cv=buildOssuary(w,h,[hole(L.bx,L.by,L.bw,L.bh),hole(L.gx,L.gy,L.side,L.side),hole(L.gx,L.barY-19,L.side,34)]);
+    ossuary.cv=buildOssuary(w,h,[hole(L.bx,L.by,L.bw,L.bh),hole(L.gx,L.gy,L.side,L.side),hole(L.gx,L.barY-2,L.side,L.barH+4)]);
   }
   c.imageSmoothingEnabled=false;
   c.drawImage(ossuary.cv,x,y,w*2,h*2);

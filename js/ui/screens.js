@@ -55,7 +55,7 @@ function drawTitle(c,A){
   drawTitleScene(c,A,by-(compact?8:12));
   runeFrame(c,x,0,w,H);
   // Daily, missions, map and codex are opened from their buildings in the village.
-  button(c,left,by,bw,bh,UIREG.bStart.textContent||'모험 시작','go',clickReg('bStart'),{size:18,weight:800,r:5,key:'bStart'});
+  button(c,left,by,bw,bh,UIREG.bStart.textContent||'START','go',clickReg('bStart'),{size:18,weight:800,r:5,key:'bStart'});
   const nav=[['village','마을',enterVillage],['bSet','설정',clickReg('bSet')]];
   if(hasSave())nav.unshift(['newRun','새 모험',()=>{ensureAudio();confirmNewGame();}]);
   const g2=6,sw=(bw-g2*(nav.length-1))/nav.length,sy=by+bh+6;
@@ -140,7 +140,7 @@ function gameLayout(A){
     let bw=gxp-gap*2-A.x,bh=Math.round(bw*BH/BW);
     if(bh>H-hudH-gap*2){bh=H-hudH-gap*2;bw=Math.round(bh*BW/BH);}
     const bx=A.x+gap+(gxp-gap*2-A.x-bw)/2,by=hudH+Math.max(gap,(H-hudH-bh)/2);
-    Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-20});
+    Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
     setRect(gc,gxp,gy,side,side);return GL;
   }
   const hudH=S.perks.length?88:54,gap=8,barH=28;
@@ -153,7 +153,7 @@ function gameLayout(A){
   const g0=by+bh+gap,avail=H-g0-gap;
   const side=Math.max(150,Math.floor(Math.min(A.w*.92,avail-barH,400)));
   const gy=g0+barH+Math.max(0,Math.min(26,(avail-barH-side)*.35)),gxp=A.x+(A.w-side)/2;
-  Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-20});
+  Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
   setRect(gc,gxp,gy,side,side);
   return GL;
 }
@@ -196,7 +196,7 @@ function battleHP(c,L){
   c.fillStyle=grad(c,y0-16,L.by+L.bh,'rgba(10,12,28,0)','rgba(10,12,28,.9)');c.fillRect(L.bx,y0-16,L.bw,L.bh-(y0-16-L.by));
   const w=(L.bw-44)/2,h=10,yy=L.by+L.bh-19;
   const crit=S.hp<=S.maxHp*.1&&Math.floor(UI.t*5)%2,low=S.hp<=S.maxHp*.3;
-  hpCapsule(c,L.bx+16,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,Math.ceil(S.hp)+'/'+S.maxHp+(S.shield>0?' +'+S.shield:''));
+  hpCapsule(c,L.bx+16,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
   if(M)hpCapsule(c,L.bx+L.bw-16-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),Math.ceil(M.hp)+'',true);
 }
 function chip(c,x,y,h,parts){
@@ -237,15 +237,15 @@ function drawHUD(c,A,L){
     c.imageSmoothingEnabled=false;c.drawImage(perkCanvas(id),px,pyy-(st.hover?2:0),s,s);c.imageSmoothingEnabled=true;});
 }
 function drawTimer(c,L){
-  const b=UI.bar,x=L.gx+4,w=L.side-8,y=L.barY,h=12;
+  const b=UI.bar,x=L.gx+4,w=L.side-8,y=L.barY,h=L.barH;
   fillRR(c,x,y,w,h,0,'rgba(0,0,0,.4)','rgba(255,255,255,.08)');
   const cls=b.cls||'',def=cls.includes('def'),crit=cls.includes('crit'),warn=cls.includes('warn');
   const col=def?['#9fe6ff','#3aa6d6']:crit?['#ff8a8a','#d93a4a']:warn?['#ffc070','#e8812f']:['#ffe08a','#e6a92f'];
   const r=Math.max(0,Math.min(1,b.r));
-  if(r>0){const ww=Math.max(h,w*r);fillRR(c,x,y,ww,h,0,grad(c,y,y+h,col[0],col[1]));fillRR(c,x+3,y+2,Math.max(0,ww-6),2.4,1.2,'rgba(255,255,255,.4)');}
+  if(r>0){const ww=Math.max(h,w*r);fillRR(c,x,y,ww,h,0,grad(c,y,y+h,col[0],col[1]));fillRR(c,x+3,y+2,Math.max(0,ww-6),4,1.2,'rgba(255,255,255,.4)');}
   if(crit&&!set.lowStim&&Math.floor(UI.t*8)%2)fillRR(c,x-2,y-2,w+4,h+4,(h+4)/2,null,'rgba(255,107,107,.7)',1.5);
-  if(S.mode==='play'&&b.left>0)text(c,b.left.toFixed(1)+'s',x+w,y-9,fnt(12,800),def?'#9fe6ff':crit?TH.red:TH.text,'right');
-  if(S.def)text(c,'GUARD '+(S.def.i+1)+'/'+S.def.n,x,y-9,fnt(12,800),'#9fe6ff','left');
+  if(S.def)for(const [d,col] of [[1,'#0b1a2c'],[0,'#ffffff']])
+    text(c,'GUARD '+(S.def.i+1)+'/'+S.def.n,x+w/2+d,y+h/2+d,fnt(12,800),col,'center');
 }
 
 function drawBanner(c,A){
@@ -309,7 +309,7 @@ UI.find=sel=>{
 UI.rect=name=>{ /* on-screen rects of painted parts, for layout tests */
   const R=(x,y,w,h)=>({x,y,width:w,height:h});
   if(name==='grid'){const r=gc.getBoundingClientRect();return R(r.x,r.y,r.width,r.height);}
-  if(name==='bar')return R(GL.gx+4,GL.barY,GL.side-8,12);
+  if(name==='bar')return R(GL.gx+4,GL.barY,GL.side-8,GL.barH);
   if(name==='battle')return R(GL.bx,GL.by,GL.bw,GL.bh);
   const r=UI.regions.find(q=>q.key===name);return r?R(r.x,r.y,r.w,r.h):null;
 };

@@ -18,25 +18,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
         return on;
       };
       const box=on=>{const p=[...on].map(s=>s.split(',').map(Number));const f=(m,i)=>m(...p.map(q=>q[i]));return [f(Math.min,0),f(Math.min,1),f(Math.max,0),f(Math.max,1)];};
-      const big=mask('패턴 던전',2,1),small=mask('PATTERN DUNGEON',1,0);
-      const [x0,y0,x1,y1]=box(big),[sx0,sy0,sx1,sy1]=box(small);
-      const W=Math.max(x1-x0+13,sx1-sx0+5),H=y1-y0+sy1-sy0+22,out=document.createElement('canvas');
+      const lines=['PATTERN','DUNGEON'].map(word=>{const on=mask(word,2,1);return {on,b:box(on)};});
+      const wide=l=>l.b[2]-l.b[0]+1,tall=l=>l.b[3]-l.b[1]+1;
+      const W=Math.max(...lines.map(wide))+12,H=lines.reduce((h,l)=>h+tall(l)+8,4),out=document.createElement('canvas');
       out.width=W;out.height=H;
       const g=out.getContext('2d'),dot=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1);};
-      const each=(on,ox,oy,fn)=>{for(const s of on){const [x,y]=s.split(',').map(Number);fn(x+ox,y+oy,x,y);}};
-      const ox=Math.round((W-(x1-x0+1))/2)-x0,oy=4-y0;
+      let top=4;
+      for(const l of lines){l.ox=Math.round((W-wide(l))/2)-l.b[0];l.oy=top-l.b[1];top+=tall(l)+8;}
+      const each=fn=>{for(const l of lines)for(const s of l.on){const [x,y]=s.split(',').map(Number);fn(x+l.ox,y+l.oy,x,y,l);}};
       // Ink halo, bronze side, then the gilded face with a lit top-left edge.
-      each(big,ox,oy,(x,y)=>{for(let b=-3;b<=6;b++)for(let a=-3;a<=3;a++)if(Math.abs(a)+Math.max(0,-b,b-3)<5)dot(x+a,y+b,'#1b0d26');});
-      each(big,ox,oy,(x,y)=>{for(let b=-1;b<=4;b++)for(let a=-1;a<=1;a++)dot(x+a,y+b,b>2?'#5f2623':'#94462a');});
+      each((x,y)=>{for(let b=-3;b<=6;b++)for(let a=-3;a<=3;a++)if(Math.abs(a)+Math.max(0,-b,b-3)<5)dot(x+a,y+b,'#1b0d26');});
+      each((x,y)=>{for(let b=-1;b<=4;b++)for(let a=-1;a<=1;a++)dot(x+a,y+b,b>2?'#5f2623':'#94462a');});
       const ramp=['#fffbe0','#fff0b0','#ffe08a','#ffcf62','#f8b545','#e8923a','#ffc65c','#ffdc80'];
-      each(big,ox,oy,(x,y,mx,my)=>{
-        const has=(a,b)=>big.has((mx+a)+','+(my+b));
-        const t=ramp[Math.min(7,Math.floor((my-y0)/(y1-y0+1)*8))];
+      each((x,y,mx,my,l)=>{
+        const has=(a,b)=>l.on.has((mx+a)+','+(my+b));
+        const t=ramp[Math.min(7,Math.floor((my-l.b[1])/tall(l)*8))];
         dot(x,y,!has(0,-1)||!has(-1,0)?'#fffdf0':!has(0,1)||!has(1,0)?'#c96f2f':t);
       });
-      const tx=Math.round((W-(sx1-sx0+1))/2)-sx0,ty=y1-y0+16-sy0;
-      each(small,tx,ty,(x,y)=>{for(let b=-1;b<=2;b++)for(let a=-1;a<=1;a++)dot(x+a,y+b,'#1b0d26');});
-      each(small,tx,ty,(x,y)=>dot(x,y,'#ffe3a0'));
       return out.toDataURL();
     });
     fs.writeFileSync(path.join(__dirname,'../assets/title_logo.png'),Buffer.from(url.split(',')[1],'base64'));

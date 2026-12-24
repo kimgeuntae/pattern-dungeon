@@ -25,7 +25,7 @@ function settingsModal(){
 ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
 ACT.resume=()=>closeModal();
 ACT.spng=()=>fileIn.click();
-function refreshTitle(){$('#bStart').textContent=hasSave()?'이어하기':'모험 시작';}
+function refreshTitle(){$('#bStart').textContent='START';}
 ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};
 ACT.newg=()=>showSelect();
 function confirmNewGame(){
