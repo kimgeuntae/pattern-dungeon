@@ -126,7 +126,7 @@ https://kimgeuntae.github.io/pattern-dungeon/
 ## v5.1
 - 마을 아트 통일: 어두운 밤 + 불씨 조명 무드로 배경 재그레이딩, 광원 웅덩이·접지 그림자·떠오르는 불씨로 캐릭터와 배경이 같은 빛을 받게 함
 - 캐릭터 리모델링: 머리:몸 약 1:4.5 비율의 마을 걷기 시트(`assets/walk.png`)(마을 전용), 오렌지 림라이트 — 전투 화면은 v5.2에서 기존 파티 아트로 롤백
-- 생성기: `python3 tools/pixel_assets/village_v5.py` (원본은 `tools/pixel_assets/src/`)
+- 생성기: `python3 tools/pixel_assets/village_v5.py`
 - 난이도 완화: 패턴 단계 도달 층 1·4·8·13·20·30·40, 길이 증가 완만, 콤보 가속·시간 감소 축소, 긴 패턴은 시간 보너스
 - 보상: 일반 전투 퍽 확률 공격 30→55%, 문양 35→60%, 가운데 칸은 회복 50% · 퍽 35% · 골드 15%
 
