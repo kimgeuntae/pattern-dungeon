@@ -2,15 +2,15 @@
 const villageStops=[
   ['gate','마을 성문',290,'세계 지도',()=>worldMap()],
   // Homes sit left of the start, so the walk to the portal stays short. Widths keep their pixels as large as the other buildings'.
-  ['home_loen','로엔의 망루',131,'집 구경',()=>residentHome('경비병 로엔의 망루','꼭대기 등불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
-  ['home_ethan','에단의 서재',192,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 문 앞에는 읽다 만 책이 쌓여 있습니다.')],
-  ['home_lia','리아의 기록실',182,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
-  ['home_sword','검사의 집',196,'영웅 교체',()=>heroHome('sword')],
-  ['home_mage','마법사의 탑',140,'영웅 교체',()=>heroHome('mage')],
-  ['home_bard','바드의 집',189,'영웅 교체',()=>heroHome('bard')],
-  ['home_rogue','도적의 은신처',150,'영웅 교체',()=>heroHome('rogue')],
-  ['home_monk','수도승의 도장',220,'영웅 교체',()=>heroHome('monk')],
-  ['home_alchemist','연금술사의 공방',214,'영웅 교체',()=>heroHome('alchemist')],
+  ['home_loen','로엔의 망루',129,'집 구경',()=>residentHome('경비병 로엔의 망루','꼭대기 등불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
+  ['home_ethan','에단의 서재',280,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 문 앞에는 읽다 만 책이 쌓여 있습니다.')],
+  ['home_lia','리아의 기록실',212,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
+  ['home_sword','검사의 집',280,'영웅 교체',()=>heroHome('sword')],
+  ['home_mage','마법사의 탑',164,'영웅 교체',()=>heroHome('mage')],
+  ['home_bard','바드의 집',292,'영웅 교체',()=>heroHome('bard')],
+  ['home_rogue','도적의 은신처',207,'영웅 교체',()=>heroHome('rogue')],
+  ['home_monk','수도승의 도장',303,'영웅 교체',()=>heroHome('monk')],
+  ['home_alchemist','연금술사의 공방',280,'영웅 교체',()=>heroHome('alchemist')],
   ['inn','달빛 여관',270,'모험 기록',()=>codex()],
   ['shop','잡화점',260,'칭호와 외형',()=>ACT.bookSkins()],
   ['forge','대장간',282,'진화 조합',()=>ACT.bookRecipes()],
@@ -105,7 +105,7 @@ function enterVillage(){
     edge+=stop.w+24;
     if(!stop.img){
       stop.img=new Image();
-      stop.img.src='assets/village/'+stop.id+'.webp';
+      stop.img.src='assets/village/'+stop.id+'.webp?v=6.30';
     }
   }
   village.hero.src=villageHeroSrc(villageHero());

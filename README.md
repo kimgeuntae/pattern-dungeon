@@ -2,6 +2,10 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.30 — 새 마을 집
+- 주민과 영웅의 집 9채를 상점과 같은 지붕·벽·문으로 다시 지었습니다.
+- 집 그림은 Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/village_homes.py`로 다시 만듭니다. 함께 출력되는 너비를 `js/ui/village.js`의 `villageStops`에 씁니다. 그리기 도구는 `homes.py`에 있습니다.
+
 ## v6.29 — 전투판·테두리·메뉴 아이콘
 - 패턴판은 해골 돌 테두리와 푸른 벽돌(`assets/board.webp`), 전투 장면은 금장 테두리(`assets/frame.webp`)를 두릅니다.
 - 저주(CURSE) 점은 사슬에 묶인 돌입니다. 이으면 바로 공격에 실패하고 몬스터에게 맞습니다.
@@ -53,7 +57,7 @@ https://kimgeuntae.github.io/pattern-dungeon/
 ## v6.17 — 캐릭터별 집
 - 마을 서쪽에 집 여덟 채가 생겼습니다. 경비병 로엔, 장로 에단, 리아의 집과 검사, 마법사, 바드, 도적, 수도승의 집입니다. 브란, 미라, 무는 각자의 가게에서, 연금술사는 물약 상점에서 지냅니다.
 - 영웅의 집에 들어가면 그 영웅으로 바꿉니다. 아직 열리지 않은 영웅의 집은 해금 조건을 알려 줍니다. 시작 위치에서 던전 포탈까지의 거리는 그대로입니다.
-- 집 그림은 Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/homes.py`로 다시 만듭니다.
+- 집 그림은 Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/village_homes.py`로 다시 만듭니다.
 
 ## v6.16 — 넓은 화면과 영웅의 집
 - 모든 화면이 브라우저 창을 가득 채웁니다. 가로 화면에서는 전투창과 패턴판이 나란히 놓이고, 세로 태블릿에서는 가운데 열이 넓어집니다.
