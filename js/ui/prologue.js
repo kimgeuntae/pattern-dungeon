@@ -42,11 +42,7 @@ function drawStory(c,A){
   const panel=h-Math.max(short?143:204,linesH(lines)+(short?100:128));
   const ground=panel-(short?18:39),mid=w/2;
   c.save();c.translate(A.x,0);c.imageSmoothingEnabled=false;
-  villageSky(c,w,h,ground,100+['inn','board','well','portal'].indexOf(place)*270);
-  c.fillStyle='#583751';c.fillRect(0,ground,w,h-ground);
-  for(let j=0;j<5;j++)for(let i=-1;i<w/44;i++){
-    c.fillStyle=j%2?'#795064':'#926477';c.fillRect(i*44+j%2*21,ground+10*j,42,8);
-  }
+  villageBackdrop(c,w,h,ground,100+['inn','board','well','portal'].indexOf(place)*270);
   const img=o.places[place];
   if(img.naturalWidth){
     const scale=Math.min(w*.88/img.naturalWidth,Math.max(36,ground-(short?86:112))/img.naturalHeight);
@@ -89,7 +85,7 @@ function drawStory(c,A){
   text(c,'꺼진 일곱 번째 등불',16,26,fnt(short?15:18,800),'#ffda86');
   if(!short)text(c,'별빛 마을  ·  '+({inn:'달빛 여관',board:'의뢰 게시판',well:'별빛 우물',portal:'폐광 입구'})[place],17,53,fnt(13,600),'#f1ddff');
   c.fillStyle='#14152d';c.fillRect(0,panel,w,h-panel);
-  runeFrame(c,0,panel,w,h-panel);
+  goldFrame(c,0,panel,w,h-panel);
   text(c,speaker,24,panel+(short?22:32),fnt(17,800),'#ffd586');
   text(c,(o.i+1)+' / '+o.scenes.length,w-24,panel+(short?22:32),fnt(13,600),'#aaaed0','right');
   drawLines(c,lines,26,panel+(short?34:54),w-54,'left');

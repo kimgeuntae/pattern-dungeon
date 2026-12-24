@@ -80,7 +80,8 @@ function layElem(c,n,x,y,w,st,ops,first){
   if(t==='h1'||t==='h2'){
     const col=hasC(n,'gold')?TH.gold:hasC(n,'cur')?TH.violet:'#ffe4a2';
     const s2=Object.assign({},st,{s:st.sheet?18:20,w:800,col,strong:col,lh:1.3});
-    const h=layBlock(c,n,x,y,w,s2,ops);
+    const h=layBlock(c,n,x,y,w,s2,ops),ic=TITLE_ICON[n.textContent.trim()];
+    if(ic&&h&&h<34){const half=tw(c,n.textContent.trim(),fnt(s2.s,s2.w))/2;if(half+ICON_PX+10<w/2)ops.push({k:'ico',name:ic,x:x+w/2-half-ICON_PX-10,y:y+(h-ICON_PX)/2,w:ICON_PX,h:ICON_PX});}
     if(st.sheet||!h)return h+12;
     ops.push({k:'rule',x,y:y+h+4,w,h:6});return h+22;
   }
@@ -116,7 +117,7 @@ function layElem(c,n,x,y,w,st,ops,first){
   if(hasC(n,'pklist'))return layPerks(c,n,x,y,w,st,ops);
   if(hasC(n,'rcards')||hasC(n,'chests'))return layCols(c,n,x,y,w,st,ops,3,8,true)+12;
   if(hasC(n,'row'))return layCols(c,n,x,y,w,st,ops,n.elements.length,8)+8;
-  if(hasC(n,'setg'))return layGrid(c,n,x,y,w,st,ops,2,8)+8;
+  if(hasC(n,'setg'))return layGrid(c,n,x,y,w,st,ops,w<420?1:2,8)+8;
   if(hasC(n,'stats'))return layStats(c,n,x,y,w,st,ops)+12;
   if(hasC(n,'por'))return layPortrait(c,n,x,y,w,st,ops)+12;
   if(t==='ul'){let h=0;for(const li of n.elements)h+=layElem(c,li,x,y+h,w,st,ops)+8;return h;}
@@ -146,9 +147,14 @@ function layButton(c,n,x,y,w,st,ops){
   const v=hasC(n,'go')?'go':hasC(n,'bad')?'bad':hasC(n,'gold')||hasC(n,'buy')?'gold':'def';
   const tc=(BTNV[v]||BTNV.def).text;
   const s2={s:15,w:650,col:tc,strong:tc,subCol:v==='def'?TH.sub:tc,al:'center',lh:1.35,inP:true,smallBlock:true,keepCol:v!=='def'};
-  const sub=[];const pad=14;
-  const ih=layBlock(c,n,x+pad,0,w-pad*2,s2,sub);
+  const key=n.attrs['data-i'],set_=n.attrs['data-a']==='stog'?SETL[key]:null;
+  const ic=w<200?null:set_?set_[2](set[key]):ACT_ICON[n.attrs['data-a']];
+  const sub=[],pad=ic?44:14,right=set_?SWITCH_W+18:pad;
+  if(set_)s2.al='left';
+  const ih=layBlock(c,n,x+pad,0,w-pad-right,s2,sub);
   const h=Math.max(48,ih+22);
+  if(ic)sub.push({k:'ico',name:ic,x:x+12,y:(ih-ICON_PX)/2,w:ICON_PX,h:ICON_PX});
+  if(set_)sub.push({k:'switch',on:set_[1](set[key])==='ON',x:x+w-SWITCH_W-12,y:(ih-SWITCH_H)/2,w:SWITCH_W,h:SWITCH_H});
   const off=(h-ih)/2;sub.forEach(o=>shiftOp(o,0,y+off));
   ops.push({k:'btn',node:n,x,y,w,h,v,ops:sub});
   return h;
@@ -343,6 +349,8 @@ function drawOps(c,ops,ox,oy,clip){
     if(Y>clip.y+clip.h+40||Y+(o.h||200)<clip.y-40){if(o.k!=='lines')continue;}
     if(o.k==='lines'){drawLines(c,o.lines,X,Y,o.w,o.al);continue;}
     if(o.k==='plate'){c.save();c.globalAlpha*=o.a==null?1:o.a;plate(c,X,Y,o.w,o.h,o.mat,o.trim);c.restore();continue;}
+    if(o.k==='ico'){menuIcon(c,o.name,X,Y,o.w);continue;}
+    if(o.k==='switch'){menuSwitch(c,o.on,X,Y);continue;}
     if(o.k==='rule'){ /* a line with a set stone in the middle, under dialog titles */
       const m=Math.round(X+o.w/2),y=Math.round(Y),l=Math.round(Math.min(o.w/2-8,90));
       c.fillStyle='#a8693a';c.fillRect(m-l,y+2,l*2,2);c.fillStyle='#ecc17a';c.fillRect(m-l+24,y+2,l*2-48,2);

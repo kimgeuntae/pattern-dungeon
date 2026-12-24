@@ -134,23 +134,22 @@ function pixelCanvas(w,h,paint){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   paint(cv.getContext('2d'));return cv;
 }
+// Bricks inside the skull frame: 200x200 art, three board pixels each.
 function boardArt(){
-  return boardCv||=pixelCanvas(GS,GS,c=>{
-    // Slate masonry with staggered seams and turquoise inlay.
-    c.fillStyle='#101323';c.fillRect(0,0,GS,GS);
-    for(let j=0;j<10;j++)for(let i=-1;i<6;i++){
-      const x=i*108+(j%2)*54,y=j*60;
-      c.fillStyle=['#21223b','#1c2036','#192037'][(i+2*j+3)%3];
-      c.fillRect(x,y,106,58);
-      c.fillStyle='#30334a';c.fillRect(x,y,106,3);
-      c.fillStyle='#282e46';c.fillRect(x+12,y+10,14,4);
-    }
-    c.fillStyle='#323d50';
-    for(const x of [197,403])for(const y of [208,392]){
-      c.fillRect(x-4,y-12,8,24);c.fillRect(x-12,y-4,24,8);
-      c.fillStyle='#617578';c.fillRect(x-4,y-4,8,8);c.fillStyle='#323d50';
-    }
+  const img=art.board,ready=img.naturalWidth>0;
+  if(boardCv&&boardCv.ready===ready)return boardCv;
+  boardCv=pixelCanvas(GS,GS,c=>{
+    c.imageSmoothingEnabled=false;c.fillStyle='#22304a';c.fillRect(0,0,GS,GS);
+    if(ready)c.drawImage(img,0,0,GS,GS);
   });
+  boardCv.ready=ready;return boardCv;
+}
+// The chained stone marks a cursed dot: touching it fails the attack at once.
+function chainedStone(c,x,y,k){
+  if(!art.frame.naturalWidth)return false;
+  const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
+  c.drawImage(art.frame,0,40,53,53,Math.round(x-26.5*k),Math.round(y-26.5*k),53*k,53*k);
+  c.imageSmoothingEnabled=smooth;return true;
 }
 /* chunky pixel orb: ink rim, body, top highlight, bottom shadow (6px pixel grid) */
 function orbArt(rim,low,core){
@@ -221,8 +220,9 @@ function drawGrid(tm){
   for(let i=0;i<9;i++){
     const d=DP(i),on=S.seq&&S.seq.includes(i),fz=S.frozen&&S.frozen.includes(i),cu=S.curse&&S.curse.includes(i);
     c.save();
-    c.drawImage(orbArt(fz?PC.ice:cu?PC.violet:on?col:'#c18a52',fz?PC.navy:cu?PC.ink:on?'#127672':'#704238',fz?PC.navy:cu?PC.navyD:on?'#168886':'#182536'),d.x-54,d.y-54);
-    if(fz||cu){c.strokeStyle=fz?PC.cream:PC.cream;c.lineWidth=5;c.beginPath();c.moveTo(d.x-12,d.y-12);c.lineTo(d.x+12,d.y+12);c.moveTo(d.x+12,d.y-12);c.lineTo(d.x-12,d.y+12);c.stroke();}
+    const stone=cu&&chainedStone(c,d.x,d.y,2);
+    if(!stone)c.drawImage(orbArt(fz?PC.ice:cu?PC.violet:on?col:'#c18a52',fz?PC.navy:cu?PC.ink:on?'#127672':'#704238',fz?PC.navy:cu?PC.navyD:on?'#168886':'#182536'),d.x-54,d.y-54);
+    if(fz||cu&&!stone){c.strokeStyle=PC.cream;c.lineWidth=5;c.beginPath();c.moveTo(d.x-12,d.y-12);c.lineTo(d.x+12,d.y+12);c.moveTo(d.x+12,d.y-12);c.lineTo(d.x-12,d.y+12);c.stroke();}
     if(S.gold1===i){c.strokeStyle=PC.gold;c.lineWidth=5;c.beginPath();c.arc(d.x,d.y,52+Math.sin(tm/150)*2,0,7);c.stroke();}
     c.restore();
     if(showNum&&!fz&&!cu){c.font="34px "+FONT;c.textAlign='center';c.textBaseline='middle';c.fillStyle=PC.ink;c.fillText(String(i+1),d.x+2,d.y+4);c.fillStyle=on?PC.gold:PC.cream;c.fillText(String(i+1),d.x,d.y+2);}
@@ -231,13 +231,13 @@ function drawGrid(tm){
     const age=performance.now()-S.lastAdd;
     if(age<350){const d=DP(S.seq[S.seq.length-1]);c.save();c.globalAlpha=1-age/350;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(d.x,d.y,44+age/6,0,7);c.stroke();c.restore();}
   }
-  if(S.Es&&S.Es.length>1)gt('DOUBLE '+(S.step+1)+'/2',575,35,12,PC.gold,'right');
-  if(S.def&&(play||S.mode==='busy')){c.save();c.strokeStyle=PC.ice;c.lineWidth=8;c.setLineDash([24,16]);c.lineDashOffset=-tm/30;c.strokeRect(6,6,GS-12,GS-12);c.restore();gt('GUARD '+Math.min(S.def.i+1,S.def.n)+'/'+S.def.n,575,35,14,PC.ice,'right');gt('방어 패턴! 맞추면 공격 무효',300,564,16,PC.ice);}
+  if(S.Es&&S.Es.length>1)gt('DOUBLE '+(S.step+1)+'/2',530,30,12,PC.gold,'right');
+  if(S.def&&(play||S.mode==='busy')){c.save();c.strokeStyle=PC.ice;c.lineWidth=8;c.setLineDash([24,16]);c.lineDashOffset=-tm/30;c.strokeRect(6,6,GS-12,GS-12);c.restore();gt('GUARD '+Math.min(S.def.i+1,S.def.n)+'/'+S.def.n,530,30,14,PC.ice,'right');gt('방어 패턴! 맞추면 공격 무효',300,564,16,PC.ice);}
   fx.forEach((f,i)=>gt(FXTXT[f],300,563+i*23-(fx.length>1?11:0),14,PC.cream));
-  if(S.blockRound&&(play||rev))gt('필살기 저지',25,35,14,PC.ember,'left');
+  if(S.blockRound&&(play||rev))gt('필살기 저지',70,30,14,PC.ember,'left');
   if(S.relaxed&&fx.length===0)gt('RELAXED',300,556,12,PC.parch);
-  if(rev)gt('기억 '+Math.max(0,(S.revealUntil-playClock())/1000).toFixed(1),570,35,14,PC.ice,'right');
-  if(play&&!S.blockRound&&left<=.5&&left>0&&Math.floor(tm/120)%2)gt('시간 임박',25,35,14,PC.ember,'left');
+  if(rev)gt('기억 '+Math.max(0,(S.revealUntil-playClock())/1000).toFixed(1),530,30,14,PC.ice,'right');
+  if(play&&!S.blockRound&&left<=.5&&left>0&&Math.floor(tm/120)%2)gt('시간 임박',70,30,14,PC.ember,'left');
   drawBoardGlow(c,tm);
 }
 /* combo: board edge glows in tier colour (stronger right after a hit); miss: red flash */

@@ -97,13 +97,15 @@ function pzTick(){
   for(let i=0;i<9;i++){
     const d=DPz(i),cu=st.curse?.includes(i),fz=cu||st.frozen?.includes(i),on=PZ.seq.includes(i),lit=PZ.phase==='flash'&&st.target[PZ.lit]===i;
     // The same stones as the battle board, at half size.
-    c.drawImage(cu?orbArt(PC.violet,PC.ink,PC.navyD):fz?orbArt(PC.ice,PC.navy,PC.navy):lit||on?orbArt(PC.gold,'#127672','#168886'):orbArt('#c18a52','#704238','#182536'),d.x-27,d.y-27,54,54);
+    const stone=cu&&chainedStone(c,d.x,d.y,1);
+    if(!stone)c.drawImage(cu?orbArt(PC.violet,PC.ink,PC.navyD):fz?orbArt(PC.ice,PC.navy,PC.navy):lit||on?orbArt(PC.gold,'#127672','#168886'):orbArt('#c18a52','#704238','#182536'),d.x-27,d.y-27,54,54);
+    if(stone)continue;
     c.fillStyle=PC.cream;c.font="16px NeoDunggeunmo,monospace";c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),d.x+1,d.y+1);
     if(fz){c.strokeStyle=PC.cream;c.lineWidth=3;c.beginPath();c.moveTo(d.x-8,d.y-8);c.lineTo(d.x+8,d.y+8);c.moveTo(d.x+8,d.y-8);c.lineTo(d.x-8,d.y+8);c.stroke();}
   }
-  if(st.rot){c.fillStyle=PC.cream;c.font="11px NeoDunggeunmo,monospace";c.textAlign='right';c.fillText('ROT 90 CW',292,290);}
-  if(PZ.phase==='reveal'){c.fillStyle=PC.ice;c.font="12px NeoDunggeunmo,monospace";c.textAlign='left';c.fillText('MEMORIZE '+Math.max(0,(PZ.until-now)/1000).toFixed(1),8,292);}
-  else if(left!==null&&PZ.phase==='play'){c.fillStyle=left<2?PC.ember:PC.parch;c.font="12px NeoDunggeunmo,monospace";c.textAlign='left';c.fillText(left.toFixed(1)+'s',8,292);}
+  if(st.rot){c.fillStyle=PC.cream;c.font="11px NeoDunggeunmo,monospace";c.textAlign='right';c.fillText('ROT 90 CW',266,290);}
+  if(PZ.phase==='reveal'){c.fillStyle=PC.ice;c.font="12px NeoDunggeunmo,monospace";c.textAlign='left';c.fillText('MEMORIZE '+Math.max(0,(PZ.until-now)/1000).toFixed(1),34,290);}
+  else if(left!==null&&PZ.phase==='play'){c.fillStyle=left<2?PC.ember:PC.parch;c.font="12px NeoDunggeunmo,monospace";c.textAlign='left';c.fillText(left.toFixed(1)+'s',34,290);}
   const m=mbox.querySelector('#pzm');if(m)m.textContent=PZ.msg||(PZ.cfg.intro?'시간 제한 없음 · 실수해도 괜찮아요':'');
 }
 

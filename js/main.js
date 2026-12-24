@@ -7,14 +7,15 @@ fileIn.addEventListener('change',e=>{
   r.onload=()=>{const im=new Image();im.onload=()=>{heroImg=im;if(S)custom[S.cls]=im;};im.src=r.result;};
   r.readAsDataURL(f);e.target.value='';
 });
-const SETL={num:['패턴 번호 ',v=>v?'ON':'OFF'],mute:['소리 ',v=>v?'OFF':'ON'],noShake:['흔들림 ',v=>v?'OFF':'ON'],lowStim:['저자극 ',v=>v?'ON':'OFF']};
-function applySet(){showNum=!!set.num;document.querySelectorAll('[data-s]').forEach(b=>{const k=b.dataset.s;b.textContent=SETL[k][0]+SETL[k][1](set[k]);});document.body.classList.toggle('lowstim',set.lowStim);try{localStorage.setItem('patternDungeonSettings',JSON.stringify(set));}catch(_){}}
+// Label, state text, icon.
+const SETL={num:['패턴 번호',v=>v?'ON':'OFF',()=>'keys'],mute:['소리',v=>v?'OFF':'ON',v=>v?'mute':'sound'],noShake:['흔들림',v=>v?'OFF':'ON',()=>'shake'],lowStim:['저자극',v=>v?'ON':'OFF',()=>'calm']};
+function applySet(){showNum=!!set.num;document.querySelectorAll('[data-s]').forEach(b=>{const k=b.dataset.s;b.textContent=SETL[k][0]+' '+SETL[k][1](set[k]);});document.body.classList.toggle('lowstim',set.lowStim);try{localStorage.setItem('patternDungeonSettings',JSON.stringify(set));}catch(_){}}
 try{Object.assign(set,JSON.parse(localStorage.getItem('patternDungeonSettings'))||{});}catch(_){}
 if(matchMedia('(prefers-reduced-motion: reduce)').matches&&(!hasLS||!localStorage.getItem('patternDungeonSettings'))){set.lowStim=true;set.noShake=true;}
 /* settings / pause menu (title: records, in-game: PAUSE + restart) */
 function settingsModal(){
   const inGame=curScr==='game'&&!!S;
-  const tg=k=>B('stog','data-i="'+k+'"',SETL[k][0]+'<b class="'+(SETL[k][1](set[k])==='ON'?'g':'bad')+'">'+SETL[k][1](set[k])+'</b>');
+  const tg=k=>B('stog','data-i="'+k+'" aria-pressed="'+(SETL[k][1](set[k])==='ON')+'"',SETL[k][0]);
   openModal('<h2>'+(inGame?'PAUSE':'Settings')+'</h2>'+(inGame?'<p class="sm">일시정지 중 · 제한 시간이 멈춰 있습니다</p>'+B('resume','','계속하기','go'):'')+
     '<div class="setg">'+tg('num')+tg('mute')+tg('noShake')+tg('lowStim')+'</div>'+
     (inGame?'':B('spng','','PNG 스프라이트 불러오기'))+

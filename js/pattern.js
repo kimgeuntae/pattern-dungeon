@@ -51,7 +51,7 @@ function inv(E,fx){let s=E.slice();if(fx.includes('REVERSE'))s.reverse();if(fx.i
 function fwd(sh,fx){let s=sh.slice();if(fx.includes('ROTATION'))s=s.map(rot);if(fx.includes('MIRROR'))s=s.map(mir);if(fx.includes('REVERSE'))s.reverse();return s;}
 const FXMIN={REVERSE:8,FROZEN:10,CURSE:12,MEMORY:14,MIRROR:16,DARKNESS:24,ROTATION:26,DOUBLE:30,DECOY:36,RHYTHM:38};
 const FXKEYS=Object.keys(FXMIN);
-const FXTXT={REVERSE:'REVERSE: 끝에서 시작으로',FROZEN:'FROZEN: 얼음점 사용 불가',CURSE:'CURSE: 보라 점 금지',MEMORY:'MEMORY: 기억하라',MIRROR:'MIRROR: 좌우 반전 입력',DARKNESS:'DARKNESS: 선 숨김',ROTATION:'ROTATION: 90도 시계 회전',DOUBLE:'DOUBLE: 경로 2개',DECOY:'DECOY: 점선은 가짜(X)',RHYTHM:'RHYTHM: 박자에 맞춰'};
+const FXTXT={REVERSE:'REVERSE: 끝에서 시작으로',FROZEN:'FROZEN: 얼음점 사용 불가',CURSE:'CURSE: 사슬 돌 금지',MEMORY:'MEMORY: 기억하라',MIRROR:'MIRROR: 좌우 반전 입력',DARKNESS:'DARKNESS: 선 숨김',ROTATION:'ROTATION: 90도 시계 회전',DOUBLE:'DOUBLE: 경로 2개',DECOY:'DECOY: 점선은 가짜(X)',RHYTHM:'RHYTHM: 박자에 맞춰'};
 const BADFX=[['MEMORY','DARKNESS'],['REVERSE','ROTATION'],['MEMORY','DOUBLE'],['DARKNESS','DOUBLE'],['MIRROR','ROTATION'],['DECOY','DARKNESS'],['DECOY','MEMORY']];
 const okWith=(l,k)=>!BADFX.some(b=>(b[0]===k&&l.includes(b[1]))||(b[1]===k&&l.includes(b[0])));
 /* ---------- Monsters & bosses (v3.2 table) ---------- */

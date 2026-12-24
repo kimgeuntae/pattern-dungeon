@@ -299,6 +299,29 @@ function goldFrame(c,x,y,w,h){
   }
 }
 
+/* ---------- menu icons ----------
+   assets/icons.webp: 48px cells, seven a row, then the off/on switches. */
+const MENU_ICONS=['gear','sound','mute','shake','calm','keys','image','close','play','pause','retry','save','book','star','castle','quest','trophy','potion','crown','helmet','portal'];
+// What each dialog button (data-a) does.
+const ACT_ICON={resume:'play',build:'book',saveHome:'save',rst:'retry',spng:'image',town:'castle',startOver:'retry',close:'close',newg:'play',newgNo:'close',
+  yes:'close',no:'play',retryStroke:'retry',shareResult:'image',lastReport:'quest',home:'castle',reload:'castle',finish:'save',exchange:'star',dailyGo:'portal',dailyStart:'portal',dailyResume:'play',dailyMenu:'play',
+  codex:'book',recipes:'potion',bookHands:'keys',bookRecipes:'potion',bookTrials:'trophy',bookSkins:'crown',seedEntry:'portal',seedGo:'portal',mclaim:'star',mbonus:'star',reportBack:'quest'};
+const TITLE_ICON={PAUSE:'pause',Settings:'gear','새 모험':'portal','모험 도감':'book','패턴 족보':'keys','패턴 숙련도':'trophy','칭호와 외형':'crown','일일 임무':'quest','모험 지도':'castle','별조각 교환소':'star','오늘의 폐광':'portal','던전 포탈':'portal','모험의 기록':'quest'};
+const ICON_PX=24,SWITCH_W=46,SWITCH_H=26;
+function menuIcon(c,name,x,y,s=ICON_PX){
+  const i=MENU_ICONS.indexOf(name),img=art.icons;if(i<0||!img.naturalWidth)return;
+  // Whole-number zoom stays crisp; anything else is smoothed.
+  const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=(s*UI.dpr)%48>0;c.imageSmoothingQuality='high';
+  c.drawImage(img,i%7*48,Math.floor(i/7)*48,48,48,Math.round(x*UI.dpr)/UI.dpr,Math.round(y*UI.dpr)/UI.dpr,s,s);
+  c.imageSmoothingEnabled=smooth;
+}
+function menuSwitch(c,on,x,y){
+  if(!art.icons.naturalWidth)return text(c,on?'ON':'OFF',x+SWITCH_W,y+SWITCH_H/2,fnt(14,800),on?TH.green:TH.red,'right');
+  const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
+  c.drawImage(art.icons,on?48:0,144,46,26,Math.round(x),Math.round(y),46,26);
+  c.imageSmoothingEnabled=smooth;
+}
+
 /* ---------- buttons ---------- */
 const BTNV={
   go:{mat:'gold',text:'#2b1220'},
@@ -333,6 +356,7 @@ function button(c,x,y,w,h,label,v,onClick,opt){
   opt=opt||{};
   const r=hit({x,y,w,h,click:onClick,key:opt.key||('b:'+label+':'+Math.round(x)+':'+Math.round(y)),disabled:opt.disabled});
   const done=btnBg(c,x,y,w,h,v,regState(r));
+  if(opt.icon)menuIcon(c,opt.icon,x+14,y+h/2-ICON_PX/2-1);
   text(c,label,x+w/2,y+h/2+.5,fnt(opt.size||15,opt.weight||700),(BTNV[v]||BTNV.def).text,'center');
   done();
   return r;

@@ -98,22 +98,15 @@ function pickClass(k){if(clsLocked(k))return;ensureAudio();sfx.ok();if(hasLS)loc
 
 /* ---------- battle screen ---------- */
 const GL={};
-function runeFrame(c,x,y,w,h){
-  x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
-  c.save();
-  for(const [d,col] of [[0,'#09091a'],[2,'#866044'],[3,'#ecc17a'],[4,'#422e3e']]){
-    c.fillStyle=col;
-    for(const v of [d,h-d-1])c.fillRect(x+d,y+v,w-2*d,1);
-    for(const u of [d,w-d-1])c.fillRect(x+u,y+d,1,h-2*d);
-  }
-  for(const a of [1,-1])for(const b of [1,-1]){
-    c.save();c.translate(x+(a<0?w:0),y+(b<0?h:0));c.scale(a,b);
-    c.fillStyle='#281b30';c.fillRect(0,0,14,14);
-    c.fillStyle='#bc7943';c.fillRect(1,1,24,4);c.fillRect(1,1,4,24);c.fillRect(4,4,8,8);
-    c.fillStyle='#ffe4a2';c.fillRect(1,1,19,2);c.fillRect(1,1,2,19);c.fillRect(6,6,5,5);
-    c.fillStyle='#52cdc8';c.fillRect(7,7,3,3);c.restore();
-  }
-  c.restore();
+// The gilded frame around the battle scene: corners, then rails tiled between them.
+function battleFrame(c,x,y,w,h){
+  const img=art.frame;x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
+  if(!img.naturalWidth)return;
+  const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
+  for(let u=34;u<w-34;u+=29){const n=Math.min(29,w-34-u);c.drawImage(img,140,0,n,12,x+u,y+2,n,12);c.drawImage(img,140,13,n,12,x+u,y+h-14,n,12);}
+  for(let v=34;v<h-34;v+=28){const n=Math.min(28,h-34-v);c.drawImage(img,170,0,12,n,x+2,y+v,12,n);c.drawImage(img,183,0,12,n,x+w-14,y+v,12,n);}
+  [[0,0],[w-34,0],[w-34,h-34],[0,h-34]].forEach(([u,v],i)=>c.drawImage(img,i*35,0,34,34,x+u,y+v,34,34));
+  c.imageSmoothingEnabled=smooth;
 }
 function gameLayout(A){
   const H=UI.H;
@@ -149,7 +142,7 @@ function drawGame(c,A){
   c.drawImage(bc,Math.floor((BW-sourceW)/2),0,sourceW,BH,L.bx,L.by,L.bw,L.bh);
   c.imageSmoothingEnabled=true;
   battleHP(c,L);
-  runeFrame(c,L.bx,L.by,L.bw,L.bh);
+  battleFrame(c,L.bx,L.by,L.bw,L.bh);
   drawHUD(c,A,L);
   /* timer */
   drawTimer(c,L);
@@ -157,9 +150,6 @@ function drawGame(c,A){
   c.imageSmoothingEnabled=false;
   c.drawImage(gc,L.gx,L.gy,L.side,L.side);
   c.imageSmoothingEnabled=true;
-  for(const [d,col] of [[0,'#09091a'],[2,'#3b3e5c']])for(const v of [d,L.side-d-2]){
-    c.fillStyle=col;c.fillRect(L.gx+d,L.gy+v,L.side-2*d,2);c.fillRect(L.gx+v,L.gy+d,2,L.side-2*d);
-  }
   hit({x:L.gx,y:L.gy,w:L.side,h:L.side,key:'grid',drag:false,
     down:e=>forwardPtr(gc,'pointerdown',e),move:e=>forwardPtr(gc,'pointermove',e),up:(e,x,y,cancel)=>forwardPtr(gc,cancel?'pointercancel':'pointerup',e)});
 }
@@ -177,10 +167,10 @@ function hpCapsule(c,x,y,w,h,v,ghost,max,col,label,right,alignR){
 function battleHP(c,L){
   const band=L.bh*20/BH,y0=L.by+L.bh-band-6;
   c.fillStyle=grad(c,y0-16,L.by+L.bh,'rgba(10,12,28,0)','rgba(10,12,28,.9)');c.fillRect(L.bx,y0-16,L.bw,L.bh-(y0-16-L.by));
-  const w=(L.bw-44)/2,h=10,yy=L.by+L.bh-19;
+  const w=(L.bw-68)/2,h=10,yy=L.by+L.bh-27;
   const crit=S.hp<=S.maxHp*.1&&Math.floor(UI.t*5)%2,low=S.hp<=S.maxHp*.3;
-  hpCapsule(c,L.bx+16,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
-  if(M)hpCapsule(c,L.bx+L.bw-16-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
+  hpCapsule(c,L.bx+26,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
+  if(M)hpCapsule(c,L.bx+L.bw-26-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
 }
 function chip(c,x,y,h,parts){
   /* parts: [{t,f,col}|{icon:fn,w}] */

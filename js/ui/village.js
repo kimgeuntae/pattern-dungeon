@@ -24,6 +24,7 @@ const villageStops=[
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
 const village={index:villageStops.findIndex(s=>s.id==='board'),x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
+const STOP_ICON={gate:'castle',inn:'book',shop:'crown',forge:'potion',board:'quest',guild:'portal',well:'star',potions:'keys',chapel:'trophy',home:'helmet',portal:'portal'},HERO_HOME=/^home_(sword|mage|bard|rogue|monk|alchemist)$/;
 const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
 const villageKeys=new Set();
 // Same order as RESIDENT_ART.
@@ -225,45 +226,30 @@ function stepVillage(dt,half){
   v.index=villageStops.reduce((best,s,i)=>gap(s)<gap(villageStops[best])?i:best,0);
 }
 
-const skyArt={key:'',cv:document.createElement('canvas')};
-// The sky is hundreds of whole-pixel blocks. Repaint it only when it scrolls or the layout changes.
-function villageSky(c,w,h,ground,x,moonX=.77,moonY=.27){
-  const sw=Math.ceil(w),sh=Math.ceil(h),at=Math.round(x*2)/2,key=[sw,sh,ground,at,moonX,moonY].join();
-  if(skyArt.key!==key){
-    skyArt.key=key;
-    if(skyArt.cv.width!==sw||skyArt.cv.height!==sh){skyArt.cv.width=sw;skyArt.cv.height=sh;}
-    paintSky(skyArt.cv.getContext('2d'),sw,sh,ground,at,moonX,moonY);
-  }
-  const smooth=c.imageSmoothingEnabled;
-  c.imageSmoothingEnabled=false;c.drawImage(skyArt.cv,0,0);c.imageSmoothingEnabled=smooth;
+// Rows of assets/village/background.webp, back to front: [y, height, rows above the ground line, scroll speed].
+const BG_WIDTH=640,BG_MOON=1060,BG_LAYERS=[[0,420,420,0],[420,125,240,.03],[545,194,194,.07],[739,146,146,.15],[885,77,77,.3]];
+const BG_STREET=[962,98,0,1];
+const villageArt=new Image();
+addEventListener('load',()=>{villageArt.src='assets/village/background.webp?v=6.28';});
+function villageLayer(c,w,ground,x,k,[y,rows,above,speed]){
+  const tile=BG_WIDTH*k;
+  for(let left=-((Math.round(x*speed)%tile+tile)%tile);left<w;left+=tile)
+    c.drawImage(villageArt,0,y,BG_WIDTH,rows,left,ground-above*k,tile,rows*k);
 }
-function paintSky(c,w,h,ground,x,moonX,moonY){
-  const sky=c.createLinearGradient(0,0,0,ground);
-  sky.addColorStop(0,'#141937');sky.addColorStop(1,'#ffc287');
-  sky.addColorStop(.44,'#584a91');sky.addColorStop(.75,'#e98585');
-  c.fillStyle=sky;c.fillRect(0,0,w,h);
-  const mod=(a,b)=>((a%b)+b)%b;
-  for(let i=0;i<55;i++){
-    c.fillStyle=i%3?'#ffe6c180':'#fff1bc';
-    c.fillRect(Math.floor(mod(i*137-x*.032,w)),Math.floor((i*53%101)*ground/170),2,2);
-  }
-  const mx=Math.round(w*moonX-x*.018),my=Math.round(ground*moonY);
-  c.fillStyle='#ffe5aa';
-  for(let i=-22;i<=22;i+=2){
-    const r=2*Math.round(Math.sqrt(484-i*i)/2);
-    c.fillRect(mx-r,my+i,r*2,2);
-  }
-  for(let layer=1;layer<=3;layer++){
-    c.fillStyle=['','#795180','#4d3968','#282340'][layer];
-    for(let i=0;i<w;i+=4){
-      const n=i+x*layer*.12;
-      const y=ground-Math.round((.55-.1*layer)*ground+25*Math.sin(n*.014+layer)+10*Math.cos(n*.037));
-      c.fillRect(i,y,4,ground-y);
-      if(layer===3&&i%12===0){
-        for(let k=0;k<7;k++)c.fillRect(i-k*2,y-36+k*6,k*4+2,9);
-      }
-    }
-  }
+// x: how far the view has scrolled, in screen pixels.
+function villageBackdrop(c,w,h,ground,x){
+  c.fillStyle='#29265f';c.fillRect(0,0,w,ground);
+  c.fillStyle='#734a6c';c.fillRect(0,ground,w,h-ground);
+  if(!villageArt.naturalWidth)return;
+  const smooth=c.imageSmoothingEnabled,k=Math.max(1,Math.ceil(ground/BG_LAYERS[0][1]));
+  c.imageSmoothingEnabled=false;
+  BG_LAYERS.forEach((layer,i)=>{
+    villageLayer(c,w,ground,x,k,layer);
+    // The moon hangs behind the clouds, below the hint text.
+    if(!i)c.drawImage(villageArt,0,BG_MOON,64,64,Math.round(w*.77-x*.018)-32*k,Math.round(Math.max(ground*.27,100+24*k))-32*k,64*k,64*k);
+  });
+  villageLayer(c,w,ground,x,Math.max(2,k),BG_STREET);
+  c.imageSmoothingEnabled=smooth;
 }
 function drawVillage(c,A,dt){
   const v=village,stops=villageStops,w=A.w,h=UI.H;
@@ -278,16 +264,7 @@ function drawVillage(c,A,dt){
   }
   const toX=x=>mid+(x-v.cam)*scale;
   c.save();c.translate(A.x,0);
-  villageSky(c,w,h,ground,v.cam);
-  c.fillStyle=grad(c,ground,h,'#805169','#100f25');c.fillRect(0,ground,w,h-ground);
-  for(let row=0;row<8;row++){
-    const y=ground+row*13;
-    for(let i=-1;i<w/46+1;i++){
-      const x=Math.round(i*46-(v.cam*scale%46)+row%2*23);
-      c.fillStyle=row%2?'#ffcb9624':'#30193844';c.fillRect(x,y,43,10);
-      c.fillStyle='#ffcd9133';c.fillRect(x+3,y,24,2);
-    }
-  }
+  villageBackdrop(c,w,h,ground,v.cam*scale);
   hit({x:A.x,y:56,w,h:h-150,key:'street',walk:true,
     click:e=>walkTo(v.cam+(e.clientX-A.x-mid)/scale)});
   for(const s of stops){
@@ -338,5 +315,5 @@ function drawVillage(c,A,dt){
     button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
       {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE}).down=()=>nudgeVillage(d);
   }
-  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction'});
+  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',icon:near?null:STOP_ICON[stop.id]||(HERO_HOME.test(stop.id)?'helmet':null)});
 }

@@ -6,7 +6,7 @@ function loadArt(key){
   return img;
 }
 // Battle floors and hero select need these at once. The rest load on first use.
-loadArt('ruins');loadArt('heroes');
+loadArt('ruins');loadArt('heroes');loadArt('board');loadArt('frame');loadArt('icons');
 // One-off drawings run now or once the atlas settles.
 function withArt(key,fn){
   const img=art[key]||loadArt(key);

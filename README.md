@@ -2,6 +2,15 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.29 — 전투판·테두리·메뉴 아이콘
+- 패턴판은 해골 돌 테두리와 푸른 벽돌(`assets/board.webp`), 전투 장면은 금장 테두리(`assets/frame.webp`)를 두릅니다.
+- 저주(CURSE) 점은 사슬에 묶인 돌입니다. 이으면 바로 공격에 실패하고 몬스터에게 맞습니다.
+- 메뉴·설정 창과 마을 버튼에 역할별 아이콘(`assets/icons.webp`)을 달고, 설정의 ON/OFF는 토글로 바꿨습니다. 버튼과 아이콘의 짝은 `js/ui/core.js`의 `ACT_ICON`, `TITLE_ICON`에 있습니다.
+
+## v6.28 — 도트 마을 배경
+- 마을과 프롤로그의 배경을 도트 그림으로 바꿨습니다. 별 하늘, 달, 구름, 눈 덮인 산, 성이 보이는 숲 언덕, 소나무 숲, 돌길이 층마다 다른 속도로 움직입니다.
+- 배경 `assets/village/background.webp`는 Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/village_bg.py`로 다시 만듭니다. 함께 출력되는 표가 `js/ui/village.js`의 `BG_LAYERS`입니다.
+
 ## v6.27 — 전투 배경 복원
 - 전투 배경을 v6.23까지 쓰던 그림(`assets/ruins.webp`)으로 되돌렸습니다. v6.24의 도트 메뉴와 버튼은 그대로입니다.
 
