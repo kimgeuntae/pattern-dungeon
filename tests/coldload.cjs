@@ -24,7 +24,7 @@ const sheets=/assets\/(motion|foes)\//;
      return raw.call(this,img,...a);
     };
     const old=spr;
-    spr=(c,...a)=>{if(c===bx||curScr==='sel')count('spr');return old(c,...a);};
+    spr=(c,...a)=>{if(c===bx||c===sx)count('spr');return old(c,...a);};
    });
   },save);
   await p.goto(url,{waitUntil:'domcontentloaded'});
