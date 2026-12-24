@@ -1,77 +1,77 @@
-// Title artwork: the seventh lantern's road to the dungeon portal, in the village's pixel art.
-// The buttons are drawn by drawTitle (screens.js) below `floor`.
-const titleArt={logo:new Image(),portal:new Image(),heroes:null};
-titleArt.logo.src='assets/title_logo.png?v=6.15';
-titleArt.portal.src='assets/village/portal.webp';
-// Class, offset from the middle in hero widths, back or front row. Everyone faces the portal.
-const TITLE_CAST=[['monk',-1.08,0],['alchemist',1.08,0],['bard',-1.3,1],['rogue',1.3,1],['sword',-.55,1],['mage',.58,1]];
-const TITLE_RUNES=[[0,1,4,7,8],[6,3,0,4,2,5,8],[2,1,0,3,4,5,8,7,6],[1,3,7,5,1]];
-function drawTitleScene(c,A,floor){
-  const w=A.w,mid=w/2,still=set.lowStim,t=still?0:Math.max(0,UI.t),img=titleArt;
-  img.heroes??=TITLE_CAST.map(([cls])=>{const im=new Image();im.src=villageHeroSrc(cls);return im;});
-  const snap=v=>Math.round(v*UI.dpr)/UI.dpr;
-  const logoW=Math.min(w*.86,floor*.86),lu=Math.max(1,Math.floor(logoW*UI.dpr/140))/UI.dpr;
-  const lw=img.logo.naturalWidth*lu,lh=img.logo.naturalHeight*lu;
-  const road=Math.round(Math.max(34,Math.min(92,floor*.13))),ground=Math.round(floor-road);
-  const logoY=Math.max(8,Math.min(floor*.075,(ground-lh)*.3));
-  // The portal fills what the logo leaves free.
-  const ph=Math.min(ground-logoY-lh*1.02,w*.98),pw=ph*491/512,px=snap(mid-pw/2),py=snap(ground-ph);
-  c.save();c.translate(A.x,0);
-  villageSky(c,w,floor,ground,150+t*3,.9,w>lw*1.8?.27:Math.min(.6,(logoY+lh+30)/ground));
-  c.fillStyle='#583751';c.fillRect(0,ground,w,UI.H-ground);
-  for(let j=0;j*11<road;j++)for(let i=-1;i<w/44;i++){
-    c.fillStyle=j%2?'#795064':'#926477';c.fillRect(i*44+j%2*21,ground+11*j,42,9);
-    c.fillStyle='#ffcd9126';c.fillRect(i*44+j%2*21+3,ground+11*j,22,2);
+// Title screen: layers cut from tools/title_main.webp by tools/title_art.cjs.
+// Positions below are pixels of that 756x1344 picture.
+const TITLE_V='?v=6.19',titleArt={};
+['scene','wall','logo','tap','start','settings'].forEach(k=>{titleArt[k]=new Image();titleArt[k].src='assets/title/'+k+'.webp'+TITLE_V;});
+const TITLE_W=756,TITLE_H=1344,TITLE_WALL=160,TITLE_DARK='20,29,38';
+const titleReady=()=>Object.values(titleArt).every(i=>i.naturalWidth);
+let titleBack=null;
+// Portrait and tall windows show the whole picture. Low, wide ones put the gate left and the controls right.
+function titleLayout(A){
+  const w=A.w,H=UI.H;
+  if(H<560&&w>H*1.2){
+    const k=H/640,u=Math.min(w*.42/624,H/650),mid=w*.74,y=(H-622*u)/2;
+    return {side:true,k,u,x:w*.27-378*k,y:-378*k,mid,logo:y,tap:y+318*u,start:y+372*u,set:y+508*u};
   }
-  // Portal light spills on the road in flat steps.
-  const beat=still?.5:.5+.5*Math.sin(t*1.8);
-  for(let k=4;k>0;k--){
-    c.fillStyle='rgba(84,226,240,'+(.07+.02*beat)+')';
-    for(let y=0;y<road*.72;y+=4){
-      const half=Math.round((pw*.2+k*pw*.055)*Math.sqrt(1-(y/(road*.76))**2)/4)*4;
-      c.fillRect(Math.round(mid)-half,ground+y,half*2,4);
-    }
-  }
-  if(img.portal.naturalWidth)c.drawImage(img.portal,px,py,pw,ph);
-  titleRune(c,mid,py+ph*.665,Math.round(pw*.135),Math.max(2,Math.round(pw/110)),t);
-  // Motes rise out of the portal.
-  for(let i=0;i<16&&!still;i++){
-    const age=(t*.16+i*.61803)%1,x=mid+Math.sin(i*2.4+age*3)*pw*(.18+.24*age);
-    c.globalAlpha=Math.min(1,age*5)*(1-age);
-    c.fillStyle=i%3?'#7ff4ff':'#ffe9a8';
-    const s=i%4?2:3;c.fillRect(Math.round(x),Math.round(ground-age*ph*.95),s,s);
-  }
-  c.globalAlpha=1;
-  const size=dotSize(Math.max(40,Math.min(w*.29,ph*.36))),step=size*.66;
-  TITLE_CAST.forEach(([,dx,row],i)=>{
-    const x=mid+dx*step*Math.min(1,w/(step*3.55)),y=ground+road*(row?.72:.24);
-    c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,size*.29,size*.05,0,0,Math.PI*2);c.fill();
-    drawVillager(c,img.heroes[i],0,t+i*.43,x,y,size,dx<0?1:-1);
-  });
-  c.fillStyle='#0e0f23';c.fillRect(0,floor,w,UI.H-floor);
-  c.fillStyle='#30193a';c.fillRect(0,floor-4,w,4);
-  if(img.logo.naturalWidth){
-    c.imageSmoothingEnabled=false;
-    c.drawImage(img.logo,snap(mid-lw/2),snap(logoY),lw,lh);
-  }
+  const k=Math.min(H/TITLE_H,w/640),y=(H-TITLE_H*k)/2;
+  return {side:false,k,u:k,x:w/2-378*k,y,mid:w/2,logo:y+56*k,tap:y+382*k,start:y+1044*k,set:y+1178*k};
+}
+// The still backdrop is painted once per window size.
+function titleBackdrop(A,L){
+  const d=UI.dpr,W=Math.round(A.w*d),H=Math.round(UI.H*d);
+  if(titleBack&&titleBack.width===W&&titleBack.height===H)return titleBack;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d'),dark='rgb('+TITLE_DARK+')',k=L.k*d,y=Math.round(L.y*d),h=Math.round(TITLE_H*k);
+  c.imageSmoothingQuality='high';c.fillStyle=dark;c.fillRect(0,0,W,H);
+  const x0=Math.round(L.x*d),x1=x0+Math.round(TITLE_W*k),s=Math.max(1,Math.round(TITLE_WALL*k));
+  const tile=(right,x,flip)=>{
+    c.save();c.translate(flip?x+s:x,y);c.scale(flip?-1:1,1);
+    c.drawImage(titleArt.wall,right?TITLE_WALL:0,0,TITLE_WALL,TITLE_H,0,0,s,h);c.restore();
+  };
+  for(let i=0,x=x0-s;x>-s;i++,x-=s)tile(false,x,i%2===0);
+  for(let i=0,x=x1;x<W;i++,x+=s)tile(true,x,i%2===0);
+  const shade=(a,b,from,to)=>{const g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'rgba('+TITLE_DARK+','+from+')');g.addColorStop(1,'rgba('+TITLE_DARK+','+to+')');c.fillStyle=g;c.fillRect(Math.min(a,b),0,Math.abs(b-a),H);};
+  c.drawImage(titleArt.scene,x0,y,x1-x0,h);
+  if(x0>0)shade(x0,Math.min(0,x0-s*3),0,.85);
+  if(x1<W&&!L.side)shade(x1,Math.max(W,x1+s*3),0,.85);
+  if(L.side){const a=(L.mid-A.w*.23)*d;shade(a-70*d,a,0,.93);c.fillStyle='rgba('+TITLE_DARK+',.93)';c.fillRect(a,0,W-a,H);}
+  return titleBack=cv;
+}
+function titleGlow(c,x,y,r,rgb,a){
+  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+rgb+','+a+')');g.addColorStop(1,'rgba('+rgb+',0)');
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+}
+// A painted button: it dips when pressed and brightens under the mouse. Touch area is at least 44px.
+function titleButton(c,A,img,key,mid,y,u,fn){
+  const w=img.naturalWidth*u,h=img.naturalHeight*u,x=A.x+mid-w/2,hh=Math.max(44,h);
+  const st=regState(hit({x,y:y+h/2-hh/2,w,h:hh,key,click:fn}));
+  c.save();if(st.press)c.translate(0,Math.max(2,4*u));
+  c.drawImage(img,x,y,w,h);
+  if(st.press||st.hover){c.globalCompositeOperation=st.press?'multiply':'lighter';c.globalAlpha=st.press?.35:.14;c.drawImage(img,x,y,w,h);}
   c.restore();
 }
-// A 3x3 board floating in the portal; one stroke at a time draws itself.
-function titleRune(c,x,y,gap,dot,t){
-  const cycle=4.2,rune=TITLE_RUNES[Math.floor(t/cycle)%TITLE_RUNES.length],age=set.lowStim?2.5:t%cycle;
-  const at=i=>[Math.round(x+(i%3-1)*gap),Math.round(y+(Math.floor(i/3)-1)*gap)];
-  const drawn=Math.min(rune.length-1,Math.max(0,age-.3)/1.7*(rune.length-1));
-  c.save();c.globalAlpha=Math.min(1,age*4,(cycle-age)*2.5);
-  const block=(px,py,r,col)=>{c.fillStyle=col;c.fillRect(px-r,py-r,r*2,r*2);};
-  for(const [r,col] of [[dot*1.5,'#0b4a78'],[dot,'#fff6c4']])for(let i=0;i<drawn;i++){
-    const [ax,ay]=at(rune[i]),[bx,by]=at(rune[i+1]),part=Math.min(1,drawn-i);
-    const n=Math.ceil(Math.max(Math.abs(bx-ax),Math.abs(by-ay))/dot);
-    for(let k=0;k<=n*part;k++)block(Math.round((ax+(bx-ax)*k/n)/dot)*dot,Math.round((ay+(by-ay)*k/n)/dot)*dot,r,col);
+function drawTitle(c,A){
+  const start=clickReg('bStart');
+  hit({x:A.x,y:0,w:A.w,h:UI.H,key:'tapStart',click:start});
+  c.fillStyle='rgb('+TITLE_DARK+')';c.fillRect(A.x,0,A.w,UI.H);
+  if(!titleReady())return;
+  const L=titleLayout(A),{k,u}=L,still=set.lowStim,t=still?0:UI.t,X=v=>A.x+L.x+v*k,Y=v=>L.y+v*k;
+  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.drawImage(titleBackdrop(A,L),A.x,0,A.w,UI.H);
+  // Torches flicker, the pattern on the gate breathes and embers rise.
+  c.globalCompositeOperation='lighter';
+  for(const [x,p] of [[94,0],[663,2.1]])titleGlow(c,X(x),Y(590),150*k,'255,140,40',.13+(still?0:.05*Math.sin(t*9+p)+.04*Math.sin(t*5.3+p*2)));
+  titleGlow(c,X(377),Y(674),190*k,'60,220,240',.1+.07*Math.sin(t*1.8));
+  for(let i=0;i<14&&!still;i++){
+    const age=(t*.13+i/14)%1,x=(i%2?94:663)+Math.sin(i*2.4+age*4)*(20+70*age),s=Math.max(2,Math.round(4*k));
+    c.globalAlpha=Math.min(1,age*6)*(1-age)*.9;c.fillStyle=i%3?'#ff9a3c':'#ffd97a';
+    c.fillRect(Math.round(X(x)),Math.round(Y(560-age*190)),s,s);
   }
-  for(let i=0;i<9;i++){
-    const [nx,ny]=at(i),lit=rune.indexOf(i)>=0&&rune.indexOf(i)<=drawn;
-    block(nx,ny,dot*3,'#0b4a78');block(nx,ny,dot*2,lit?'#ffd45e':'#bff6ff');
-    if(lit)block(nx,ny,dot,'#fffbe0');
-  }
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  const put=(img,y)=>c.drawImage(img,A.x+L.mid-img.naturalWidth*u/2,y,img.naturalWidth*u,img.naturalHeight*u);
+  put(titleArt.logo,L.logo);
+  put(titleArt.tap,L.tap-titleArt.tap.naturalHeight*u/2+Math.sin(t*2.4)*Math.max(4,7*u));
   c.restore();
+  titleButton(c,A,titleArt.start,'bStart',L.mid,L.start,u,start);
+  titleButton(c,A,titleArt.settings,'bSet',L.mid,L.set,u,clickReg('bSet'));
+  if(!L.side)text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-14,UI.H-14,fnt(10.5,600),'rgba(255,255,255,.35)','right');
 }

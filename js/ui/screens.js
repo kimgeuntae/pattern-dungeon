@@ -50,24 +50,6 @@ function uiFrame(dt){
 }
 const clickReg=id=>()=>{ensureAudio();UIREG[id].dispatch('click',{bubbles:false});};
 
-/* ---------- title ---------- */
-function drawTitle(c,A){
-  const H=UI.H,w=A.w,x=A.x,mid=x+w/2,compact=H<560;
-  const bw=Math.min(w-32,392),left=mid-bw/2;
-  const bh=compact?44:54,by=H-(compact?101:133);
-  drawTitleScene(c,A,by-(compact?8:12));
-  runeFrame(c,x,0,w,H);
-  // Daily, missions, map and codex are opened from their buildings in the village.
-  button(c,left,by,bw,bh,UIREG.bStart.textContent||'START','go',clickReg('bStart'),{size:18,weight:800,r:5,key:'bStart'});
-  const nav=[['village','마을',enterVillage],['bSet','설정',clickReg('bSet')]];
-  if(hasSave())nav.unshift(['newRun','새 모험',()=>{ensureAudio();confirmNewGame();}]);
-  const g2=6,sw=(bw-g2*(nav.length-1))/nav.length,sy=by+bh+6;
-  nav.forEach(([id,l,fn],i)=>button(c,left+i*(sw+g2),sy,sw,44,l,'ghost',fn,{size:14,weight:700,r:4,key:id}));
-  const dm=readMeta(),dd=dailyState(dm),ready=dd.tasks.some(t=>!t.done&&t.p>=DAILY_POOL.find(q=>q.id===t.id).goal);
-  if(ready){const i=nav.findIndex(n=>n[0]==='village');c.fillStyle=TH.red;c.beginPath();c.arc(left+i*(sw+g2)+sw-8,sy+8,4.5,0,7);c.fill();}
-  if(!compact)text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-22,H-15,fnt(10.5,600),'rgba(255,255,255,.35)','right');
-}
-
 /* ---------- hero select ---------- */
 function drawSelect(c,A){
   const H=UI.H,top=64;

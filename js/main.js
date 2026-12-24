@@ -19,10 +19,12 @@ function settingsModal(){
     '<div class="setg">'+tg('num')+tg('mute')+tg('noShake')+tg('lowStim')+'</div>'+
     (inGame?'':B('spng','','PNG 스프라이트 불러오기'))+
     (inGame?B('build','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+B('rst','','처음부터 다시 시작','bad'):'<h3>기록</h3>'+recHtml())+
-    (inGame?'':B('close','','닫기')));
+    (inGame?'':B('town','','마을로 가기')+(hasSave()?B('startOver','','새 모험','bad'):'')+B('close','','닫기')));
 }
 ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
 ACT.resume=()=>closeModal();
+ACT.town=()=>enterVillage();
+ACT.startOver=()=>confirmNewGame();
 ACT.spng=()=>fileIn.click();
 function refreshTitle(){$('#bStart').textContent='START';}
 ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};

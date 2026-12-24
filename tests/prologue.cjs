@@ -12,7 +12,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   };
-  await p.waitForFunction(()=>curScr==='title'&&titleArt.logo.naturalWidth&&titleArt.portal.naturalWidth&&titleArt.heroes?.every(i=>i.naturalWidth===512));
+  await p.waitForFunction(()=>curScr==='title'&&titleReady());
+  // Both painted buttons work, and so does a tap on the picture itself.
+  await tap('bSet');assert.deepEqual(await p.evaluate(()=>[modalOn,!!UI.find('[data-a=town]'),!!UI.find('[data-a=startOver]')]),[true,true,false]);
+  await p.evaluate(()=>UI.click('[data-a=close]'));await p.waitForFunction(()=>!modalOn&&!UI.rect('[data-a=close]'));
+  await p.touchscreen.tap(195,240);await p.waitForFunction(()=>curScr==='prologue');
+  await p.evaluate(()=>showTitle());await p.waitForFunction(()=>UI.rect('bStart'));
   await tap('bStart');
   await p.waitForFunction(()=>curScr==='prologue'&&residentArt.every(img=>img.naturalWidth===512)&&opening.hero.naturalWidth&&Object.values(opening.places).every(img=>img.naturalWidth));
   if(process.env.STORY)await p.screenshot({path:process.env.STORY});
@@ -50,7 +55,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.deepEqual(await p.evaluate(()=>[curScr,S.cls,S.stage]),['game','bard',1]);
   // A new adventure goes back to the village with no save.
   await ui('[data-a=skipCount]');await p.waitForFunction(()=>!modalOn&&S.mode==='play');await ui('#bMenu');await ui('[data-a=saveHome]');
-  await p.waitForFunction(()=>UI.rect('newRun'));await tap('newRun');await ui('[data-a=newg]');
+  await p.waitForFunction(()=>curScr==='title'&&UI.rect('bSet'));await tap('bSet');await ui('[data-a=startOver]');await ui('[data-a=newg]');
   assert.deepEqual(await p.evaluate(()=>[curScr,hasSave()]),['village',false]);
   assert.deepEqual(errors,[]);console.log('Village story, first stroke, walk to the dungeon, hero house and resume OK');
  }finally{await b.close();}

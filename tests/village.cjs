@@ -28,7 +28,7 @@ const assert=require('node:assert/strict');
       await p.mouse.move(r.x+r.width/2,r.y+r.height/2);
       await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();
     };
-    await tap('village');
+    await tap('bSet');await p.waitForFunction(()=>UI.find('[data-a=town]'));await p.evaluate(()=>UI.click('[data-a=town]'));
     await p.waitForFunction(()=>villageStops.every(s=>s.img?.naturalWidth)&&village.hero.naturalWidth===512);
     assert.deepEqual(await p.evaluate(()=>{const d=UI.dpr;UI.dpr=3;const a=[Math.abs(dotSize(96)*3/64-5)<1e-6,dotSize(20)];UI.dpr=1;a.push(dotSize(20));UI.dpr=d;return a;}),[true,64/3,20]);
     await p.waitForFunction(()=>residentArt.every(img=>img.naturalWidth===512&&img.naturalHeight===192));
@@ -139,7 +139,7 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>curScr==='title');
     assert.equal(await saved(),before);
     // Walking into the portal resumes the saved run.
-    await tap('village');
+    await tap('bSet');await p.waitForFunction(()=>UI.find('[data-a=town]'));await p.evaluate(()=>UI.click('[data-a=town]'));
     await p.waitForFunction(()=>curScr==='village'&&village.x<portalX());
     await p.evaluate(()=>{village.x=portalX()-90;});
     await p.keyboard.down('ArrowRight');
