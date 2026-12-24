@@ -1,4 +1,4 @@
-"""Build the eight villager and hero homes in the style of assets/village.
+"""Build the nine villager and hero homes in the style of assets/village.
 
 Needs Pillow and numpy. One art pixel becomes 2x2 image pixels, like the existing
 buildings. Writes assets/village/home_*.webp; run from anywhere.
@@ -651,7 +651,79 @@ def monk():
     return a.save('monk')
 
 
-HOMES = [loen, ethan, lia, sword, mage, bard, rogue, monk]
+def alchemist():
+    """A copper-roofed workshop: goggle windows, a pipe stack and a bubbling still."""
+    copper = '#ffc07a #ee8a3c #bf5a2a #7c3026'.split()
+    acid = '#eaffa0 #b4ea4c #6fbf35 #35803a'.split()
+    glass = '#f4fff0 #cfe8d8 #93b8b4 #5a7a88'.split()
+    a = House(214, 212, 19)
+    f, cx = a.floor, 78
+
+    def bubbles(*spots):
+        for x, y, r in spots:
+            a.form(a.oval(x, y, r+.4), acid, edge=1, lit=1)
+
+    def flask(x, base, r, neck):
+        """A round flask, two thirds full."""
+        y = base - r
+        a.form(a.oval(x, y, r+.4) | a.box(x-3, y-r-neck, x+3, y), glass)
+        full = a.oval(x, y, r-2) & (a.Y > y-r*.35)
+        a.form(full, acid, edge=0)
+        a.flat(a.oval(x, y, r-2) & (a.Y == int(y-r*.35)+1), acid[0])
+        a.flat(a.box(x-r*.55, y-r*.45, x-r*.55+1, y+r*.1), '#ffffff')
+        for dx, dy in ((r*.3, r*.1), (0, r*.45), (-r*.35, r*.4)):
+            a.flat(a.box(round(x+dx), round(y+dy), round(x+dx)+1, round(y+dy)+1), acid[0])
+        a.form(a.box(x-4, y-r-neck-4, x+4, y-r-neck-1), WOOD)
+
+    # Copper stack with a bent cap, puffing green bubbles.
+    a.form(a.box(119, 34, 129, 96), copper)
+    a.form(a.box(119, 28, 144, 38), copper)
+    for m in (a.box(116, 52, 132, 55), a.box(116, 76, 132, 79), a.box(143, 25, 147, 41)):
+        a.form(m, GOLD)
+    bubbles((157, 29, 5), (167, 17, 4), (156, 11, 3))
+
+    a.tiles(a.poly((20, 70), (136, 70), (148, 116), (8, 116)), copper)
+    a.plaster(a.box(16, 116, 140, f-10))
+    a.stones(a.box(14, f-16, 142, f))
+    for x in (17, 139):
+        a.beam(x, 118, x, f-16, 8)
+    a.gable(cx, 42, 52, 118)
+    a.eaves(cx, 38, 52, 112, copper)
+    a.form(a.oval(cx, 30, 6.4), GOLD)
+    a.beam(22, 126, 134, 126, 7)
+    # Goggles.
+    a.form(a.box(cx-30, 92, cx+30, 97), DOOR, 'h')
+    for s in (-1, 1):
+        a.form(a.oval(cx+s*14, 95, 13.4), GOLD)
+        a.ink(a.oval(cx+s*14, 95, 9.6))
+        a.lit(a.oval(cx+s*14, 95, 8.6), (1, 1))
+    a.form(a.box(cx-2, 92, cx+2, 97), GOLD, edge=1)
+    # Door and a window of green light with bottles in front.
+    a.door(48, 27, 42, ramp=copper)
+    hole = a.box(84, 146, 126, 176)
+    a.form(grow(hole, 4), WOOD)
+    a.ink(grow(hole, 1))
+    a.lit(hole, (0, 0))
+    for x, h, r in ((90, 12, acid), (101, 17, PURPLE), (112, 11, RED), (121, 15, acid)):
+        a.form(a.oval(x, 171, 3.5) | a.box(x-1, 175-h, x+1, 171), r, edge=1)
+    a.form(a.box(78, 180, 132, 183), WOOD, 'h')
+    a.lamp(cx-4, 148)
+
+    # Still: a copper boiler on a brick fire, piped into a big flask.
+    x = 164
+    a.stones(a.box(x-13, f-15, x+13, f), CLAY, sh=7, sw=11)
+    a.form(a.arch(x, f, 12, 10), ['#ffe46a', '#ffb02e', '#ee6b26', '#a02d22'])
+    a.form(a.oval(x, f-32, 15, 16) & (a.Y <= f-18), copper)
+    a.form(a.box(x-15, f-34, x+15, f-32), GOLD, edge=1)
+    a.form(a.box(x-4, f-58, x+4, f-49), copper)
+    pipe = a.box(x-4, f-65, x+30, f-59) | a.box(x+25, f-65, x+31, f-38)
+    a.form(pipe, copper)
+    a.form(a.oval(x-1, f-62, 5.4), GOLD)
+    flask(x+28, f, 14, 7)
+    return a.save('alchemist')
+
+
+HOMES = [loen, ethan, lia, sword, mage, bard, rogue, monk, alchemist]
 
 if __name__ == '__main__':
     for build in HOMES:

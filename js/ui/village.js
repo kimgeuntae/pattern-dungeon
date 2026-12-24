@@ -10,6 +10,7 @@ const villageStops=[
   ['home_bard','바드의 집',189,'영웅 교체',()=>heroHome('bard')],
   ['home_rogue','도적의 은신처',150,'영웅 교체',()=>heroHome('rogue')],
   ['home_monk','수도승의 도장',220,'영웅 교체',()=>heroHome('monk')],
+  ['home_alchemist','연금술사의 공방',214,'영웅 교체',()=>heroHome('alchemist')],
   ['inn','달빛 여관',270,'모험 기록',()=>codex()],
   ['shop','잡화점',260,'칭호와 외형',()=>ACT.bookSkins()],
   ['forge','대장간',282,'진화 조합',()=>ACT.bookRecipes()],

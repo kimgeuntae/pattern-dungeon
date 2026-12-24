@@ -53,17 +53,17 @@ const assert=require('node:assert/strict');
       return swap;
     };
     const best=await p.evaluate(()=>localStorage.patternDungeonBestStage);
-    for(const [stage,open] of [[0,[]],[1,['mage','bard']],[10,['mage','bard','rogue','monk']]]){
+    for(const [stage,open] of [[0,[]],[1,['mage','bard']],[10,['mage','bard','rogue','monk']],[15,['mage','bard','rogue','monk','alchemist']]]){
       await p.evaluate(n=>localStorage.setItem('patternDungeonBestStage',n),stage);
-      for(const id of ['loen','ethan','lia','sword','mage','bard','rogue','monk']){
+      for(const id of ['loen','ethan','lia','sword','mage','bard','rogue','monk','alchemist']){
         assert.equal(await openHome('home_'+id),open.includes(id),id+' at stage '+stage);
         await p.evaluate(()=>closeModal());
       }
     }
-    assert.equal(await openHome('home_monk'),true);
+    assert.equal(await openHome('home_alchemist'),true);
     await p.evaluate(()=>UI.click('[data-a=moveIn]'));
-    await p.waitForFunction(()=>!modalOn&&villageHero()==='monk'&&village.hero.src.includes('monk')&&village.hero.complete);
-    assert.equal(await p.evaluate(()=>village.x===villageStop('home_monk').x),true,'stays at the house');
+    await p.waitForFunction(()=>!modalOn&&villageHero()==='alchemist'&&village.hero.src.includes('alchemist')&&village.hero.complete);
+    assert.equal(await p.evaluate(()=>village.x===villageStop('home_alchemist').x),true,'stays at the house');
     assert.equal(await saved(),before);
     await p.evaluate(b=>{
       localStorage.removeItem(HERO_KEY);
