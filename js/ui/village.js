@@ -24,21 +24,31 @@ const residents=[
   ['board','리아','방금 새 의뢰를 붙였어. 잊어버리기 전에 수첩에 적어 둘까?'],
   ['shop','상인 무','등불 아래서 보면 옷감의 빛깔이 더 선명하지. 어울리는 걸 골라 봐.']
 ];
-// Each sheet is 8 frames of 64px across; rows are idle, walk and gesture.
-const RESIDENT_ART=['bran','ethan','loen','mira','lia','mu'],RESIDENT_FPS=[7,10,8];
+// Each sheet is 8 frames of 64px across; rows are idle, walk and, for residents, gesture.
+const RESIDENT_ART=['bran','ethan','loen','mira','lia','mu'],RESIDENT_FPS=[7,16,8];
 const GESTURE_TIME=8/RESIDENT_FPS[2];
 const residentArt=RESIDENT_ART.map(()=>new Image());
 function loadResidents(){
   residentArt.forEach((img,i)=>{if(!img.src)img.src='assets/villagers/motion/'+RESIDENT_ART[i]+'.png?v=6.12';});
 }
+const villageHeroSrc=cls=>'assets/villagers/heroes/'+cls+'.png?v=6.13';
+// Every art pixel covers the same whole number of screen pixels where that stays close to the wanted size.
+function dotSize(want){
+  const unit=64/UI.dpr,size=Math.round(want/unit)*unit;
+  return Math.abs(size-want)<=want*.3?size:want;
+}
 // x is the middle of the sprite and y the ground under its feet.
-function drawResident(c,i,row,t,x,y,size){
-  const img=residentArt[i];
+function drawVillager(c,img,row,t,x,y,size,face=1){
   if(!img.naturalWidth)return;
   if(set.lowStim)row=t=0;
-  c.drawImage(img,Math.floor(t*RESIDENT_FPS[row])%8*64,row*64,64,64,
-    x-Math.round(size/2),Math.round(y-size*59/64),size,size);
+  const snap=v=>Math.round(v*UI.dpr)/UI.dpr;
+  c.save();
+  c.imageSmoothingEnabled=false;
+  c.translate(snap(x),snap(y-size*59/64));c.scale(face,1);
+  c.drawImage(img,Math.floor(t*RESIDENT_FPS[row])%8*64,row*64,64,64,-size/2,0,size,size);
+  c.restore();
 }
+function drawResident(c,i,...at){drawVillager(c,residentArt[i],...at);}
 const villageStop=id=>villageStops.find(s=>s.id===id);
 const residentX=id=>villageStop(id).x+RESIDENT_DX;
 function talkToResident([id,name,line]){
@@ -65,7 +75,7 @@ function enterVillage(){
       stop.img.src='assets/village/'+stop.id+'.webp';
     }
   }
-  village.hero.src='assets/motion/sword.webp?v=6.5';
+  village.hero.src=villageHeroSrc('sword');
   village.width=edge-24;
   village.entering=0;
   // Come back outside the portal, not inside it.
@@ -231,11 +241,9 @@ function drawVillage(c,A,dt){
     c.drawImage(s.img,left,ground-height,Math.round(width),height);
     hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(stops.indexOf(s))});
   }
-  c.save();
-  c.imageSmoothingEnabled=false;
   residents.forEach((r,i)=>{
     const [id,name]=r;
-    const x=Math.round(toX(residentX(id))),size=Math.round(96*scale);
+    const x=Math.round(toX(residentX(id))),size=dotSize(96*scale);
     if(x+size/2<0||x-size/2>w)return;
     const y=ground+12*scale;
     c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,28*scale,5*scale,0,0,Math.PI*2);c.fill();
@@ -250,14 +258,11 @@ function drawVillage(c,A,dt){
     hit({x:A.x+left,y:top,w:Math.min(w,x+size/2)-left,h:size+26,
       key:'npc-'+id,walk:true,click:()=>visitResident(r)});
   });
-  c.restore();
   // Entering: step back into the archway, shrinking and fading out.
-  const e=v.entering,size=scale*(1-.35*e);
-  c.save();c.globalAlpha=1-e;c.translate(toX(v.x),ground+36*scale*(1-e));c.scale(size*v.face,size);
-  c.fillStyle='#180f2877';c.beginPath();c.ellipse(0,0,33,6,0,0,Math.PI*2);c.fill();
-  const frame=set.lowStim?0:Math.floor(UI.t*(walking?12:5))%6;
-  c.imageSmoothingEnabled=false;
-  if(v.hero.naturalWidth)c.drawImage(v.hero,frame*320,walking?320:0,320,320,-62,-94,124,124);
+  const e=v.entering,size=scale*(1-.35*e),heroX=toX(v.x),heroY=ground+36*scale*(1-e);
+  c.save();c.globalAlpha=1-e;
+  c.fillStyle='#180f2877';c.beginPath();c.ellipse(heroX,heroY,28*size,5*size,0,0,Math.PI*2);c.fill();
+  drawVillager(c,v.hero,walking?1:0,UI.t,heroX,heroY,dotSize(96*scale)*(1-.35*e),v.face);
   c.restore();
   c.fillStyle=grad(c,h-110,h,'#10112700','#101127');c.fillRect(0,h-110,w,110);
   text(c,'별빛 마을',mid,33,fnt(19,800),'#ffdf9a','center');

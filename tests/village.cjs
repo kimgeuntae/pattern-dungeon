@@ -29,7 +29,8 @@ const assert=require('node:assert/strict');
       await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();
     };
     await tap('village');
-    await p.waitForFunction(()=>villageStops.every(s=>s.img?.naturalWidth)&&village.hero.naturalWidth);
+    await p.waitForFunction(()=>villageStops.every(s=>s.img?.naturalWidth)&&village.hero.naturalWidth===512);
+    assert.deepEqual(await p.evaluate(()=>{const d=UI.dpr;UI.dpr=3;const a=[Math.abs(dotSize(96)*3/64-5)<1e-6,dotSize(20)];UI.dpr=1;a.push(dotSize(20));UI.dpr=d;return a;}),[true,64/3,20]);
     await p.waitForFunction(()=>residentArt.every(img=>img.naturalWidth===512&&img.naturalHeight===192));
     if(process.env.VILLAGE_PREVIEW)await p.screenshot({path:process.env.VILLAGE_PREVIEW});
     for(const id of ['gate','inn','shop','forge','chapel','board']){

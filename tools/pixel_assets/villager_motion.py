@@ -201,7 +201,7 @@ def frame(name, src, row, f):
         else:
             (px, py), chest, nod, lean = gesture(name, f)
 
-    head = Y < rig['neck'] + bob
+    head = (Y < rig['neck'] + bob) & (X < rig.get('headx', N))
     upper = Y < rig['waist'] + bob
     tx, ty = sway(rig, a, gain)
     hem = ((Y - rig['waist']) / (54 - rig['waist'])).clip(0, 1)

@@ -2,6 +2,11 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.13 — 마을 도트 통일
+- 마을과 프롤로그의 영웅도 주민과 같은 64×64 도트로 그립니다. 전투는 기존 고해상도 시트를 그대로 씁니다.
+- 캐릭터 도트 하나가 항상 같은 수의 화면 픽셀을 차지하도록 정수 배율로 확대합니다. 화면이 작아 크기 차이가 너무 크면 원래 배율을 씁니다.
+- `python3 tools/pixel_assets/village_heroes.py`로 `assets/villagers/heroes` 시트(8열, 대기·걷기 2행)를 다시 만듭니다.
+
 ## v6.12 — 움직이는 주민
 - 마을 주민 여섯 명이 가만히 있을 때 숨을 쉬고 눈을 깜빡입니다. 영웅이 다가오면 한 번, 대화하는 동안에는 계속 고유한 동작을 합니다. 프롤로그에도 같은 그림을 씁니다. 저자극 설정에서는 멈춰 있습니다.
 - `assets/villagers/motion` 시트는 64×64 칸 8열 3행이며 위에서부터 대기, 걷기, 제스처입니다. Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/villager_motion.py`로 다시 만듭니다.

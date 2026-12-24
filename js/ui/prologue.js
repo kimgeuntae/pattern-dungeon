@@ -2,7 +2,7 @@
 let opening=null;
 function beginStory(cls='sword',tutorial=false){
   closeModal();
-  const hero=new Image();hero.src='assets/motion/'+cls+'.webp?v=6.5';
+  const hero=new Image();hero.src=villageHeroSrc(cls);
   loadResidents();
   const places={};
   for(const key of ['inn','board','well','portal']){
@@ -67,17 +67,13 @@ function drawStory(c,A){
     c.fillStyle=i===6?'#4e445f':'#e58539';c.fillRect(x-5,b+2,10,10);
     c.fillStyle=i===6?'#262037':'#fff19b';c.fillRect(x-3,b+3,6,7);
   }
-  const size=Math.round(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23);
+  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23);
   for(const x of [w*.28,w*.72]){
     c.fillStyle='#180e32aa';c.fillRect(x-size*.31,base-3,size*.62,7);
   }
   // The resident gestures while speaking and only listens to the hero's line.
   drawResident(c,npc,speaker===CLS[o.cls].name?0:2,UI.t,Math.round(w*.28),base,size);
-  if(o.hero.naturalWidth){
-    c.save();c.translate(Math.round(w*.72),base);c.scale(-1,1);
-    c.drawImage(o.hero,(set.lowStim?0:Math.floor(UI.t*5)%6)*320,0,320,320,-size*.77,-size*1.18,size*1.54,size*1.54);
-    c.restore();
-  }
+  drawVillager(c,o.hero,0,UI.t+.4,w*.72,base,size,-1);
   if(o.i>=3&&ground>150){
     const cy=Math.round(ground*.56),x=Math.round(mid);
     c.save();c.translate(x,cy);
