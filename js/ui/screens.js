@@ -4,7 +4,6 @@
    controls, banners, notices, tooltip, fade. uiFrame() is called
    once per animation frame from main.js.
    ========================================================= */
-const titleImg=new Image();titleImg.src='assets/title.webp?v=6.2';titleImg.onload=()=>{UIBUS.dirty=true;};
 const HUDI={};
 function hudIcons(){
   if(HUDI.ok||typeof pixIcon!=='function')return;
@@ -50,23 +49,20 @@ const clickReg=id=>()=>{ensureAudio();UIREG[id].dispatch('click',{bubbles:false}
 
 /* ---------- title ---------- */
 function drawTitle(c,A){
-  const im=titleImg,H=UI.H;
-  let ix=A.x,iy=0,iw=A.w,ih=H;
-  if(im.naturalWidth){const s=Math.max(A.w/im.naturalWidth,H/im.naturalHeight);iw=im.naturalWidth*s;ih=im.naturalHeight*s;ix=A.x+(A.w-iw)/2;iy=(H-ih)/2;c.drawImage(im,ix,iy,iw,ih);}
-  c.fillStyle=grad(c,H*.55,H,'rgba(10,12,28,0)','rgba(10,12,28,.92)');c.fillRect(A.x,H*.55,A.w,H*.45);
-  const bw=Math.min(A.w*.74,320),bh=58;
-  /* the cover art has a PLAY plate near the bottom: the start button sits on it */
-  let by=Math.min(iy+ih*.895-bh/2,H-bh-16);
-  const lab=UIREG.bStart.textContent||'모험 시작';
-  shadowed(c,30,0,'rgba(246,197,68,'+(.35+.15*Math.sin(UI.t*2.4))+')',()=>{});
-  button(c,A.x+(A.w-bw)/2,by,bw,bh,lab,'go',clickReg('bStart'),{size:19,weight:800,r:29,key:'bStart'});
-  const nav=[['daily','데일리',clickReg('daily')],['missions','임무',()=>{ensureAudio();missionsModal();}],['map','지도',()=>{ensureAudio();worldMap();}],['codex','도감',clickReg('codex')],['bSet','설정',clickReg('bSet')]];
-  const g2=6,sw=(bw-g2*(nav.length-1))/nav.length,sy=by-14-44;
-  button(c,A.x+(A.w-132)/2,sy-52,132,44,'마을 산책','ghost',enterVillage,{key:'village',r:22});
-  nav.forEach(([id,l,fn],i)=>button(c,A.x+(A.w-bw)/2+i*(sw+g2),sy,sw,44,l,'ghost',fn,{size:13.5,weight:700,r:22,key:id}));
+  const H=UI.H,w=A.w,x=A.x,mid=x+w/2,compact=H<560;
+  const bw=Math.min(w-32,392),left=mid-bw/2;
+  const bh=compact?44:54,by=H-(compact?101:133);
+  drawTitleScene(c,A,by-(compact?8:12));
+  runeFrame(c,x,0,w,H);
+  // Daily, missions, map and codex are opened from their buildings in the village.
+  button(c,left,by,bw,bh,UIREG.bStart.textContent||'모험 시작','go',clickReg('bStart'),{size:18,weight:800,r:5,key:'bStart'});
+  const nav=[['village','마을',enterVillage],['bSet','설정',clickReg('bSet')]];
+  if(hasSave())nav.unshift(['newRun','새 모험',()=>{ensureAudio();confirmNewGame();}]);
+  const g2=6,sw=(bw-g2*(nav.length-1))/nav.length,sy=by+bh+6;
+  nav.forEach(([id,l,fn],i)=>button(c,left+i*(sw+g2),sy,sw,44,l,'ghost',fn,{size:14,weight:700,r:4,key:id}));
   const dm=readMeta(),dd=dailyState(dm),ready=dd.tasks.some(t=>!t.done&&t.p>=DAILY_POOL.find(q=>q.id===t.id).goal);
-  if(ready){c.fillStyle=TH.red;c.beginPath();c.arc(A.x+(A.w-bw)/2+(sw+g2)+sw-8,sy+8,4.5,0,7);c.fill();}
-  text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-12,H-12,fnt(10.5,600),'rgba(255,255,255,.35)','right');
+  if(ready){const i=nav.findIndex(n=>n[0]==='village');c.fillStyle=TH.red;c.beginPath();c.arc(left+i*(sw+g2)+sw-8,sy+8,4.5,0,7);c.fill();}
+  if(!compact)text(c,document.title.replace(/^.*\)\s*/,''),A.x+A.w-22,H-15,fnt(10.5,600),'rgba(255,255,255,.35)','right');
 }
 
 /* ---------- hero select ---------- */

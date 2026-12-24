@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const save={...mkS('mage'),scene:'village',v:2,latestExit:f,stage:f||1,perks:[1],acq:[1],gold:211};
     localStorage.setItem(MAIN_KEY,JSON.stringify(save));
    },floor);
-   await p.reload();
+   await p.reload();await p.evaluate(()=>{UI.click('#bStart');});
    assert.deepEqual(await p.evaluate(()=>[curScr,S.stage,S.cls,S.gold,S.perks,S.scene,!!M]),['game',floor+1,'mage',211,[1],'dungeon',true]);
   }
   await p.evaluate(()=>{S.stage=20;safeRoom();ACT.exchange();ACT.backSafe();ACT.next()});

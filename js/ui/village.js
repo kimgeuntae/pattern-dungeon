@@ -181,7 +181,7 @@ function stepVillage(dt,half){
   v.index=villageStops.reduce((best,s,i)=>gap(s)<gap(villageStops[best])?i:best,0);
 }
 
-function villageSky(c,w,h,ground,x){
+function villageSky(c,w,h,ground,x,moonX=.77,moonY=.27){
   const sky=c.createLinearGradient(0,0,0,ground);
   sky.addColorStop(0,'#141937');sky.addColorStop(1,'#ffc287');
   sky.addColorStop(.44,'#584a91');sky.addColorStop(.75,'#e98585');
@@ -191,7 +191,7 @@ function villageSky(c,w,h,ground,x){
     c.fillStyle=i%3?'#ffe6c180':'#fff1bc';
     c.fillRect(Math.floor(mod(i*137-x*.032,w)),Math.floor((i*53%101)*ground/170),2,2);
   }
-  const mx=Math.round(w*.77-x*.018),my=Math.round(ground*.27);
+  const mx=Math.round(w*moonX-x*.018),my=Math.round(ground*moonY);
   c.fillStyle='#ffe5aa';
   for(let i=-22;i<=22;i+=2){
     const r=2*Math.round(Math.sqrt(484-i*i)/2);

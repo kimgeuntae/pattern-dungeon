@@ -94,11 +94,11 @@ function loop(tm){
 if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle,drawGrid,ACT,S:()=>S,M:()=>M,getModal:()=>({on:modalOn,html:lastHtml}),genPath,okLv,pstat,shape,norm,CLS,EFF,PERKS,inv,fwd,pickLv,eq,runQ,safeRoom,pzOpen,pzAdd,pzFinish,pzAct,getPZ:()=>PZ,removePerk,takePerk,getScreen:()=>curScr,saveRun,loadRun,hasSave,renderEvent,curseModal,victoryModal,chestModal,rewardModal,roomOf,comboMult,limitT});
 fit();
 $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
-  seedRequest='';if(hasSave())openModal('<h2>START</h2><p class="say">진행 중인 런이 있습니다.</p>'+B('cont','','이어하기','go')+B('newg','','새 게임 (기존 런 삭제)')+B('close','','취소'));
-  else showSelect();});
+  seedRequest='';if(hasSave())ACT.cont();
+  else beginStory("sword",true);});
 /* global button click blip for non-modal UI buttons */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
-if(hasSave())ACT.cont();else beginStory("sword",true);
+showTitle();
 requestAnimationFrame(loop);
 $('#hRes').addEventListener('click',()=>{
   if(!S||modalOn||!M||S.mode!=='play')return;
