@@ -26,7 +26,7 @@ function uiFrame(dt){
   c.fillStyle=grad(c,0,UI.H,'#141933','#0d1024');c.fillRect(A.x,0,A.w,UI.H);
   hudIcons();
   if(curScr==='tutorial'){
-    if(art.arenas.naturalWidth){const sw=162*A.w/UI.H;c.imageSmoothingEnabled=false;c.drawImage(art.arenas,132-sw/2,0,sw,162,A.x,0,A.w,UI.H);c.imageSmoothingEnabled=true;}
+    if(art.ruins.naturalWidth)c.drawImage(art.ruins,120,0,300,324,A.x,0,A.w,UI.H);
     if(UI.H>730)for(const [d,col] of [[3,INK],[0,TH.gold]])text(c,'패 턴   던 전',A.x+A.w/2+d,(UI.H-512)/4+d,fnt(28,800),col,'center');
   }else if(curScr==='title')drawTitle(c,A);
   else if(curScr==='village')drawVillage(c,A,dt);
