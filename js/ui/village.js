@@ -12,10 +12,10 @@ const villageStops=[
   ['portal','던전 포탈',184,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
-const village={index:4,x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,hero:new Image()};
+const village={index:4,x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
 const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
 const villageKeys=new Set();
-// Frames in flat/idle.png, left to right across each row.
+// Same order as RESIDENT_ART.
 const residents=[
   ['forge','대장장이 브란','그 망치 자국 보이지? 무기 두 개를 하나로 벼린 자리야. 어떤 조합이 있는지 볼래?'],
   ['chapel','장로 에단','모험을 거듭할수록 손에 익는 기술이 있지. 자네의 숙련도를 살펴볼까?'],
@@ -24,7 +24,21 @@ const residents=[
   ['board','리아','방금 새 의뢰를 붙였어. 잊어버리기 전에 수첩에 적어 둘까?'],
   ['shop','상인 무','등불 아래서 보면 옷감의 빛깔이 더 선명하지. 어울리는 걸 골라 봐.']
 ];
-const residentArt=new Image();
+// Each sheet is 8 frames of 64px across; rows are idle, walk and gesture.
+const RESIDENT_ART=['bran','ethan','loen','mira','lia','mu'],RESIDENT_FPS=[7,10,8];
+const GESTURE_TIME=8/RESIDENT_FPS[2];
+const residentArt=RESIDENT_ART.map(()=>new Image());
+function loadResidents(){
+  residentArt.forEach((img,i)=>{if(!img.src)img.src='assets/villagers/motion/'+RESIDENT_ART[i]+'.png?v=6.12';});
+}
+// x is the middle of the sprite and y the ground under its feet.
+function drawResident(c,i,row,t,x,y,size){
+  const img=residentArt[i];
+  if(!img.naturalWidth)return;
+  if(set.lowStim)row=t=0;
+  c.drawImage(img,Math.floor(t*RESIDENT_FPS[row])%8*64,row*64,64,64,
+    x-Math.round(size/2),Math.round(y-size*59/64),size,size);
+}
 const villageStop=id=>villageStops.find(s=>s.id===id);
 const residentX=id=>villageStop(id).x+RESIDENT_DX;
 function talkToResident([id,name,line]){
@@ -32,14 +46,15 @@ function talkToResident([id,name,line]){
   const stop=villageStop(id);
   haltVillage();
   village.talk=stop;
+  village.gestureAt=UI.t;
   village.face=Math.sign(residentX(id)-village.x)||village.face;
   openModal('<h2>'+name+'</h2><p class="say">'+line+'</p>'+
     B('residentAction','',stop.label,'go')+B('close','','돌아가기'));
 }
-ACT.residentAction=()=>{closeModal();village.talk.action();};
+ACT.residentAction=()=>{const stop=village.talk;closeModal();openStop(stop);};
 
 function enterVillage(){
-  if(!residentArt.src)residentArt.src='assets/villagers/flat/idle.png';
+  loadResidents();
   haltVillage();
   let edge=0;
   for(const stop of villageStops){
@@ -80,7 +95,7 @@ function walkTo(x,then=null){
   village.goal=Math.max(VILLAGE_EDGE,Math.min(portalX(),x));
   village.then=then;
 }
-function openStop(stop){haltVillage();ensureAudio();stop.action();}
+function openStop(stop){haltVillage();village.talk=null;ensureAudio();stop.action();}
 // Tapping a building walks to it; tapping the one the hero stands at opens it.
 function visitStop(i){
   const stop=villageStops[i];
@@ -190,6 +205,11 @@ function drawVillage(c,A,dt){
   const mid=w/2;
   stepVillage(dt,mid/scale);
   const stop=stops[v.index],walking=v.walking,near=nearResident();
+  // Residents greet the hero once on approach and keep gesturing while they talk.
+  if(!modalOn){
+    v.talk=null;
+    if(near!==v.near){v.near=near;v.gestureAt=UI.t;}
+  }
   const toX=x=>mid+(x-v.cam)*scale;
   c.save();c.translate(A.x,0);
   villageSky(c,w,h,ground,v.cam);
@@ -211,28 +231,26 @@ function drawVillage(c,A,dt){
     c.drawImage(s.img,left,ground-height,Math.round(width),height);
     hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(stops.indexOf(s))});
   }
-  if(residentArt.naturalWidth){
-    c.save();
-    c.imageSmoothingEnabled=false;
-    residents.forEach((r,i)=>{
-      const [id,name]=r;
-      const x=Math.round(toX(residentX(id))),size=Math.round(96*scale);
-      if(x+size/2<0||x-size/2>w)return;
-      const y=ground+12*scale;
-      c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,28*scale,5*scale,0,0,Math.PI*2);c.fill();
-      c.drawImage(residentArt,i%3*64,Math.floor(i/3)*64,64,64,
-        x-Math.round(size/2),Math.round(y-size*59/64),size,size);
-      if(r===near||!near&&!walking&&id===stop.id){
-        const top=Math.round(y-size-22);
-        c.fillStyle='#17132be8';c.fillRect(x-42,top,84,22);
-        text(c,name,x,top+11,fnt(12,700),'#ffe39b','center');
-      }
-      const left=Math.max(0,x-size/2),top=y-size-22;
-      hit({x:A.x+left,y:top,w:Math.min(w,x+size/2)-left,h:size+26,
-        key:'npc-'+id,walk:true,click:()=>visitResident(r)});
-    });
-    c.restore();
-  }
+  c.save();
+  c.imageSmoothingEnabled=false;
+  residents.forEach((r,i)=>{
+    const [id,name]=r;
+    const x=Math.round(toX(residentX(id))),size=Math.round(96*scale);
+    if(x+size/2<0||x-size/2>w)return;
+    const y=ground+12*scale;
+    c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,28*scale,5*scale,0,0,Math.PI*2);c.fill();
+    const since=UI.t-v.gestureAt,gesture=v.talk?v.talk.id===id:r===near&&since<GESTURE_TIME;
+    drawResident(c,i,gesture?2:0,gesture?since:UI.t+i*.37,x,y,size);
+    if(r===near||!near&&!walking&&id===stop.id){
+      const top=Math.round(y-size-22);
+      c.fillStyle='#17132be8';c.fillRect(x-42,top,84,22);
+      text(c,name,x,top+11,fnt(12,700),'#ffe39b','center');
+    }
+    const left=Math.max(0,x-size/2),top=y-size-22;
+    hit({x:A.x+left,y:top,w:Math.min(w,x+size/2)-left,h:size+26,
+      key:'npc-'+id,walk:true,click:()=>visitResident(r)});
+  });
+  c.restore();
   // Entering: step back into the archway, shrinking and fading out.
   const e=v.entering,size=scale*(1-.35*e);
   c.save();c.globalAlpha=1-e;c.translate(toX(v.x),ground+36*scale*(1-e));c.scale(size*v.face,size);

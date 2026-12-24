@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.goto(require('node:url').pathToFileURL(process.cwd()+'/index.html').href);
-    await p.evaluate(()=>finishStory());
+    await p.evaluate(()=>{UI.click('#bStart');finishStory();});
     for(const s of ['[data-i=close]','#bMenu','[data-a=saveHome]']){
       await p.waitForFunction(s=>!!UI.find(s),s);
       await p.evaluate(s=>UI.click(s),s);
@@ -30,7 +30,7 @@ const assert=require('node:assert/strict');
     };
     await tap('village');
     await p.waitForFunction(()=>villageStops.every(s=>s.img?.naturalWidth)&&village.hero.naturalWidth);
-    await p.waitForFunction(()=>residentArt.naturalWidth===192);
+    await p.waitForFunction(()=>residentArt.every(img=>img.naturalWidth===512&&img.naturalHeight===192));
     if(process.env.VILLAGE_PREVIEW)await p.screenshot({path:process.env.VILLAGE_PREVIEW});
     for(const id of ['gate','inn','shop','forge','chapel','board']){
       await p.evaluate(id=>visitStop(villageStops.findIndex(s=>s.id===id)),id);
@@ -41,6 +41,25 @@ const assert=require('node:assert/strict');
       await p.waitForFunction(()=>modalOn&&!UI.find('[data-a=residentAction]'));
       await p.evaluate(()=>closeModal());
     }
+    // Residents idle, greet the hero once on approach, and gesture while talking.
+    const row=(id,until)=>p.evaluate(([id,until])=>new Promise(done=>{
+      const i=residents.findIndex(r=>r[0]===id),draw=drawResident,seen=[],end=UI.t+until;
+      drawResident=(...a)=>{
+        if(a[1]===i)seen.push(a[2]);
+        draw(...a);
+        if(UI.t>end){drawResident=draw;done(seen);}
+      };
+    }),[id,until]);
+    await p.evaluate(()=>{village.x=residentX('forge')+90;});
+    assert.ok((await row('forge',.3)).every(r=>r===0),'idle at a distance');
+    await p.evaluate(()=>{village.x=residentX('forge')+20;});
+    const greeting=await row('forge',1.6);
+    assert.ok(greeting.includes(2)&&greeting.at(-1)===0,'greets once');
+    await tap('npc-forge');
+    await p.waitForFunction(()=>modalOn);
+    assert.ok((await row('forge',1.3)).every(r=>r===2),'gestures while talking');
+    if(process.env.TALK_PREVIEW)await p.screenshot({path:process.env.TALK_PREVIEW});
+    await p.evaluate(()=>closeModal());
     // Holding walks freely, not from stop to stop; a quick tap takes one step.
     let from=await x();
     await hold('townRight',500);await still();

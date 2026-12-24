@@ -31,12 +31,12 @@
       "file": "bran.png",
       "walkPxPerCycle": 32
     },
-    "loen": {
-      "file": "loen.png",
-      "walkPxPerCycle": 24
-    },
     "ethan": {
       "file": "ethan.png",
+      "walkPxPerCycle": 24
+    },
+    "loen": {
+      "file": "loen.png",
       "walkPxPerCycle": 32
     },
     "mira": {

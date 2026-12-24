@@ -12,7 +12,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   };
-  await p.waitForFunction(()=>curScr==='prologue'&&opening.cast.naturalWidth&&opening.hero.naturalWidth&&Object.values(opening.places).every(img=>img.naturalWidth));
+  await p.waitForFunction(()=>curScr==='title'&&titleImg.naturalWidth);
+  await tap('bStart');
+  await p.waitForFunction(()=>curScr==='prologue'&&residentArt.every(img=>img.naturalWidth===512)&&opening.hero.naturalWidth&&Object.values(opening.places).every(img=>img.naturalWidth));
   if(process.env.STORY)await p.screenshot({path:process.env.STORY});
   await tap('storyNext');await tap('storyPrev');
   for(let i=0;i<6;i++){
@@ -29,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.waitForFunction(()=>UI.W===320);
   await tap('storySkip');
   await p.waitForFunction(()=>S?.cls==='bard'&&S.mode==='play');
-  await p.reload();
+  await p.reload();await p.evaluate(()=>{UI.click('#bStart');UI.click('[data-a=cont]');});
   assert.deepEqual(await p.evaluate(()=>[curScr,S.cls,S.stage]),['game','bard',1]);
   assert.deepEqual(errors,[]);console.log('Village story, first stroke, new hero and resume OK');
  }finally{await b.close();}

@@ -3,7 +3,7 @@ let opening=null;
 function beginStory(cls='sword',tutorial=false){
   closeModal();
   const hero=new Image();hero.src='assets/motion/'+cls+'.webp?v=6.5';
-  const cast=new Image();cast.src='assets/villagers/flat/idle.png';
+  loadResidents();
   const places={};
   for(const key of ['inn','board','well','portal']){
     const img=new Image();img.src='assets/village/'+key+'.webp';places[key]=img;
@@ -24,7 +24,7 @@ function beginStory(cls='sword',tutorial=false){
     ['portal',5,CLS[cls].name,vow[cls]],
     ['portal',5,'무명','금화의 점을 한 획으로 이으면 문이 열릴 거야. 폐광 10층에서 리아의 수첩을 찾아 줘.']
   ];
-  opening={cls,tutorial,seed:seedRequest,hero,cast,places,scenes,i:0};
+  opening={cls,tutorial,seed:seedRequest,hero,places,scenes,i:0};
   showScreen('prologue');
 }
 function finishStory(){
@@ -71,8 +71,8 @@ function drawStory(c,A){
   for(const x of [w*.28,w*.72]){
     c.fillStyle='#180e32aa';c.fillRect(x-size*.31,base-3,size*.62,7);
   }
-  if(o.cast.naturalWidth)c.drawImage(o.cast,npc%3*64,Math.floor(npc/3)*64,64,64,
-    Math.round(w*.28-size/2),Math.round(base-size*.92),size,size);
+  // The resident gestures while speaking and only listens to the hero's line.
+  drawResident(c,npc,speaker===CLS[o.cls].name?0:2,UI.t,Math.round(w*.28),base,size);
   if(o.hero.naturalWidth){
     c.save();c.translate(Math.round(w*.72),base);c.scale(-1,1);
     c.drawImage(o.hero,(set.lowStim?0:Math.floor(UI.t*5)%6)*320,0,320,320,-size*.77,-size*1.18,size*1.54,size*1.54);

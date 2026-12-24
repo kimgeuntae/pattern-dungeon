@@ -25,10 +25,10 @@ Y, X = np.mgrid[0:N, 0:N]
 RIGS = {
     'bran': dict(legs=[(17, 43, 32, 59), (39, 53, 52, 59)], stride=8, neck=31, waist=41,
                  trail=[], prop=[(9, 4, 28, 20), (9, 20, 23, 25)], hem=0),
-    'loen': dict(legs=[(18, 55, 28, 59), (34, 54, 45, 59)], stride=6, neck=27, waist=40,
+    'ethan': dict(legs=[(18, 55, 28, 59), (34, 54, 45, 59)], stride=6, neck=27, waist=40,
                  trail=[((8, 37, 19, 55), 'right', 2), ((11, 19, 24, 38), 'right', 1)],
                  prop=[(43, 18, 55, 33), (44, 32, 51, 59)], hem=1),
-    'ethan': dict(legs=[(17, 47, 30, 59), (35, 47, 47, 59)], stride=8, neck=28, waist=40,
+    'loen': dict(legs=[(17, 47, 30, 59), (35, 47, 47, 59)], stride=8, neck=28, waist=40,
                   trail=[((8, 31, 17, 54), 'right', 2), ((10, 5, 24, 22), 'right', 2)],
                   prop=[(44, 6, 54, 34), (42, 32, 48, 40), (41, 40, 45, 50)], hem=0),
     'mira': dict(legs=[(20, 54, 29, 59), (36, 55, 47, 59)], stride=6, neck=28, waist=38,
@@ -44,8 +44,8 @@ RIGS = {
 BLINK = {
     'bran': {(34, 18): (33, 18), (35, 18): (33, 18), (36, 18): (33, 18), (35, 19): None,
              (36, 19): None, (40, 18): (39, 18), (40, 19): None},
-    'loen': {(32, 20): None, (32, 21): (31, 21), (33, 21): (31, 21)},
-    'ethan': {(31, 22): (31, 23), (32, 22): (31, 23), (33, 22): (31, 23), (32, 23): None,
+    'ethan': {(32, 20): None, (32, 21): (31, 21), (33, 21): (31, 21)},
+    'loen': {(31, 22): (31, 23), (32, 22): (31, 23), (33, 22): (31, 23), (32, 23): None,
               (33, 23): None, (37, 22): (36, 22), (37, 23): None},
     'lia': {**{(x, 19): (34, 19) for x in (31, 32, 33)},
             **{(x, 20): (34, 20) for x in (31, 32, 33, 37)},
@@ -149,9 +149,9 @@ def gesture(name, f):
     k = [0, .35, .8, 1, 1, .8, .35, 0][f]
     if name == 'bran':    # hoists the hammer, lets it thump back on the shoulder
         return (0, [0, 1, -2, -3, -3, -1, 1, 0][f]), [0, 1, 0, -1, -1, 1, 1, 0][f], 0, 0
-    if name == 'loen':    # taps the staff twice while nodding
+    if name == 'ethan':    # taps the staff twice while nodding
         return (0, [0, -2, -3, 0, -2, -3, 0, 0][f]), 0, [0, 0, 0, 1, 0, 0, 1, 0][f], 0
-    if name == 'ethan':   # spear salute
+    if name == 'loen':   # spear salute
         return (0, -3 * k), -k, 0, 0
     if name == 'mira':    # cheers
         return (0, -4 * k), -k, 0, 0
@@ -179,7 +179,7 @@ def frame(name, src, row, f):
     if row == 'walk':
         gain = 1
         bob = [1, 1, 0, 0][f % 4]
-        nod = [0, 0, 0, -1][f % 4] if name not in ('loen', 'lia') else 0
+        nod = [0, 0, 0, -1][f % 4] if name not in ('ethan', 'lia') else 0
         lean = 1
         py = [0, 1, 0, 0][f % 4]
         near, far = rig['legs']
@@ -196,7 +196,7 @@ def frame(name, src, row, f):
             paste(im, src, b, 0, 0)
         if row == 'idle':
             chest = [0, 0, -1, -1, -1, -1, 0, 0][f]
-            nod = [0, 0, 0, -1, -1, 0, 0, 0][f] if name in ('ethan', 'mira') else 0
+            nod = [0, 0, 0, -1, -1, 0, 0, 0][f] if name in ('loen', 'mira') else 0
             py = [0, 0, 0, 0, -1, -1, 0, 0][f] - chest
         else:
             (px, py), chest, nod, lean = gesture(name, f)
@@ -214,7 +214,7 @@ def frame(name, src, row, f):
     if name == 'bran':  # hammer passes behind the head
         paste(im, src, prop, lean * (row == 'walk'), bob + chest + py)
     paste(im, src, body, dx, dy)
-    if name == 'loen':
+    if name == 'ethan':
         if row == 'walk':  # staff is planted, then carried forward
             px = [2, 1, 0, -1, -2, -1, 1, 2][f]
             py = [0, 0, 0, 0, 0, -2, -3, -1][f] - bob
@@ -231,7 +231,7 @@ def frame(name, src, row, f):
         t = ((Y - 25) / 14).clip(0, 1)
         amp = {'idle': 1, 'walk': 2, 'gesture': 1.6}[row]
         paste(im, src, prop, lean + amp * t * sin(a - .9), bob + chest + py)
-    elif name == 'ethan':
+    elif name == 'loen':
         if row == 'idle':
             py = -chest
         paste(im, src, prop, px, bob + chest + py)
