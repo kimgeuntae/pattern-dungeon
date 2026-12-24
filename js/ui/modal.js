@@ -111,7 +111,6 @@ function layElem(c,n,x,y,w,st,ops,first){
   if(t==='button'){
     if(hasC(n,'rcard'))return layRCard(c,n,x,y,w,st,ops);
     if(hasC(n,'chest'))return layChest(c,n,x,y,w,st,ops);
-    if(hasC(n,'stance'))return layStance(c,n,x,y,w,st,ops);
     return layButton(c,n,x,y,w,st,ops)+(st.noGap?0:8);
   }
   if(hasC(n,'pklist'))return layPerks(c,n,x,y,w,st,ops);
@@ -269,15 +268,6 @@ function layChest(c,n,x,y,w,st,ops){
   h+=chk?36:14;
   ops.push({k:'card',kind:'chest',node:n,x,y,w,h:Math.max(h,150),acc:hasC(n,'rare')?TH.gold:TH.sky,sub,chk:chk&&chk.textContent});
   return Math.max(h,150);
-}
-function layStance(c,n,x,y,w,st,ops){
-  const sub=[],pad=12,cs=64;const cv=n.querySelector('canvas'),sp=n.querySelector('span');
-  if(cv)sub.push({k:'canvas',node:cv,x:x+pad,y:y+pad,w:cs,h:cs,smooth:false,bg:true});
-  const s2={s:13,w:500,col:TH.sub,strong:TH.text,al:'left',lh:1.4,smallBlock:true,inP:false};
-  const hh=sp?layBlock(c,sp,x+pad+cs+12,y+pad,w-pad*2-cs-12,s2,sub):0;
-  const h=Math.max(cs,hh)+pad*2;
-  ops.push({k:'card',kind:'stance',node:n,x,y,w,h,acc:TH.gold,sub});
-  return h+8;
 }
 function layInput(c,n,x,y,w,st,ops){
   const focused=UIBUS.focus===n;

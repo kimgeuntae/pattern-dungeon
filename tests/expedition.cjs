@@ -26,7 +26,6 @@ const ui=async(p,s)=>{await p.waitForFunction(s=>{try{return !!UI.find(s)}catch(
  for(let i=0;i<130;i++){
  const state=await p.evaluate(async()=>{
  if(S.mode==='over')return S.summary.win?'won':'lost';
- if(S.choice){ACT.stance(0);return 'choice'}
  if(S.rw){ACT.rpick(0);ACT.rok();return 'reward'}
  if(S.mode==='play'){S.seq=S.pat.slice();await resolve('hit');}
  return S.mode;

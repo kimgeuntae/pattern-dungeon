@@ -18,7 +18,7 @@ function initAdventure(config){
   const seed=config.seed||Math.floor(Math.random()*0xffffffff).toString(36).toUpperCase().padStart(7,'0');
   Object.assign(S,{seed,rng:seedOf(seed),daily:config.daily||'',bolts:0,trace:[],seenBuilds:[],lastStrike:null,
     metrics:{hits:0,misses:0,guards:0,breaks:0,ms:0,max:0,points:0,hands:{},trials:{},lastMiss:null},
-    talks:{},errands:{},chapters:[],stance:'base',hintCount:0});
+    talks:{},errands:{},chapters:[],hintCount:0});
 }
 function recordAttempt(command){
   const stats=S.metrics,ok=command.kind==='hit';

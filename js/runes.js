@@ -77,7 +77,6 @@ function recentAttack(){
     (a.hands.map(handName).join(' · ')||'기본')+'</div><small>기본 '+a.base+' · 콤보 ×'+a.combo.toFixed(2)+
     ' · 속도 ×'+a.speed.toFixed(2)+' · 문양 ×'+a.pattern.toFixed(2)+'<br>장비 ×'+a.weapon.toFixed(2)+
     ' · 강화 ×'+a.bonus.toFixed(2)+' · 치명 ×'+a.critical.toFixed(2)+' · 저항 ×'+a.resist.toFixed(2)+
-    (a.stance==='risk'?'<br>강공 ×1.32':a.stance==='gold'?'<br>비술 +12G':'')+
     '<br>기본 배율 상한 4.5배 · 최종 피해는 보호막과 남은 HP 반영</small></article>';
 }
 function showBuild(back='resume'){
@@ -113,7 +112,7 @@ function showBattleInfo(){
   openModal('<h2>전투 정보</h2>'+B('resume','','계속하기','go')+
     '<h3>얻은 퍽 '+S.perks.length+' / '+MAXPERK+'</h3>'+perkRows()+
     '<h3>'+K.name+'</h3>'+stats(mine)+'<p class="sm">'+K.res+'</p>'+
-    '<h3>'+(M.kr||M.name)+'</h3>'+stats(foe)+
+    '<h3>'+(M.kr||M.name)+'</h3>'+stats(foe)+(M.boss?'<p class="sm">'+bossClue()+'</p>':'')+
     (extra.length?'<h3>유물 · 저주 · 임시 효과</h3>'+extra.map(([a,b])=>'<article><b>'+a+'</b><div>'+b+'</div></article>').join(''):'')+
     '<h3>최근 공격</h3>'+recentAttack()+B('recipes','','퍽 조합 보기'));
 }
@@ -131,66 +130,6 @@ function drawTrail(cv,path){
     c.fillRect(x-r,y-r+u,r*2,r*2-u*2);c.fillRect(x-r+u,y-r,r*2-u*2,r*2);
   }
 }
-function advanceChoice(){
-  const phase=M.boss&&M.phase!==M.seenPhase;
-  M.seenPhase=M.phase;
-  const checkpoint=Math.floor(S.combo/5);
-  const bonus=checkpoint>(M.comboGate||0);
-  if(bonus)M.comboGate=checkpoint;
-  return !S.blockRound&&S.Es.length===1&&((S.stage>=2&&S.rounds===1)||phase||bonus);
-}
-function prepareChoice(){
-  const forbidden=S.frozen.concat(S.curse),hard=Math.min(6,S.lv+1);
-  const candidates=[];
-  for(let i=0;i<8;i++){
-    const path=genPath(hard,forbidden);
-    if(path&&!eq(path,S.pat))candidates.push(path);
-  }
-  if(!candidates.length)return false;
-  const risk=candidates.sort((a,b)=>b.length-a.length)[0];
-  S.choice=[
-    {id:'base',name:'정석',path:S.pat,lv:S.lv,fx:S.fxs,limit:S.limit,description:'기본 시간 · 안정적인 공격'},
-    {id:'risk',name:'강공',path:risk,lv:hard,fx:S.fxs,limit:Math.max(3.5,S.limit*.8),description:'시간 단축 · 피해 +32%'}
-  ];
-  if(!S.fxs.length&&S.stage>=3){
-    const target=candidates[candidates.length-1];
-    const special=rand(2)?'MIRROR':'REVERSE';
-    S.choice.push({id:'gold',name:'비술',path:target,lv:hard,fx:[special],limit:S.limit,description:(special==='MIRROR'?'좌우 반전':'역순')+' · 성공 +12G'});
-  }
-  S.mode='choose';saveRun();renderChoice();return true;
-}
-function renderChoice(){
-  const cards=S.choice.map((choice,i)=>{
-    const hidden=choice.fx.some(f=>f==='MEMORY'||f==='DARKNESS');
-    const hands=hidden?'잠긴 문양':families([choice.path]).map(handName).join(' · ')||'기본';
-    return B('stance','data-i="'+i+'"','<canvas width="84" height="84"></canvas><span><b>'+choice.name+
-      ' · '+choice.path.length+'점 · '+choice.limit.toFixed(1)+'초</b><small>'+choice.description+
-      '</small><small class="runeNames">'+hands+'</small></span>','stance');
-  }).join('');
-  const portrait=PIXMON.indexOf(M.sid);
-  openModal((!M.boss&&portrait>=0?'<canvas id="portrait" width="68" height="68"></canvas>':'')+'<h2>'+S.stage+'층 · 공격 패턴 선택</h2><p class="sm">'+M.kr+' · '+(bossClue()||'선택한 문양이 이번 공격에 적용됩니다.')+
-    '</p>'+cards+'<p class="footnote">선택하는 동안 시간은 흐르지 않습니다.</p>');
-  const face=$('#portrait');
-  if(face){
-    const sheet=portrait<6?'beasts':'depths';
-    withArt(sheet,()=>atlas(face.getContext('2d'),sheet,portrait%6,0,0,68));
-  }
-  mbox.querySelectorAll('.stance canvas').forEach((cv,i)=>{
-    const a=S.choice[i];
-    drawTrail(cv,a.fx.some(f=>f==='MEMORY'||f==='DARKNESS')?[]:inv(a.path,a.fx));
-  });
-}
-ACT.stance=i=>{
-  const cho=S.choice?.[+i];
-  if(!cho||S.mode!=='choose')return;
-  closeModal();S.stance=cho.id;S.lv=cho.lv;S.fxs=cho.fx;S.limit=cho.limit;
-  S.pat=S.Es[0]=cho.path;
-  S.show=S.shownL[0]=inv(cho.path,cho.fx);
-  S.hist[0]=keyOf(cho.path);S.fxHist[0]=cho.fx.slice();
-  if(S.gold1>=0)S.gold1=cho.path[rand(cho.path.length)];
-  S.choice=null;startClock();
-};
 function bossClue(){
-  if(!M.boss)return '';
   return ['교차로 방패를 깨세요.','얼음점을 피하고 독 공격을 막으세요.','기억과 역순에 대비하세요.','체력이 낮아지면 광폭화합니다.','저주점을 피하세요.','네 턴마다 체력을 회복합니다.','12턴 이후 강공격이 강해집니다.','교차로 방패를 깨세요.','반전과 회전을 구분하세요.','두 가지 특수 규칙을 경계하세요.'][(M.k-1)%10];
 }

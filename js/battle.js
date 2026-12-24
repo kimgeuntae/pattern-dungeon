@@ -213,8 +213,6 @@ function nextPattern(){
   newRound();
   S.seq=[];S.res=null;S.drag=false;S.ptr=null;S.auto=0;S.bad=false;S.rhythmBad=false;S.hide=false;S.dark=false;S.lastBeep=false;S.tapT=0;
   S.limit=limitT()*(S.fxs.includes('DOUBLE')?2:1);
-  S.stance='base';
-  if(advanceChoice()&&prepareChoice())return;
   startClock();
 }
 function startClock(){
@@ -559,7 +557,6 @@ async function success(cur,kind){
   S.stepSh=null;
   const hpBefore=M.hp,hands=families(S.Es),rune=runeEffects(sh,hands);
   S.command.elapsedRatio=ratio;
-  if(S.stance==='gold'){S.gold+=12;rune.proc.push('+12G');}
   const full=S.cr>=3,prevC=S.combo;
   S.combo+=(P(52)&&roll()<pr(.15))?2:1;
   S.fightBest=Math.max(S.fightBest||0,S.combo);S.succ++;S.life=(S.life||0)+1;
@@ -626,7 +623,7 @@ async function success(cur,kind){
   X={crit:forced||roll()<ch};
   const K=X.crit?(P(35)?1.75:1.5):1;
   const A=atkE(),W=Wmult();
-  let D=Math.max(1,Math.round(A*Math.min(C0*V*P0*W*Q*K,4.5)*R*(S.stance==='risk'?1.32:1)));
+  let D=Math.max(1,Math.round(A*Math.min(C0*V*P0*W*Q*K,4.5)*R));
   S.firstHit=false;
   // ----- display -----
   fl(gr,120,58,{size:10,col:PC.gold,life:1.2,pop:gr==='PERFECT!!'});
@@ -665,7 +662,7 @@ async function success(cur,kind){
   if(M.hp>0&&dbl>0){fl('DOUBLE!',120,80,{size:7,col:PC.cream,life:1});await runAttack(cur,'hit',dbl);if(!alive())return;}
   if(M.hp>0&&co>0){await coop(cur,co);if(!alive())return;}
   for(const e of ex){if(M.hp<=0)break;await sleep(110);if(!alive())return;doExtra(e);}
-  recordStrike({grade:gr,damage:hpBefore-M.hp,crit:K>1,hands,base:A,combo:C0,speed:V,pattern:P0,weapon:W,bonus:Q,critical:K,resist:R,stance:S.stance});
+  recordStrike({grade:gr,damage:hpBefore-M.hp,crit:K>1,hands,base:A,combo:C0,speed:V,pattern:P0,weapon:W,bonus:Q,critical:K,resist:R});
   // ----- status & class effects -----
   if(M.shield&&sh.cr){M.shield=false;fl('SHIELD BREAK!',MX,GROUND-M.h-26,{size:7,col:PC.ice,life:1.2});}
   if(M.hp>0){

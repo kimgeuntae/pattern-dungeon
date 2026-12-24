@@ -138,7 +138,8 @@ function restoreBattle(saved){
   }
 
 
-  if(S.choice)return renderChoice();
+  // Saves made on the old pattern choice screen continue with the basic pattern.
+  if(S.choice){S.choice=null;startClock();return recoveryCountdown();}
   if(S.mode==='reveal')S.revealUntil=now+saved.ms;
   else{S.mode='play';S.t0=now+saved.ms-S.limit*1000;}
   updateHUD();recoveryCountdown();
