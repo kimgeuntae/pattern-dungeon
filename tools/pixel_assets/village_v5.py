@@ -6,8 +6,7 @@ that characters share the background's light instead of looking pasted on.
 Nothing is traced from any game; every sprite is built from shapes here.
 
 Run from the project root:  python3 tools/pixel_assets/village_v5.py
-Outputs: assets/walk.png (9 x 19 cells of 48x64), assets/props.png, assets/ashfall.webp
-Sources: tools/pixel_assets/src/ashfall_src.webp, src/props_src.png
+Outputs: assets/walk.png (9 x 19 cells of 48x64)
 """
 import math, os, sys
 from PIL import Image, ImageFilter, ImageChops
@@ -201,6 +200,9 @@ def figure(st, d, f, battle=None):
             if front: p.poly([(hx_ - 5, hy + 1), (hx_ + 5, hy + 1), (hx_ + 3, hy + 8), (hx_, hy + 10), (hx_ - 3, hy + 8)], st['beard'], shade='vert')
             else: p.poly([(hx_ - 1, hy + 1), (hx_ + 5, hy + 1), (hx_ + 4, hy + 8), (hx_ + 1, hy + 9)], st['beard'], shade='vert')
             if front: p.px(hx_, hy + 4, 'ink')
+            for dx in ((-2, 2) if front else (3,)):
+                p.px(hx_ + dx, hy, 'ink')
+                p.px(hx_ + dx, hy + 1, 'ink')
         if hs == 'bald' or hm is None and hs != 'topknot':
             return
         if hs == 'topknot':
@@ -211,6 +213,11 @@ def figure(st, d, f, battle=None):
             p.ellipse(hx_, hy - 2, 6, 5, 'steel')
             p.rect(hx_ - 6, hy - 1, 13 if not side else 11, 2, 'steel', bevel=False)
             p.line(hx_ - (0 if side else 0), hy - 8, hx_ - (1 if side else 0), hy - 10, 'coat', w=2)
+            if not back:
+                start = hx_ - 4 if front else hx_
+                p.line(start, hy + 1, hx_ + 4, hy + 1, 'ink')
+                for dx in ((-2, 2) if front else (3,)):
+                    p.px(hx_ + dx, hy + 1, 'eyeC')
             return
         long_ = hs == 'long'
         if back:
@@ -298,7 +305,7 @@ def figure(st, d, f, battle=None):
                 hx_, hy = hand_f
                 p.line(hx_ + 1, hy - 1, hx_ + 1, hy + 9, 'wood', w=2); p.rect(hx_ - 2, hy + 8, 7, 4, 'stone')
         elif pr == 'book':
-            if stage == 'front' and front:
+            if stage == 'front' and not back:
                 hx_, hy = hand_f
                 p.rect(hx_ - 4, hy - 4, 6, 7, 'coat'); p.line(hx_ - 4, hy - 4, hx_ - 4, hy + 2, 'gold')
         elif pr == 'lantern':
@@ -436,9 +443,5 @@ def props_regrade(src):
 
 if __name__ == '__main__':
     root = os.getcwd()
-    srcd = os.path.join(os.path.dirname(__file__), 'src')
     walk_sheet().save(os.path.join(root, 'assets/walk.png'), optimize=True)
-    bg = grade(Image.open(os.path.join(srcd, 'ashfall_src.webp')))
-    bg.save(os.path.join(root, 'assets/ashfall.webp'), quality=88, method=6)
-    props_regrade(Image.open(os.path.join(srcd, 'props_src.png')).convert('RGBA')).save(os.path.join(root, 'assets/props.png'), optimize=True)
     print('ok')
