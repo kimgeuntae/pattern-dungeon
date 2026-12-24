@@ -226,7 +226,6 @@ function startClock(){
   updateHUD();
 }
 const thName=()=>{const t=S.threat;return t>=100?'ABYSS':t>=75?'NIGHTMARE':t>=50?'CURSED':t>=25?'DANGER':'SAFE';};
-let hudPerkKey=null;
 /* floors left until the next boss room (boss every 5F); 0 = this floor is the boss */
 const bossLeft=()=>(5-S.stage%5)%5;
 function updateHUD(){

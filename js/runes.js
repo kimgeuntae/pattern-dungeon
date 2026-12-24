@@ -137,7 +137,11 @@ function renderChoice(){
   const portrait=PIXMON.indexOf(M.sid);
   openModal((!M.boss&&portrait>=0?'<canvas id="portrait" width="68" height="68"></canvas>':'')+'<h2>'+S.stage+'층 · 공격 패턴 선택</h2><p class="sm">'+M.kr+' · '+(bossClue()||'선택한 문양이 이번 공격에 적용됩니다.')+
     '</p>'+cards+'<p class="footnote">선택하는 동안 시간은 흐르지 않습니다.</p>');
-  if($('#portrait'))atlas($('#portrait').getContext('2d'),portrait<6?'beasts':'depths',portrait%6,0,0,68);
+  const face=$('#portrait');
+  if(face){
+    const sheet=portrait<6?'beasts':'depths';
+    withArt(sheet,()=>atlas(face.getContext('2d'),sheet,portrait%6,0,0,68));
+  }
   mbox.querySelectorAll('.stance canvas').forEach((cv,i)=>{
     const a=S.choice[i];
     drawTrail(cv,a.fx.some(f=>f==='MEMORY'||f==='DARKNESS')?[]:inv(a.path,a.fx));

@@ -224,7 +224,19 @@ function stepVillage(dt,half){
   v.index=villageStops.reduce((best,s,i)=>gap(s)<gap(villageStops[best])?i:best,0);
 }
 
+const skyArt={key:'',cv:document.createElement('canvas')};
+// The sky is hundreds of whole-pixel blocks. Repaint it only when it scrolls or the layout changes.
 function villageSky(c,w,h,ground,x,moonX=.77,moonY=.27){
+  const sw=Math.ceil(w),sh=Math.ceil(h),at=Math.round(x*2)/2,key=[sw,sh,ground,at,moonX,moonY].join();
+  if(skyArt.key!==key){
+    skyArt.key=key;
+    if(skyArt.cv.width!==sw||skyArt.cv.height!==sh){skyArt.cv.width=sw;skyArt.cv.height=sh;}
+    paintSky(skyArt.cv.getContext('2d'),sw,sh,ground,at,moonX,moonY);
+  }
+  const smooth=c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled=false;c.drawImage(skyArt.cv,0,0);c.imageSmoothingEnabled=smooth;
+}
+function paintSky(c,w,h,ground,x,moonX,moonY){
   const sky=c.createLinearGradient(0,0,0,ground);
   sky.addColorStop(0,'#141937');sky.addColorStop(1,'#ffc287');
   sky.addColorStop(.44,'#584a91');sky.addColorStop(.75,'#e98585');

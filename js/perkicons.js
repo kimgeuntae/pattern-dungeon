@@ -97,7 +97,7 @@ function drawPerkBadge(c,id,S0){
   const g=PG[m[0]],s=Math.max(1,Math.floor((S0-6*u)/10)),off=Math.floor((S0-8*s)/2);
   spr(c,g,off,off,s,false,null,false,{a:PC[m[1]]||m[1],b:PC[m[2]]||m[2],w:PC.cream});
 }
-const PIMG={},PCV={};
+const PCV={};
 /* perk badge as an off-page canvas (drawn on the UI canvas) */
 function perkCanvas(id){
   if(PCV[id])return PCV[id];
@@ -105,7 +105,4 @@ function perkCanvas(id){
   drawPerkBadge(cv.getContext('2d'),id,56);
   return PCV[id]=cv;
 }
-function perkImg(id){return PIMG[id]||(PIMG[id]=perkCanvas(id).toDataURL());}
-/* dialogs describe perk icons with markup; ui/modal.js draws them and shows the tooltip */
-const perkTag=(id,cls)=>'<button type="button" class="pk'+(cls?' '+cls:'')+'" data-perk="'+id+'" aria-label="'+PERKS[id-1].name+'"></button>';
 function pixIcon(key,size,pal){const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;const s=Math.floor(size/10);spr(c,PG[key],s,s,s,false,null,false,pal);return cv.toDataURL();}

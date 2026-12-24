@@ -146,6 +146,9 @@ ACT.retryStroke=()=>{
 ACT.reportBack=()=>reportModal(viewedReport.r,viewedReport.past);
 ACT.shareResult=()=>{
   const {r}=viewedReport;
+  withArt('party',()=>shareCard(r));
+};
+function shareCard(r){
   const cv=document.createElement('canvas');cv.width=720;cv.height=920;
   const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
   c.fillStyle=PC.navyD;c.fillRect(0,0,720,920);
@@ -162,7 +165,7 @@ ACT.shareResult=()=>{
   recordLines(r).forEach(([k,v],i)=>{label(k,68,462+i*45,27,PC.parch,'left');label(String(v),650,462+i*45,28,PC.cream,'right');});
   label('kimgeuntae.github.io/pattern-dungeon',360,882,22,PC.gold);
   const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='pattern-'+r.seed+'.png';a.click();
-};
+}
 function codex(){
   const book=readBook();
   openModal('<h2>모험 도감</h2>'+recHtml()+

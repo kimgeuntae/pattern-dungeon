@@ -17,7 +17,6 @@ const DIFF=['EASY','NORMAL','HARD','CRITICAL','EXPERT','NIGHTMARE','ABYSS'];
 const DCOL=[PC.leaf,PC.ice,PC.gold,PC.ember,PC.crimson,PC.violet,PC.cream];
 /* v5.1 gentler curve: each tier arrives later and patterns grow slowly */
 const LMIN=[1,4,8,13,20,30,40],LEN=[[3,4],[4,4],[4,5],[5,6],[5,7],[6,8],[7,9]];
-const SPZ=[0,1,2,4,6,7,8],SPH=[1,4,7,3,5];
 function pstat(p){
   let kn=0,cr=0,dg=0;
   for(let i=1;i<p.length;i++){if(isKnight(p[i-1],p[i]))kn++;const u=pt(p[i-1]),v=pt(p[i]);if(Math.abs(u[0]-v[0])===1&&Math.abs(u[1]-v[1])===1)dg++;}

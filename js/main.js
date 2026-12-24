@@ -1,5 +1,4 @@
 /* ---------- Buttons / settings (v3.3: in-game controls live in the ☰ menu) ---------- */
-let hiddenAt=0;
 /* off-page file picker for custom PNG sprites (opens the OS dialog only) */
 const fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/png,image/*';
 fileIn.addEventListener('change',e=>{

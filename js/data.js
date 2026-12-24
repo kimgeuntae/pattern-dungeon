@@ -11,13 +11,7 @@ function randomUnit(r){
   t^=t+Math.imul(t^(t>>>7),t|61);
   return ((t^(t>>>14))>>>0)/4294967296;
 }
-let rngScope=null;
-function withRng(scope,fn){
-  const prev=rngScope;
-  rngScope=scope;
-  try{return fn();}finally{rngScope=prev;}
-}
-const roll=()=>rngScope?randomUnit(rngScope):S&&S.seed?randomUnit(S):Math.random();
+const roll=()=>S&&S.seed?randomUnit(S):Math.random();
 const rand=n=>Math.floor(roll()*n);
 const visualRand=n=>Math.floor(Math.random()*n);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

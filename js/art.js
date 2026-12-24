@@ -1,16 +1,20 @@
 // The original canvas sprites are a fallback for atlases that fail, not for ones still loading.
 const art={};
-for(const key of ['heroes','party','ruins','lords','champions','beasts','depths']){
-  const img=new Image();
+function loadArt(key){
+  const img=art[key]=new Image();
   img.src='assets/'+key+'.webp?v=6.2';
-  art[key]=img;
-  img.onload=()=>{
-    if(key==='heroes'&&curScr==='sel')buildCards();
-  };
+  return img;
+}
+// Battle floors and hero select need these at once. The rest load on first use.
+loadArt('ruins');loadArt('heroes');
+// One-off drawings run now or once the atlas settles.
+function withArt(key,fn){
+  const img=art[key]||loadArt(key);
+  if(img.complete)fn();else img.onload=img.onerror=fn;
 }
 function atlas(c,key,index,x,y,size){
-  const img=art[key];
   if(index<0)return false;
+  const img=art[key]||loadArt(key);
   if(!img.complete)return true;
   if(!img.naturalWidth)return false;
   const side=img.naturalWidth/3;

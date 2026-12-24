@@ -8,17 +8,6 @@ function txt(c,s,x,y,size,col,al){
   for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]])c.fillText(s,Math.round(x)+a,Math.round(y)+b);
   c.fillStyle=col;c.fillText(s,Math.round(x),Math.round(y));
 }
-/* HP bar: ink outline, gloss line, white/yellow ghost gauge that trails ~0.3s */
-function hpBar(c,x,y,w,v,ghost,max,col){
-  c.fillStyle=PC.ink;c.fillRect(x-2,y-2,w+4,11);
-  c.fillStyle=PC.navyD;c.fillRect(x,y,w,7);
-  const r=Math.max(0,Math.min(1,v/max)),g=Math.max(r,Math.min(1,ghost/max));
-  c.fillStyle=PC.gold;c.fillRect(x,y,Math.round(w*g),7);
-  c.fillStyle=PC.cream;c.fillRect(Math.round(x+w*r),y,Math.max(0,Math.round(w*g)-Math.round(w*r)>0?1:0),7);
-  c.fillStyle=col;c.fillRect(x,y,Math.round(w*r),7);
-  c.fillStyle='rgba(14,11,22,.35)';c.fillRect(x,y+5,Math.round(w*r),2);
-  c.fillStyle='rgba(255,250,235,.75)';c.fillRect(x+1,y+1,Math.max(0,Math.round(w*r)-2),1);
-}
 function drawWall(c,tm){
   c.fillStyle=PC.ink;c.fillRect(-12,-12,BW+24,GROUND+12);
   const sh=[PC.oakD,PC.oakD,PC.oakD];
@@ -139,23 +128,47 @@ function drawImpact(c){
     c.strokeStyle=s.col;c.lineWidth=4;c.stroke();c.strokeStyle=PC.cream;c.lineWidth=1.5;c.stroke();c.restore();
   });
 }
+let boardCv=null;
+const orbCv=new Map();
+function pixelCanvas(w,h,paint){
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  paint(cv.getContext('2d'));return cv;
+}
+function boardArt(){
+  return boardCv||=pixelCanvas(GS,GS,c=>{
+    // Slate masonry with staggered seams and turquoise inlay.
+    c.fillStyle='#101323';c.fillRect(0,0,GS,GS);
+    for(let j=0;j<10;j++)for(let i=-1;i<6;i++){
+      const x=i*108+(j%2)*54,y=j*60;
+      c.fillStyle=['#21223b','#1c2036','#192037'][(i+2*j+3)%3];
+      c.fillRect(x,y,106,58);
+      c.fillStyle='#30334a';c.fillRect(x,y,106,3);
+      c.fillStyle='#282e46';c.fillRect(x+12,y+10,14,4);
+    }
+    c.fillStyle='#323d50';
+    for(const x of [197,403])for(const y of [208,392]){
+      c.fillRect(x-4,y-12,8,24);c.fillRect(x-12,y-4,24,8);
+      c.fillStyle='#617578';c.fillRect(x-4,y-4,8,8);c.fillStyle='#323d50';
+    }
+  });
+}
+/* chunky pixel orb: ink rim, body, top highlight, bottom shadow (6px pixel grid) */
+function orbArt(rim,low,core){
+  const key=rim+low+core;
+  if(!orbCv.has(key))orbCv.set(key,pixelCanvas(108,108,c=>{
+    const m=54;
+    pixDisc(c,m,m+4,46,PC.ink);
+    pixDisc(c,m,m,46,PC.ink);
+    pixDisc(c,m,m,40,rim);
+    pixDisc(c,m,m+3,31,low);
+    pixDisc(c,m,m,28,core);
+    c.fillStyle='rgba(242,227,192,.55)';c.fillRect(m-24,m-33,12,6);c.fillRect(m-30,m-27,6,6);
+  }));
+  return orbCv.get(key);
+}
 function drawGrid(tm){
   const c=gx;
-  c.clearRect(0,0,GS,GS);
-  // Slate masonry with staggered seams and turquoise inlay.
-  c.fillStyle='#101323';c.fillRect(0,0,GS,GS);
-  for(let j=0;j<10;j++)for(let i=-1;i<6;i++){
-    const x=i*108+(j%2)*54,y=j*60;
-    c.fillStyle=['#21223b','#1c2036','#192037'][(i+2*j+3)%3];
-    c.fillRect(x,y,106,58);
-    c.fillStyle='#30334a';c.fillRect(x,y,106,3);
-    c.fillStyle='#282e46';c.fillRect(x+12,y+10,14,4);
-  }
-  c.fillStyle='#323d50';
-  for(const x of [197,403])for(const y of [208,392]){
-    c.fillRect(x-4,y-12,8,24);c.fillRect(x-12,y-4,24,8);
-    c.fillStyle='#617578';c.fillRect(x-4,y-4,8,8);c.fillStyle='#323d50';
-  }
+  c.drawImage(boardArt(),0,0);
   c.lineCap='round';c.lineJoin='round';
   drawGridCombo(c);
   const gt=(s,x,y,sz,col,al)=>{c.font=Math.round(sz*1.35)+'px '+FONT;c.textAlign=al||'center';c.textBaseline='middle';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle=PC.ink;c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);};
@@ -208,13 +221,7 @@ function drawGrid(tm){
   for(let i=0;i<9;i++){
     const d=DP(i),on=S.seq&&S.seq.includes(i),fz=S.frozen&&S.frozen.includes(i),cu=S.curse&&S.curse.includes(i);
     c.save();
-    /* chunky pixel orb: ink rim, body, top highlight, bottom shadow (6px pixel grid) */
-    pixDisc(c,d.x,d.y+4,46,PC.ink);
-    pixDisc(c,d.x,d.y,46,PC.ink);
-    pixDisc(c,d.x,d.y,40,fz?PC.ice:cu?PC.violet:on?col:'#c18a52');
-    pixDisc(c,d.x,d.y+3,31,fz?PC.navy:cu?PC.ink:on?'#127672':'#704238');
-    pixDisc(c,d.x,d.y,28,fz?PC.navy:cu?PC.navyD:on?'#168886':'#182536');
-    c.fillStyle='rgba(242,227,192,.55)';c.fillRect(Math.round(d.x-24),Math.round(d.y-33),12,6);c.fillRect(Math.round(d.x-30),Math.round(d.y-27),6,6);
+    c.drawImage(orbArt(fz?PC.ice:cu?PC.violet:on?col:'#c18a52',fz?PC.navy:cu?PC.ink:on?'#127672':'#704238',fz?PC.navy:cu?PC.navyD:on?'#168886':'#182536'),d.x-54,d.y-54);
     if(fz||cu){c.strokeStyle=fz?PC.cream:PC.cream;c.lineWidth=5;c.beginPath();c.moveTo(d.x-12,d.y-12);c.lineTo(d.x+12,d.y+12);c.moveTo(d.x+12,d.y-12);c.lineTo(d.x-12,d.y+12);c.stroke();}
     if(S.gold1===i){c.strokeStyle=PC.gold;c.lineWidth=5;c.beginPath();c.arc(d.x,d.y,52+Math.sin(tm/150)*2,0,7);c.stroke();}
     c.restore();
