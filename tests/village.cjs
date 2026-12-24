@@ -34,7 +34,7 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>residentArt.every(img=>img.naturalWidth===512&&img.naturalHeight===192));
     if(process.env.VILLAGE_PREVIEW)await p.screenshot({path:process.env.VILLAGE_PREVIEW});
     for(const id of ['gate','inn','shop','forge','chapel','board']){
-      await p.evaluate(id=>visitStop(villageStops.findIndex(s=>s.id===id)),id);
+      await p.evaluate(id=>{const s=villageStop(id);village.x=s.x+s.w;visitStop(villageStops.indexOf(s));},id);
       await p.waitForFunction(()=>village.x===villageStops[village.index].x);
       await tap('npc-'+id);
       await p.waitForFunction(()=>!!UI.find('[data-a=residentAction]'));
@@ -42,6 +42,34 @@ const assert=require('node:assert/strict');
       await p.waitForFunction(()=>modalOn&&!UI.find('[data-a=residentAction]'));
       await p.evaluate(()=>closeModal());
     }
+    // Every home opens; a hero's home swaps the hero, but only once that hero is unlocked.
+    const openHome=async id=>{
+      await p.evaluate(id=>{const s=villageStop(id);village.x=s.x;},id);
+      await p.waitForFunction(id=>villageStops[village.index].id===id&&!nearResident(),id);
+      if(process.env.HOME_PREVIEW)await p.screenshot({path:process.env.HOME_PREVIEW+id+'.png'});
+      await tap('townAction');
+      await p.waitForFunction(()=>modalOn);
+      const swap=await p.evaluate(()=>!!UI.find('[data-a=moveIn]'));
+      return swap;
+    };
+    const best=await p.evaluate(()=>localStorage.patternDungeonBestStage);
+    for(const [stage,open] of [[0,[]],[1,['mage','bard']],[10,['mage','bard','rogue','monk']]]){
+      await p.evaluate(n=>localStorage.setItem('patternDungeonBestStage',n),stage);
+      for(const id of ['loen','ethan','lia','sword','mage','bard','rogue','monk']){
+        assert.equal(await openHome('home_'+id),open.includes(id),id+' at stage '+stage);
+        await p.evaluate(()=>closeModal());
+      }
+    }
+    assert.equal(await openHome('home_monk'),true);
+    await p.evaluate(()=>UI.click('[data-a=moveIn]'));
+    await p.waitForFunction(()=>!modalOn&&villageHero()==='monk'&&village.hero.src.includes('monk')&&village.hero.complete);
+    assert.equal(await p.evaluate(()=>village.x===villageStop('home_monk').x),true,'stays at the house');
+    assert.equal(await saved(),before);
+    await p.evaluate(b=>{
+      localStorage.removeItem(HERO_KEY);
+      if(b===undefined)localStorage.removeItem('patternDungeonBestStage');else localStorage.patternDungeonBestStage=b;
+      enterVillage();
+    },best);
     // Residents idle, greet the hero once on approach, and gesture while talking.
     const row=(id,until)=>p.evaluate(([id,until])=>new Promise(done=>{
       const i=residents.findIndex(r=>r[0]===id),draw=drawResident,seen=[],end=UI.t+until;
@@ -74,6 +102,7 @@ const assert=require('node:assert/strict');
     assert.ok(from-await x()>60);
     assert.equal(await p.evaluate(()=>village.face),-1);
     // The left end stops the hero and the camera; the camera also stops before the portal.
+    await p.evaluate(()=>{village.x=VILLAGE_EDGE+500;});
     await p.keyboard.down('ArrowLeft');
     await p.waitForFunction(()=>village.x===VILLAGE_EDGE,null,{timeout:15000});
     await p.keyboard.up('ArrowLeft');
