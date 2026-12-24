@@ -9,6 +9,7 @@ const villageStops=[
   ['well','별빛 우물',102,'별 보상',()=>worldMap()],
   ['potions','물약 상점',200,'패턴 족보',()=>ACT.bookHands()],
   ['chapel','빛의 성당',244,'숙련도',()=>ACT.bookTrials()],
+  ['home','영웅의 집',270,'영웅 선택',()=>showSelect()],
   ['portal','던전 포탈',184,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
@@ -31,6 +32,13 @@ const residentArt=RESIDENT_ART.map(()=>new Image());
 function loadResidents(){
   residentArt.forEach((img,i)=>{if(!img.src)img.src='assets/villagers/motion/'+RESIDENT_ART[i]+'.png?v=6.12';});
 }
+const HERO_KEY='patternDungeonHero',STORY_KEY='patternDungeonStorySeen',STROKE_KEY='patternDungeonFirstStroke';
+// The hero picked at the house, who walks the village and starts the next run.
+function villageHero(){
+  const k=hasLS?localStorage.getItem(HERO_KEY):null;
+  return k&&Object.hasOwn(CLS,k)&&!clsLocked(k)?k:'sword';
+}
+const strokeDone=()=>rdo(STROKE_KEY)||getBestStage()>0;
 const villageHeroSrc=cls=>'assets/villagers/heroes/'+cls+'.png?v=6.13';
 // Every art pixel covers the same whole number of screen pixels where that stays close to the wanted size.
 function dotSize(want){
@@ -64,6 +72,8 @@ function talkToResident([id,name,line]){
 ACT.residentAction=()=>{const stop=village.talk;closeModal();openStop(stop);};
 
 function enterVillage(){
+  closeModal();
+  S=null;M=null;SKEY=MAIN_KEY;projs.length=0;
   loadResidents();
   haltVillage();
   let edge=0;
@@ -75,7 +85,7 @@ function enterVillage(){
       stop.img.src='assets/village/'+stop.id+'.webp';
     }
   }
-  village.hero.src=villageHeroSrc('sword');
+  village.hero.src=villageHeroSrc(villageHero());
   village.width=edge-24;
   village.entering=0;
   // Come back outside the portal, not inside it.
@@ -97,9 +107,21 @@ function enterPortal(){
   village.entering=.01;
 }
 function startDungeon(){
-  if(hasSave())ACT.cont();
-  else showSelect();
+  const run=readSnapshot(),hero=villageHero();
+  if(!run)return strokeDone()?newRun():firstStroke();
+  if(run.cls===hero)return ACT.cont();
+  // The saved run belongs to another hero: ask before replacing it.
+  village.entering=0;
+  village.x=portalX()-90;
+  openModal('<h2>던전 포탈</h2><p>'+CLS[run.cls].name+'의 '+run.stage+'층 모험이 남아 있습니다.</p>'+
+    B('cont','',CLS[run.cls].name+' 모험 이어하기','go')+B('newRun','',CLS[hero].name+' 새 모험 (기존 모험 삭제)')+B('close','','돌아가기'));
 }
+function newRun(){
+  closeModal();
+  SKEY=MAIN_KEY;
+  newGame(villageHero(),null,{seed:seedRequest});
+}
+ACT.newRun=newRun;
 function walkTo(x,then=null){
   if(modalOn||village.entering)return;
   village.goal=Math.max(VILLAGE_EDGE,Math.min(portalX(),x));
@@ -211,7 +233,7 @@ function villageSky(c,w,h,ground,x,moonX=.77,moonY=.27){
 }
 function drawVillage(c,A,dt){
   const v=village,stops=villageStops,w=A.w,h=UI.H;
-  const scale=Math.max(.2,Math.min(w/370,(h-144)/390,1.32)),ground=Math.round(h-116-44*scale);
+  const scale=Math.max(.2,Math.min(w/370,(h-144)/390,2.2)),ground=Math.round(h-116-44*scale);
   const mid=w/2;
   stepVillage(dt,mid/scale);
   const stop=stops[v.index],walking=v.walking,near=nearResident();
@@ -269,14 +291,19 @@ function drawVillage(c,A,dt){
   text(c,(v.index+1)+' / '+stops.length,w-18,33,fnt(13,700),'#eee2ff','right');
   stops.forEach((s,i)=>{
     c.fillStyle=i===v.index?'#ffdd80':'#ffffff55';
-    c.fillRect(mid+(i-4.5)*14-4,56,8,4);
+    c.fillRect(mid+(i-(stops.length-1)/2)*14-4,56,8,4);
   });
+  if(!strokeDone()&&!hasSave()){
+    const nudge=set.lowStim?0:Math.round(3*Math.sin(UI.t*5));
+    text(c,'오른쪽 끝 던전까지 걸어가세요  ▶',mid+nudge,82,fnt(14,700),'#fff1bc','center');
+  }
   text(c,near?near[1]:stop.name,mid,h-87,fnt(17,800),'#fff1cc','center');
   c.restore();
   button(c,A.x+12,10,68,44,'타이틀','ghost',showTitle,{key:'townExit',size:13});
+  const bar=Math.min(w,460),left=A.x+(w-bar)/2;
   for(const d of [-1,1]){
-    button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
+    button(c,left+(d<0?16:bar-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
       {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE,r:16}).down=()=>nudgeVillage(d);
   }
-  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
+  button(c,left+84,h-65,bar-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',r:16});
 }

@@ -18,7 +18,7 @@ function settingsModal(){
   const tg=k=>B('stog','data-i="'+k+'"',SETL[k][0]+'<b class="'+(SETL[k][1](set[k])==='ON'?'g':'bad')+'">'+SETL[k][1](set[k])+'</b>');
   openModal('<h2>'+(inGame?'PAUSE':'Settings')+'</h2>'+(inGame?'<p class="sm">일시정지 중 · 제한 시간이 멈춰 있습니다</p>'+B('resume','','계속하기','go'):'')+
     '<div class="setg">'+tg('num')+tg('mute')+tg('noShake')+tg('lowStim')+'</div>'+
-    B('spng','','PNG 스프라이트 불러오기')+
+    (inGame?'':B('spng','','PNG 스프라이트 불러오기'))+
     (inGame?B('build','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+B('rst','','처음부터 다시 시작','bad'):'<h3>기록</h3>'+recHtml())+
     (inGame?'':B('close','','닫기')));
 }
@@ -27,12 +27,13 @@ ACT.resume=()=>closeModal();
 ACT.spng=()=>fileIn.click();
 function refreshTitle(){$('#bStart').textContent='START';}
 ACT.cont=()=>{closeModal();if(!loadRun())showTitle();};
-ACT.newg=()=>showSelect();
+ACT.newg=()=>{clearSave();enterVillage();};
+ACT.newgNo=()=>{seedRequest='';closeModal();};
 function confirmNewGame(){
-  openModal('<h2>새 모험</h2><p>영웅 선택 시 기존 일반 모험이 교체됩니다.</p>'+B('newg','','영웅 선택','go')+B('home','','취소'));
+  openModal('<h2>새 모험</h2><p>진행 중인 일반 모험을 지우고 마을에서 새로 시작합니다.</p><p class="sm">영웅은 던전 포탈 옆 영웅의 집에서 고릅니다.</p>'+B('newg','','새로 시작','go')+B('newgNo','','취소'));
 }
 ACT.saveHome=()=>{saveRun();if(S&&!S.saveFail&&hasLS)showTitle();};
-$('#daily').onclick=dailyMenu;$('#codex').onclick=codex;$('#backTitle').onclick=showTitle;
+$('#daily').onclick=dailyMenu;$('#codex').onclick=codex;$('#backTitle').onclick=()=>enterVillage();
 $('#bMenu').addEventListener('click',()=>{ensureAudio();sfx.click();if(!modalOn&&S&&['play','reveal'].includes(S.mode))settingsModal();});
 $('#bSet').addEventListener('click',()=>{ensureAudio();sfx.click();settingsModal();});
 applySet();
@@ -95,7 +96,8 @@ if(globalThis.__hook)globalThis.__hook({newGame,resolve,finish,update,drawBattle
 fit();
 $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
   seedRequest='';if(hasSave())ACT.cont();
-  else beginStory("sword",true);});
+  else if(rdo(STORY_KEY))enterVillage();
+  else beginStory();});
 /* global button click blip for non-modal UI buttons */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
 showTitle();

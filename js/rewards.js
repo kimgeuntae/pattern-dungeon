@@ -332,8 +332,8 @@ Object.assign(ACT,{
   },
   curse:i=>{const c=S.cursePick[i];if(!c)return;takeCurse(c);S.cursePick=null;sfx.warn();updateHUD();runQ();},
   endless:()=>{advance();},
-  retry:()=>{closeModal();showSelect();},
-  yes:()=>{closeModal();clearSave();if(S.daily){showTitle();dailyMenu();}else showSelect();},
+  retry:()=>enterVillage(),
+  yes:()=>{closeModal();clearSave();if(S.daily){showTitle();dailyMenu();}else enterVillage();},
   no:()=>{closeModal();}
 });
 function takePerk(p){

@@ -21,20 +21,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert.deepEqual(await p.evaluate(()=>[opening.i,!!S,hasSave()]),[i,false,false]);
    await tap('storyNext');
   }
-  await p.waitForFunction(()=>curScr==='tutorial'&&UI.find('[data-i=close]'));
+  // The story ends on the street: nothing starts until the hero walks into the portal.
+  await p.waitForFunction(()=>curScr==='village'&&villageStops[village.index].id==='board');
+  assert.deepEqual(await p.evaluate(()=>[villageHero(),clsLocked('mage'),clsLocked('bard'),hasSave()]),['sword',true,true,false]);
+  await p.evaluate(()=>showSelect());
+  assert.equal(await p.evaluate(()=>UI.find('[data-k=bard]')),null);
+  await p.evaluate(()=>UI.click('#backTitle'));
+  await p.waitForFunction(()=>curScr==='village');
+  await p.keyboard.down('ArrowRight');
+  await p.waitForFunction(()=>curScr==='tutorial'&&UI.find('[data-i=close]'),null,{timeout:20000});
+  await p.keyboard.up('ArrowRight');
   await p.evaluate(()=>UI.click('[data-i=close]'));
-  await p.waitForFunction(()=>S?.mode==='play');
+  await p.waitForFunction(()=>S?.mode==='play'&&S.cls==='sword');
   const ui=async s=>{await p.waitForFunction(k=>UI.find(k),s);await p.evaluate(k=>UI.click(k),s);};
-  for(const s of ['#bMenu','[data-a=saveHome]'])await ui(s);
-  await p.waitForFunction(()=>UI.rect('newRun'));await tap('newRun');
-  for(const s of ['[data-a=newg]','[data-k=bard]'])await ui(s);
-  assert.deepEqual(await p.evaluate(()=>[opening.cls,readSnapshot().cls]),['bard','sword']);
-  await p.setViewportSize({width:320,height:568});
-  await p.waitForFunction(()=>UI.W===320);
-  await tap('storySkip');
+  await ui('#bMenu');
+  assert.equal(await p.evaluate(()=>UI.find('[data-a=spng]')||null),null);
+  await ui('[data-a=saveHome]');
+  // After the first adventure the house opens; another hero's run is not replaced without asking.
+  await p.evaluate(()=>{sto('patternDungeonBestStage',1);enterVillage();village.x=villageStop('home').x;});
+  await p.waitForFunction(()=>villageStops[village.index].id==='home');
+  await tap('townAction');
+  await ui('[data-k=bard]');
+  assert.deepEqual(await p.evaluate(()=>[curScr,villageHero(),readSnapshot().cls]),['village','bard','sword']);
+  await p.evaluate(()=>startDungeon());
+  await ui('[data-a=newRun]');
   await p.waitForFunction(()=>S?.cls==='bard'&&S.mode==='play');
   await p.reload();await p.evaluate(()=>{UI.click('#bStart');});
   assert.deepEqual(await p.evaluate(()=>[curScr,S.cls,S.stage]),['game','bard',1]);
-  assert.deepEqual(errors,[]);console.log('Village story, first stroke, new hero and resume OK');
+  // A new adventure goes back to the village with no save.
+  await ui('[data-a=skipCount]');await p.waitForFunction(()=>!modalOn&&S.mode==='play');await ui('#bMenu');await ui('[data-a=saveHome]');
+  await p.waitForFunction(()=>UI.rect('newRun'));await tap('newRun');await ui('[data-a=newg]');
+  assert.deepEqual(await p.evaluate(()=>[curScr,hasSave()]),['village',false]);
+  assert.deepEqual(errors,[]);console.log('Village story, first stroke, walk to the dungeon, hero house and resume OK');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -15,7 +15,7 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   // The UI is one canvas: buttons are pressed through the UI test API, the attack with real touches.
   const tap=async s=>{await page.waitForFunction(s=>{try{return !!UI.find(s)}catch(e){return false}},s);await page.evaluate(s=>UI.click(s),s);};
   await page.goto(url,{waitUntil:'domcontentloaded'});console.log(await page.title());
-  await page.evaluate(()=>{UI.click('#bStart');finishStory();});
+  await page.evaluate(()=>{UI.click('#bStart');finishStory();startDungeon();});
   await page.waitForFunction(()=>curScr==='tutorial'&&mbox.querySelector('#pzc')?._scr);
   await page.waitForTimeout(400);
   if(process.env.INTRO)await page.screenshot({path:process.env.INTRO,scale:'css'});
@@ -34,7 +34,7 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   await page.waitForFunction(()=>UI.bar.left>0);
   await tap('#bMenu');
   let before=await snapshot();
-  for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[390,844]]){
+  for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[768,1024],[1024,768],[1440,900],[1920,1080],[390,844]]){
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>UI.W===innerWidth&&UI.H===innerHeight);
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
@@ -44,7 +44,9 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
     assert(r.width===r.height&&r.y+r.height<=height+.5&&r.x>=0&&r.x+r.width<=width+.5);
     assert(r.y>=bar.y+bar.height&&menu.x+menu.width<=width+.5);
     const scene=await rect('battle');
-    if(height>width){
+    assert(scene.x>=0&&scene.x+scene.width<=width+.5&&scene.y+scene.height<=height+.5);
+    if(width>height)assert(scene.x+scene.width<r.x&&r.width>=height*.55);
+    if(height>width&&width<=460){
       assert(scene.width/scene.height>=221/170&&scene.width/scene.height<=241/170);
       assert(scene.y+scene.height<=bar.y&&scene.width>=width*.84);
       assert(r.width>=width*.73&&r.width<=width*.93);

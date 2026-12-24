@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href,{waitUntil:'domcontentloaded'});
-  await page.evaluate(()=>{UI.click('#bStart');finishStory();});
+  await page.evaluate(()=>{UI.click('#bStart');finishStory();startDungeon();});
   await page.waitForFunction(()=>UI.find('[data-i=close]'));
   await page.evaluate(()=>{
    UI.click('[data-i=close]');

@@ -50,6 +50,7 @@ function dailySetup(day){
   return {daily:day,seed,cls:classes[seedOf(seed)%classes.length],perk:[1,4,6,16,22,26,28,34][seedOf(day+'bonus')%8]};
 }
 function dailyMenu(){
+  if(clsLocked('mage'))return openModal('<h2>오늘의 폐광</h2><p>검사와 함께 첫 모험을 마치면 도전할 수 있습니다.</p>'+B('close','','돌아가기','go'));
   const today=dayKey(),setup=dailySetup(today),book=readBook(),best=book.daily[today];
   const saved=readSnapshot(DAILY_KEY);
   openModal('<h2>오늘의 폐광</h2><p class="sm">'+today+' · 한국 시간 자정 갱신</p>'+
@@ -200,11 +201,11 @@ let seedRequest='';
 ACT.seedEntry=()=>{
   openModal('<h2>시드 모험</h2><p class="sm">같은 시드와 직업으로 같은 출발 조건에서 플레이합니다. 선택에 따라 결과가 달라집니다.</p>'+
     '<input id="seedInput" autocomplete="off" maxlength="16" placeholder="영문·숫자 1~16자" aria-label="모험 시드">'+
-    '<p id="seedError" role="status"></p>'+B('seedGo','','직업 선택','go')+B('codex','','돌아가기'));
+    '<p id="seedError" role="status"></p>'+B('seedGo','','마을에서 출발','go')+B('codex','','돌아가기'));
 };
 ACT.seedGo=()=>{
   const seed=$('#seedInput').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{1,16}$/.test(seed)){$('#seedError').textContent='영문과 숫자로 1~16자까지 입력하세요.';return;}
   seedRequest=seed;
-  if(hasSave())confirmNewGame();else showSelect();
+  if(hasSave())confirmNewGame();else enterVillage();
 };

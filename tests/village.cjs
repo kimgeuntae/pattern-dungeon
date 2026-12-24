@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.goto(require('node:url').pathToFileURL(process.cwd()+'/index.html').href);
-    await p.evaluate(()=>{UI.click('#bStart');finishStory();});
+    await p.evaluate(()=>{UI.click('#bStart');finishStory();startDungeon();});
     for(const s of ['[data-i=close]','#bMenu','[data-a=saveHome]']){
       await p.waitForFunction(s=>!!UI.find(s),s);
       await p.evaluate(s=>UI.click(s),s);
@@ -116,9 +116,9 @@ const assert=require('node:assert/strict');
     await p.keyboard.down('ArrowRight');
     await p.waitForFunction(()=>curScr==='game'&&!!S);
     await p.keyboard.up('ArrowRight');
-    // Without a save it opens the hero select.
-    await p.evaluate(()=>{showTitle();localStorage.removeItem('patternDungeonActiveRunV32');enterVillage();village.x=portalX()-90;visitStop(villageStops.length-1);});
-    await p.waitForFunction(()=>curScr==='sel');
+    // Without a save the picked hero starts a new run.
+    await p.evaluate(()=>{showTitle();clearSave();sto('patternDungeonBestStage',1);localStorage.setItem(HERO_KEY,'mage');enterVillage();village.x=portalX()-90;visitStop(villageStops.length-1);});
+    await p.waitForFunction(()=>curScr==='game'&&S?.cls==='mage');
     assert.deepEqual(errors,[]);
     console.log('Village navigation and save preservation passed');
   }finally{await browser.close();}
