@@ -54,9 +54,15 @@ function drawTitle(c,A){
     c.fillRect(Math.round(X(x)),Math.round(Y(560-age*190)),s,s);
   }
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  const put=(img,y)=>c.drawImage(img,A.x+L.mid-img.naturalWidth*u/2,y,img.naturalWidth*u,img.naturalHeight*u);
-  put(titleArt.logo,L.logo);
-  put(titleArt.tap,L.tap-titleArt.tap.naturalHeight*u/2+Math.sin(t*2.4)*Math.max(4,7*u));
+  // Title, subtitle and TAP TO START float one after another, like a slow wave.
+  const float=(img,sy,sh,y,lag)=>{
+    const w=img.naturalWidth;
+    c.drawImage(img,0,sy,w,sh,A.x+L.mid-w*u/2,y+Math.sin(t*2-lag)*Math.max(3,7*u),w*u,sh*u);
+  };
+  const logo=titleArt.logo,tap=titleArt.tap,cut=247;
+  float(logo,0,cut,L.logo,0);
+  float(logo,cut,logo.naturalHeight-cut,L.logo+cut*u,.5);
+  float(tap,0,tap.naturalHeight,L.tap-tap.naturalHeight*u/2,1);
   c.restore();
   titleButton(c,A,titleArt.start,'bStart',L.mid-(L.low?205*u:0),L.start,u,start);
   titleButton(c,A,titleArt.settings,'bSet',L.mid+(L.low?225*u:0),L.set,u,clickReg('bSet'));
