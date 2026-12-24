@@ -86,6 +86,37 @@ function showBuild(back='resume'){
     recipeList()+B(back,'','돌아가기','go'));
 }
 ACT.build=()=>showBuild();
+// The three pips in the HUD: owned perks first, then the state of this battle.
+const INTENT_KR={ATTACK:'공격',HEAVY:'강공격',CURSE:'저주',DEFEND:'방어',HEAL:'회복',CHARGING:'힘 모으는 중'};
+function perkRows(){
+  if(!S.perks.length)return '<p class="sm">아직 얻은 퍽이 없습니다. 전투에서 이기면 보상으로 얻습니다.</p>';
+  return S.perks.map(id=>{
+    const p=PERKS[id-1],e=evolutionOf(id),n=e?e.ids.filter(P).length:0;
+    return '<article class="perk" data-perk="'+id+'"><div><b>'+p.name+'</b> <span style="color:'+RARC[p.g]+'">'+GNAME[p.g]+'</span></div><div>'+p.d+'</div>'+
+      (e?'<small style="color:'+e.color+'">'+e.name+' '+(n===3?'진화 완료':n+'/3')+'</small>':'')+'</article>';
+  }).join('');
+}
+ACT.info=()=>showBattleInfo();
+ACT.recipes=()=>showBuild('info');
+function showBattleInfo(){
+  const K=CLS[S.cls],stats=rows=>'<div class="stats">'+rows.map(([a,b])=>'<span>'+a+'</span><b>'+b+'</b>').join('')+'</div>';
+  const mine=[['체력',Math.ceil(S.hp)+' / '+S.maxHp],['공격력',atkE()+' (최대 '+atkCap()+')'],['보호막',S.shield],['콤보',S.combo+' (이번 모험 최고 '+Math.max(S.runBest||0,S.fightBest||0)+')'],
+    ['제한 시간',S.limit.toFixed(1)+'초'],[K.name+' 자원',S.cr+' / 3']];
+  const foe=[['다음 행동',INTENT_KR[M.intent]||'공격'],['행동까지',Math.max(0,M.turn)+'턴']],hurt=intentDmg(M.intent);
+  if(hurt)foe.push(['예상 피해',hurt]);
+  const state=[M.sh>0&&'보호막 '+M.sh,M.burn>0&&'화상 '+M.burn,M.poison>0&&'독 '+M.poison,M.shield&&'교차 없는 공격 -30%',M.vuln&&'받는 피해 +10%'].filter(Boolean);
+  if(state.length)foe.push(['상태',state.join(' · ')]);
+  const bt=S.battleTmp||{},extra=RELICS.filter(r=>S.rel[r.id]).map(r=>[r.t+(S.rel[r.id]>1?' ×'+S.rel[r.id]:''),r.d])
+    .concat(CURSES.filter(c=>S.curses.includes(c.id)).map(c=>[c.t,c.g+' / '+c.c]));
+  if(bt.atk)extra.push(['날카로운 칼날','이번 전투 피해 +8%']);
+  if(bt.glyph)extra.push(['문양 공명','이번 전투 교차·나이트 피해 +8%']);
+  openModal('<h2>전투 정보</h2>'+B('resume','','계속하기','go')+
+    '<h3>얻은 퍽 '+S.perks.length+' / '+MAXPERK+'</h3>'+perkRows()+
+    '<h3>'+K.name+'</h3>'+stats(mine)+'<p class="sm">'+K.res+'</p>'+
+    '<h3>'+(M.kr||M.name)+'</h3>'+stats(foe)+
+    (extra.length?'<h3>유물 · 저주 · 임시 효과</h3>'+extra.map(([a,b])=>'<article><b>'+a+'</b><div>'+b+'</div></article>').join(''):'')+
+    '<h3>최근 공격</h3>'+recentAttack()+B('recipes','','퍽 조합 보기'));
+}
 
 function drawTrail(cv,path){
   const c=cv.getContext('2d'),side=cv.width,unit=side/3;

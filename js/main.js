@@ -103,7 +103,4 @@ $('#bStart').addEventListener('click',()=>{ensureAudio();sfx.ok();
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pbtn,#bMenu,#vbtns button');if(b&&!b.disabled&&!b.closest('#mbox')){ensureAudio();}},true);
 showTitle();
 requestAnimationFrame(loop);
-$('#hRes').addEventListener('click',()=>{
-  if(!S||modalOn||!M||S.mode!=='play')return;
-  openModal('<h2>'+CLS[S.cls].name+' · '+S.cr+'/3</h2><p>'+CLS[S.cls].res+'</p><p>공격력 '+atkE()+' · 보호막 '+S.shield+'</p>'+B('resume','','계속하기','go'));
-});
+$('#hRes').addEventListener('click',()=>{ensureAudio();sfx.click();if(S&&M&&!modalOn&&['play','reveal'].includes(S.mode))showBattleInfo();});

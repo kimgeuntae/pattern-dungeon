@@ -218,7 +218,10 @@ function layCardBox(c,n,x,y,w,st,ops,li){
   const pad=14,sub=[];
   const s2=Object.assign({},st,{al:'left',s:13.5,smallBlock:true,inP:false});
   let h=pad;
-  if(hasC(n,'hand')){
+  if(hasC(n,'perk')){
+    const bs=40;sub.push({k:'badge',id:+n.attrs['data-perk'],x:x+pad,y:y+h,w:bs,h:bs});
+    h+=Math.max(bs,layBlock(c,n,x+pad+bs+12,y+h,w-pad*2-bs-12,Object.assign({},s2,{strong:TH.text}),sub))+pad;
+  }else if(hasC(n,'hand')){
     const cv=n.querySelector('canvas'),d=n.querySelector('div');
     const cs=64;if(cv)sub.push({k:'canvas',node:cv,x:x+pad,y:y+h,w:cs,h:cs,smooth:true,bg:true});
     const hh=d?layBlock(c,d,x+pad+cs+12,y+h,w-pad*2-cs-12,s2,sub):0;
@@ -366,6 +369,7 @@ function drawOps(c,ops,ox,oy,clip){
       drawOps(c,o.ops,ox,oy,clip);done();continue;
     }
     if(o.k==='card'){drawCard(c,o,X,Y,ox,oy,clip);continue;}
+    if(o.k==='badge'){c.imageSmoothingEnabled=false;c.drawImage(perkCanvas(o.id),X,Y,o.w,o.h);c.imageSmoothingEnabled=true;continue;}
     if(o.k==='perk'){
       const n=o.node,r=mkScroll(hit({x:X,y:Y,w:o.w,h:o.h,clip,key:n,perk:o.id,click:()=>clickNode(n)}));
       const s=regState(r);n._scr={x:X,y:Y,w:o.w,h:o.h};

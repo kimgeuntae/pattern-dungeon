@@ -32,6 +32,12 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   await page.waitForFunction(()=>curScr==='game'&&S.stage===1&&S.mode==='play');
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.patternDungeonActiveRunV32));
   await page.waitForFunction(()=>UI.bar.left>0);
+  // The three pips open perks and battle facts, and the clock stops meanwhile.
+  await tap('#hRes');
+  const info=await page.evaluate(()=>[modalOn,mbox.querySelectorAll('article.perk').length===S.perks.length,mbox.textContent.includes('다음 행동')]);
+  assert.deepEqual(info,[true,true,true]);
+  await tap('[data-a=recipes]');await tap('[data-a=info]');
+  await tap('[data-a=resume]');await page.waitForFunction(()=>!modalOn);
   await tap('#bMenu');
   let before=await snapshot();
   for(const [width,height] of [[320,568],[360,640],[375,667],[412,915],[440,956],[844,390],[768,1024],[1440,900],[1920,1080],[390,844]]){
