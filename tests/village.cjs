@@ -191,6 +191,25 @@ const assert=require('node:assert/strict');
         :m.naturalWidth!==Math.ceil(i.naturalWidth/2)*LIGHT_PANELS||m.naturalHeight!==Math.ceil(i.naturalHeight/2);
     }).map(i=>i.src)),[]);
     assert.ok(await p.evaluate(()=>litSprite(lit[0],1)!==lit[0]&&litSprite(lit[0],1)!==litSprite(lit[0],-1)&&litSprite(lit[0],1)===litSprite(lit[0],.99)));
+    // Enter and Escape work the town dialogs.
+    await p.evaluate(()=>{enterVillage();townMenu();});
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await p.evaluate(()=>[modalOn,curScr]),[false,'village']);
+    await p.evaluate(()=>{clearSave();village.x=portalX();enterPortal();});
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await p.evaluate(()=>[modalOn,village.x===portalX()-90,village.entering]),[false,true,0]);
+    await p.evaluate(()=>{sto(STROKE_KEY,1);village.x=portalX();enterPortal();});
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>curScr==='game'&&!!S);
+    // Deleting a run needs a click, and a seed lasts for one run.
+    await p.evaluate(()=>{enterVillage();seedRequest='SAME';confirmNewGame();});
+    await p.keyboard.press('Enter');
+    assert.deepEqual(await p.evaluate(()=>[modalOn,hasSave()]),[true,true]);
+    await p.evaluate(()=>{UI.click('[data-a=newg]');newRun();});
+    assert.deepEqual(await p.evaluate(()=>[S.seed,seedRequest]),['SAME','']);
+    await p.evaluate(()=>{ACT.yes();newRun();});
+    assert.notEqual(await p.evaluate(()=>S.seed),'SAME');
+    await p.evaluate(()=>enterVillage());
     // Moving props sit inside their building, on whole dots, and stand still in low stimulation mode.
     assert.deepEqual(await p.evaluate(()=>Object.entries(PROPS).flatMap(([id,list])=>{
       const img=villageStop(id)?.img;

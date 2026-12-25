@@ -68,7 +68,7 @@ function worldMap(back){
   const items=CHAPTERS.map((ch,ci)=>{
     const st=chapterStars(m,ci),open=best>=ch.f||ci===0;
     if(!open)return '<li class="q0"><b>'+ch.n+'</b><span>잠김 · 최고 '+ch.f+'층 도달 시 공개</span></li>';
-    let floors='';for(let f=ch.f;f<ch.f+10;f++)floors+=(f-ch.f===5?'<br>':'')+f+'F '+starText(m.floor[f]||0)+'  ';
+    let floors='';for(let f=ch.f;f<ch.f+10;f++)floors+=(f-ch.f===5?'<br>':'')+f+'F'+starText(m.floor[f]||0)+'  ';
     const chests=CHEST_STEPS.map(([need,label],si)=>{
       const key=ci+':'+si,got=m.chest[key];
       return got?'<em>✓ '+need+'★ '+label+'</em>':(st>=need?B('mchest','data-i="'+key+'"','상자 열기 · '+need+'★ '+label,'gold'):'<em>'+need+'★ '+label+'</em>');

@@ -355,7 +355,9 @@ function button(c,x,y,w,h,label,v,onClick,opt){
   const r=hit({x,y,w,h,click:onClick,key:opt.key||('b:'+label+':'+Math.round(x)+':'+Math.round(y)),disabled:opt.disabled});
   const done=btnBg(c,x,y,w,h,v,regState(r));
   if(opt.icon)menuIcon(c,opt.icon,x+14,y+h/2-ICON_PX/2-1);
-  text(c,label,x+w/2,y+h/2+.5,fnt(opt.size||15,opt.weight||700),(BTNV[v]||BTNV.def).text,'center');
+  // A long label moves aside for the icon.
+  const f=fnt(opt.size||15,opt.weight||700),mid=opt.icon?Math.max(x+w/2,x+20+ICON_PX+tw(c,label,f)/2):x+w/2;
+  text(c,label,mid,y+h/2+.5,f,(BTNV[v]||BTNV.def).text,'center');
   done();
   return r;
 }

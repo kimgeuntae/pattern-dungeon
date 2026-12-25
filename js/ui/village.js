@@ -1,11 +1,11 @@
 // World positions are independent of the viewport and of the active run.
 const villageStops=[
-  ['gate','마을 성문',270,'세계 지도',()=>worldMap()],
+  ['gate','마을 성문',270,'모험 지도',()=>worldMap()],
   // Homes sit left of the start, so the walk to the portal stays short. Widths keep their pixels as large as the other buildings'.
   ['home_loen','로엔의 망루',166,'집 구경',()=>residentHome('경비병 로엔의 망루','창문의 불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
   ['home_ethan','에단의 서재',242,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 책상 위에는 읽다 만 책이 쌓여 있습니다.')],
   ['home_lia','리아의 기록실',185,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
-  ['inn','달빛 여관',281,'모험 기록',()=>codex()],
+  ['inn','달빛 여관',281,'모험 도감',()=>codex()],
   ['shop','잡화점',218,'칭호와 외형',()=>ACT.bookSkins()],
   ['forge','대장간',283,'진화 조합',()=>ACT.bookRecipes()],
   ['board','의뢰 게시판',125,'오늘의 임무',()=>missionsModal()],
@@ -139,7 +139,7 @@ function townMenu(){
   if(modalOn||village.entering)return;
   ensureAudio();sfx.click();haltVillage();
   openModal('<h2>마을 메뉴</h2><p class="sm">함께하는 영웅 · '+heroName(villageHero())+'</p>'+
-    B('townHouse','','영웅의 집')+B('townMap','','세계 지도')+B('townBook','','모험 기록')+B('townSet','','설정')+B('townTitle','','타이틀로')+B('close','','닫기','go'));
+    B('townHouse','','영웅의 집')+B('townMap','','모험 지도')+B('townBook','','모험 도감')+B('townSet','','설정')+B('townTitle','','타이틀로')+B('close','','닫기','go'));
 }
 ACT.townHouse=()=>showSelect();ACT.townMap=()=>worldMap();ACT.townBook=()=>codex();ACT.townSet=()=>settingsModal();ACT.townTitle=()=>showTitle();
 function startDungeon(){
@@ -153,7 +153,10 @@ function startDungeon(){
 function newRun(){
   closeModal();
   SKEY=MAIN_KEY;
-  newGame(villageHero(),null,{seed:seedRequest});
+  // A seed is for one run only.
+  const seed=seedRequest;
+  seedRequest='';
+  newGame(villageHero(),null,{seed});
 }
 ACT.newRun=newRun;
 function walkTo(x,then=null){
@@ -183,9 +186,18 @@ function villageAct(){
 // A quick tap still takes one visible step; holding keeps walking.
 function nudgeVillage(dir){walkTo(village.x+dir*36);}
 const villageDir=e=>({ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code]);
+// Enter presses the main button of a town dialog and Escape the one that leaves it.
+// Deleting a saved run always takes a click.
+function dialogKey(key){
+  const b=key==='Enter'?UI.find('.go'):key==='Escape'?['close','dungeonStay','newgNo','codex'].map(a=>UI.find('[data-a='+a+']')).find(Boolean):null;
+  if(!b||['newg','newRun'].includes(b.node?.attrs['data-a']))return false;
+  b.click();
+  return true;
+}
 window.addEventListener('keydown',e=>{
   const home=curScr==='sel';
-  if(!home&&curScr!=='village'||modalOn||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(!home&&curScr!=='village'||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(modalOn){if(!e.repeat&&dialogKey(e.key))e.preventDefault();return;}
   const dir=villageDir(e);
   if(dir){
     if(!e.repeat)home?walkHouse(house.x+dir*8):nudgeVillage(dir);

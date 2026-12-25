@@ -123,7 +123,10 @@ function battleHP(c,L){
   c.fillStyle=grad(c,y0-16,L.by+L.bh,'rgba(10,12,28,0)','rgba(10,12,28,.9)');c.fillRect(L.bx,y0-16,L.bw,L.bh-(y0-16-L.by));
   const w=(L.bw-56)/2,h=10,yy=L.by+L.bh-23;
   const crit=S.hp<=S.maxHp*.1&&Math.floor(UI.t*5)%2,low=S.hp<=S.maxHp*.3;
-  hpCapsule(c,L.bx+20,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,heroName(S.cls),S.shield>0?'보호막 '+S.shield:'');
+  // On a small screen the shield needs the room of the class name.
+  const fits=(l,r)=>tw(c,l,fnt(12,700))+(r?tw(c,r,fnt(11.5,700))+6:0)<=w,shield=S.shield>0?'보호막 '+S.shield:'',nick=CLS[S.cls].nick;
+  const [label,right]=[[heroName(S.cls),shield],[nick,shield]].find(q=>fits(...q))||[nick,shield&&'+'+S.shield];
+  hpCapsule(c,L.bx+20,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,label,right);
   if(M)hpCapsule(c,L.bx+L.bw-20-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
 }
 function chip(c,x,y,h,parts){
