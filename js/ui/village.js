@@ -13,7 +13,7 @@ const villageStops=[
   ['well','별빛 우물',133,'별 보상',()=>worldMap()],
   ['potions','물약 상점',195,'패턴 족보',()=>ACT.bookHands()],
   ['chapel','빛의 성당',220,'숙련도',()=>ACT.bookTrials()],
-  ['home','영웅의 집',263,'영웅 선택',()=>showSelect()],
+  ['home','영웅의 집',260,'영웅 선택',()=>showSelect()],
   ['portal','던전 포탈',224,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
@@ -99,7 +99,7 @@ function enterVillage(){
     edge+=stop.w+24;
     if(!stop.img){
       stop.img=new Image();
-      stop.img.src='assets/village/'+stop.id+'.webp?v=6.36';
+      stop.img.src='assets/village/'+stop.id+'.webp?v=6.38';
     }
   }
   village.hero.src=villageHeroSrc(villageHero());
