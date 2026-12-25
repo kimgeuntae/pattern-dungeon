@@ -1,8 +1,10 @@
 """Redraw the six heroes at the villagers' 64px scale, with idle and walk rows.
 
-Needs Pillow and numpy. Reads the first idle frame of assets/motion/*.webp and
-writes assets/villagers/heroes/. Battles keep using the large sheets.
+Needs Pillow and numpy. Reads heroes_idle.webp (one 320px idle frame per
+hero, in HEROES order) and writes assets/villagers/heroes/.
 """
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 from villager_motion import FRAMES, N, RIGS, ROOT, frame
@@ -26,7 +28,8 @@ HEIGHT, INK_SUM = 50, 170
 
 def shrink(name):
     """Pick one real colour per output pixel so lines stay crisp."""
-    a = np.array(Image.open(ROOT.parent / f'motion/{name}.webp').convert('RGBA'))[:320, :320]
+    x = list(HEROES).index(name) * 320
+    a = np.array(Image.open(Path(__file__).with_name('heroes_idle.webp')).convert('RGBA'))[:, x:x+320]
     solid = a[..., 3] > 127
     ys, xs = np.where(solid)
     a = a[ys.min():ys.max()+1, xs.min():xs.max()+1]
@@ -70,7 +73,7 @@ def main():
         for r, row in enumerate(('idle', 'walk')):
             for f in range(FRAMES):
                 sheet.paste(Image.fromarray(frame(name, src, row, f)), (f*N, r*N))
-        sheet.save(out / f'{name}.png', optimize=True)
+        sheet.save(out / f'{name}.webp', lossless=True, method=6)
 
 
 if __name__ == '__main__':

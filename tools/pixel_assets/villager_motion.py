@@ -252,7 +252,7 @@ def main():
                 tile = Image.fromarray(frame(name, src, row, f))
                 sheet.paste(tile, (f*N, r*N))
                 shots[row][f].paste(tile, (x, y), tile)
-        sheet.save(OUT / f'{name}.png', optimize=True)
+        sheet.save(OUT / f'{name}.webp', lossless=True, method=6)
     for row, ms in ROWS:
         big = [im.resize((N*9, N*6), 0) for im in shots[row]]
         big[0].save(OUT / f'{row}.gif', save_all=True, append_images=big[1:], duration=ms, loop=0)

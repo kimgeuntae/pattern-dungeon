@@ -328,7 +328,8 @@ function drawModal(){
   const bx0=g.x,by0=g.sheet?UI.H-boxH+(1-e)*60:(UI.H-boxH)/2+(1-e)*14;
   c.save();c.globalAlpha=e;
   const R=g.sheet?24:22;
-  shadowed(c,40,12,'rgba(0,0,0,.55)',()=>{c.fillStyle=INK;c.fillRect(Math.round(bx0),Math.round(by0),g.w,Math.round(boxH+(g.sheet?R:0)));});
+  // A hard shadow, three screen pixels down.
+  for(const [d,col] of [[3/UI.dpr,'rgba(0,0,0,.6)'],[0,INK]]){c.fillStyle=col;c.fillRect(Math.round(bx0),Math.round(by0)+d,g.w,Math.round(boxH+(g.sheet?R:0)));}
   {const bh=boxH+(g.sheet?R:0);bricks(c,bx0+2,by0+2,g.w-4,bh-4);goldFrame(c,bx0,by0,g.w,bh);}
   hit({x:bx0,y:by0,w:g.w,h:boxH,key:'mbox',wheel:d=>{UIM.scroll=Math.max(0,Math.min(UIM.maxScroll,UIM.scroll+d));}});
   UI.regions[UI.regions.length-1]=mkScroll(UI.regions[UI.regions.length-1]);

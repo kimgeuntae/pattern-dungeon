@@ -1,4 +1,6 @@
 // Rows in tools/hero_motion.py. Keep only the current class decoded.
+// Cells are stored at the size they are drawn, so battles never scale them.
+const HERO_CELL=91;
 const heroMotion={cls:null,img:null,action:'idle',start:0};
 const motionRows={idle:0,walk:1,attack:2,hurt:3,death:4};
 function playMotion(action){
@@ -11,7 +13,7 @@ function playMotion(action){
   img.onload=()=>{
     if(m.img===img&&m.action==='walk')m.start=performance.now();
   };
-  img.src='assets/motion/'+m.cls+'.webp?v=6.5';
+  img.src='assets/motion/'+m.cls+'.webp?v=6.35';
 }
 // True while the sheet is on its way. Draw nothing then, so older art never flashes first.
 function motionPending(){
@@ -43,7 +45,7 @@ function paintMotion(c,pose,x,y=0){
   c.save();
   c.imageSmoothingEnabled=false;
   if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];
-  c.drawImage(heroMotion.img,pose.frame*320,pose.row*320,320,320,Math.round(x)-27,GROUND-70+Math.round(y),91,91);
+  c.drawImage(heroMotion.img,pose.frame*HERO_CELL,pose.row*HERO_CELL,HERO_CELL,HERO_CELL,Math.round(x)-27,GROUND-70+Math.round(y),HERO_CELL,HERO_CELL);
   c.restore();
 }
 

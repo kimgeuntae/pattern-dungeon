@@ -144,8 +144,8 @@ function setup(){
     const page=await browser.newPage();await page.evaluate(setup);
     for(const f of fs.readdirSync(path.join(root,'village')).filter(f=>f.endsWith('.webp')&&!/^(background|road_blend|dusk)\./.test(f)))
       write('village/light/'+f,await page.evaluate(u=>building(u),read('village/'+f)));
-    for(const dir of ['heroes','motion'])for(const f of fs.readdirSync(path.join(root,'villagers',dir)).filter(f=>f.endsWith('.png')))
-      write('villagers/light/'+f.replace('.png','.webp'),await page.evaluate(u=>person(u),read('villagers/'+dir+'/'+f)));
+    for(const dir of ['heroes','motion'])for(const f of fs.readdirSync(path.join(root,'villagers',dir)).filter(f=>f.endsWith('.webp')))
+      write('villagers/light/'+f,await page.evaluate(u=>person(u),read('villagers/'+dir+'/'+f)));
     for(const f of ['road_curb','road_cobble'])write('village/light/'+f+'.webp',await page.evaluate(u=>shine(u),read('village/'+f+'.png')));
     write('village/road_blend.webp',await page.evaluate(()=>blend()));
     write('village/dusk.webp',await page.evaluate(()=>dusk()));

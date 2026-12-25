@@ -41,7 +41,7 @@ const RESIDENT_ART=['bran','ethan','loen','mira','lia','mu'],RESIDENT_FPS=[7,16,
 const GESTURE_TIME=8/RESIDENT_FPS[2];
 const residentArt=RESIDENT_ART.map(()=>new Image());
 function loadResidents(){
-  residentArt.forEach((img,i)=>{if(!img.src)img.src='assets/villagers/motion/'+RESIDENT_ART[i]+'.png?v=6.12';});
+  residentArt.forEach((img,i)=>{if(!img.src)img.src='assets/villagers/motion/'+RESIDENT_ART[i]+'.webp?v=6.35';});
 }
 const HERO_KEY='patternDungeonHero',STORY_KEY='patternDungeonStorySeen',STROKE_KEY='patternDungeonFirstStroke';
 // The hero picked at the house, who walks the village and starts the next run.
@@ -50,7 +50,7 @@ function villageHero(){
   return k&&Object.hasOwn(CLS,k)&&!clsLocked(k)?k:'sword';
 }
 const strokeDone=()=>rdo(STROKE_KEY)||getBestStage()>0;
-const villageHeroSrc=cls=>'assets/villagers/heroes/'+cls+'.png?v=6.13';
+const villageHeroSrc=cls=>'assets/villagers/heroes/'+cls+'.webp?v=6.35';
 // Every art pixel covers the same whole number of screen pixels where that stays close to the wanted size.
 function dotSize(want){
   const unit=64/UI.dpr,size=Math.round(want/unit)*unit;

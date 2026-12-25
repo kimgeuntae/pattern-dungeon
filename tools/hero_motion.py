@@ -79,4 +79,6 @@ for idx,k in enumerate(rigs):
    bounds=f.getbbox()
    assert min(bounds[:2])>0 and max(bounds[2:])<320,(k,row,i,bounds)
    sheet.paste(f,(i*320,row*320))
- sheet.save(out/(k+'.webp'),lossless=True,method=4)
+ # Battles draw a cell 91px wide: store that size (HERO_CELL in js/motion.js).
+ sheet=sheet.resize((91*6,91*5),Image.NEAREST)
+ sheet.save(out/(k+'.webp'),lossless=True,method=6)

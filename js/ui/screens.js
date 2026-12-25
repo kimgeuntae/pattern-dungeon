@@ -32,7 +32,6 @@ function uiFrame(dt){
   else if(curScr==='village')drawVillage(c,A,dt);
   else if(curScr==='prologue')drawStory(c,A);
   else if(curScr==='sel')drawSelect(c,A);
-
   else if(curScr==='game'&&S)drawGame(c,A);
   if(curScr==='game')drawBanner(c,A);
   drawModal();
@@ -48,6 +47,15 @@ function uiFrame(dt){
 const clickReg=id=>()=>{ensureAudio();UIREG[id].dispatch('click',{bubbles:false});};
 
 /* ---------- hero select ---------- */
+// Filters are slow, so each darkened portrait is made once per screen density.
+const lockedCv=[];
+function lockedHero(i,size){
+  const px=Math.round(size*UI.dpr);
+  if(lockedCv[i]?.width!==px)lockedCv[i]=pixelCanvas(px,px,g=>{
+    g.filter='grayscale(1) brightness(.35)';atlas(g,'heroes',i,0,0,px);
+  });
+  return lockedCv[i];
+}
 function drawSelect(c,A){
   const H=UI.H,top=64;
   const ks=Object.keys(CLS),pad=16,cardH=118,gap=12,hero=villageHero();
@@ -69,8 +77,8 @@ function drawSelect(c,A){
     fillRR(c,x,y+4,w,cardH,4,'rgba(8,4,14,.75)');plate(c,x,y,w,cardH,k===hero?'lit':'slab',k===hero?'#ffd95c':s.hover?'#ecc17a':'#a8693a');
     const ps=cardH-20;plate(c,x+10,y+10,ps,ps,'slot');
     c.save();c.beginPath();c.rect(x+14,y+14,ps-8,ps-8);c.clip();c.imageSmoothingEnabled=true;
-    if(locked)c.filter='grayscale(1) brightness(.35)';
-    if(!atlas(c,'heroes',ks.indexOf(k),x+10,y+10,ps)){c.imageSmoothingEnabled=false;spr(c,K.spr,x+10+ps/2-24,y+18,4,false);}
+    if(locked&&art.heroes.naturalWidth)c.drawImage(lockedHero(i,ps),x+10,Math.round(y+10),ps,ps);
+    else if(!atlas(c,'heroes',i,x+10,y+10,ps)){c.imageSmoothingEnabled=false;spr(c,K.spr,x+10+ps/2-24,y+18,4,false);}
     c.restore();
     if(locked){
       const shake=UI.lockT&&UI.lockT.k===k&&UI.t-UI.lockT.t<.35?Math.sin((UI.t-UI.lockT.t)*60)*3:0;
@@ -98,15 +106,19 @@ function pickClass(k){if(clsLocked(k))return;ensureAudio();sfx.ok();if(hasLS)loc
 
 /* ---------- battle screen ---------- */
 const GL={};
-// The gilded frame around the battle scene: corners, then rails tiled between them.
+// The gilded frame around the battle scene: corners, then rails tiled between them. Built once per size.
+let frameCv=null;
 function battleFrame(c,x,y,w,h){
   const img=art.frame;x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
   if(!img.naturalWidth)return;
+  if(frameCv?.width!==w||frameCv.height!==h)frameCv=pixelCanvas(w,h,f=>{
+    const C=23,T=8;
+    for(let u=C;u<w-C;u+=20){const n=Math.min(20,w-C-u);f.drawImage(img,140,0,n,T,u,1,n,T);f.drawImage(img,140,13,n,T,u,h-T-1,n,T);}
+    for(let v=C;v<h-C;v+=19){const n=Math.min(19,h-C-v);f.drawImage(img,170,0,T,n,1,v,T,n);f.drawImage(img,183,0,T,n,w-T-1,v,T,n);}
+    [[0,0],[w-C,0],[w-C,h-C],[0,h-C]].forEach(([u,v],i)=>f.drawImage(img,i*35,0,C,C,u,v,C,C));
+  });
   const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
-  const C=23,T=8;
-  for(let u=C;u<w-C;u+=20){const n=Math.min(20,w-C-u);c.drawImage(img,140,0,n,T,x+u,y+1,n,T);c.drawImage(img,140,13,n,T,x+u,y+h-T-1,n,T);}
-  for(let v=C;v<h-C;v+=19){const n=Math.min(19,h-C-v);c.drawImage(img,170,0,T,n,x+1,y+v,T,n);c.drawImage(img,183,0,T,n,x+w-T-1,y+v,T,n);}
-  [[0,0],[w-C,0],[w-C,h-C],[0,h-C]].forEach(([u,v],i)=>c.drawImage(img,i*35,0,C,C,x+u,y+v,C,C));
+  c.drawImage(frameCv,x,y);
   c.imageSmoothingEnabled=smooth;
 }
 function gameLayout(A){
