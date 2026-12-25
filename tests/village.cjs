@@ -148,6 +148,16 @@ const assert=require('node:assert/strict');
     // Without a save the picked hero starts a new run.
     await p.evaluate(()=>{showTitle();clearSave();sto('patternDungeonBestStage',1);localStorage.setItem(HERO_KEY,'mage');enterVillage();village.x=portalX()-90;visitStop(villageStops.length-1);});
     await p.waitForFunction(()=>curScr==='game'&&S?.cls==='mage');
+    // Every sprite has light maps baked from its current size, and the sun side changes how it is lit.
+    // A failure here means: run tools/village_light.cjs.
+    await p.evaluate(()=>{window.lit=[...villageStops.map(s=>s.img),...residentArt,...Object.keys(CLS).map(k=>{const i=new Image();i.src=villageHeroSrc(k);return i;})];lit.forEach(i=>lightOf(i));});
+    await p.waitForFunction(()=>lit.every(i=>i.complete&&lightOf(i).ready));
+    assert.deepEqual(await p.evaluate(()=>lit.filter(i=>{
+      const l=lightOf(i),m=l.map;
+      return l.person?m.naturalWidth!==i.naturalWidth||m.naturalHeight!==i.naturalHeight*LIGHT_PANELS
+        :m.naturalWidth!==Math.ceil(i.naturalWidth/2)*LIGHT_PANELS||m.naturalHeight!==Math.ceil(i.naturalHeight/2);
+    }).map(i=>i.src)),[]);
+    assert.ok(await p.evaluate(()=>litSprite(lit[0],1)!==lit[0]&&litSprite(lit[0],1)!==litSprite(lit[0],-1)&&litSprite(lit[0],1)===litSprite(lit[0],.99)));
     assert.deepEqual(errors,[]);
     console.log('Village navigation and save preservation passed');
   }finally{await browser.close();}

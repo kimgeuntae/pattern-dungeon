@@ -42,13 +42,23 @@ function drawStory(c,A){
   const panel=h-Math.max(short?143:204,linesH(lines)+(short?100:128));
   const ground=panel-(short?18:39),mid=w/2;
   c.save();c.translate(A.x,0);c.imageSmoothingEnabled=false;
-  villageBackdrop(c,w,h,ground,100+['inn','board','well','portal'].indexOf(place)*270);
-  const img=o.places[place];
+  const scroll=100+['inn','board','well','portal'].indexOf(place)*270;
+  villageBackdrop(c,w,h,ground,scroll);
+  const img=o.places[place];let stage=null;
   if(img.naturalWidth){
     const scale=Math.min(w*.88/img.naturalWidth,Math.max(36,ground-(short?86:112))/img.naturalHeight);
     const bw=Math.round(img.naturalWidth*scale),bh=Math.round(img.naturalHeight*scale);
-    c.drawImage(img,Math.round(mid-bw/2),ground-bh,bw,bh);
+    stage={img,x:Math.round(mid-bw/2),bw,bh};
   }
+  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23),row=speaker===CLS[o.cls].name?0:2;
+  beginStreet(w,h-ground);
+  if(stage){castShadow(img,null,mid,0,stage.bw,stage.bh,w);contactShade(mid,0,stage.bw/2,8);}
+  standShadow(residentArt[npc],row,UI.t,Math.round(w*.28),base-ground,size,w);
+  standShadow(o.hero,0,UI.t+.4,w*.72,base-ground,size,w,-1);
+  if(stage){c.drawImage(litSprite(img,sunSide(mid,w)),stage.x,ground-stage.bh,stage.bw,stage.bh);drawGlow(c,img,stage.x,ground-stage.bh,stage.bw,stage.bh,1);}
+  const toX=x=>mid+x-scroll;
+  villageRoad(c,w,h,ground,1,toX);
+  endStreet(c,w,ground,h,g=>roadShine(g,w,h-ground,1,toX));
   // Six lit lanterns and one empty hook mirror the missing name.
   const y=short?60:84;
   for(let i=0;i<7;i++){
@@ -57,13 +67,9 @@ function drawStory(c,A){
     c.fillStyle=i===6?'#4e445f':'#e58539';c.fillRect(x-5,b+2,10,10);
     c.fillStyle=i===6?'#262037':'#fff19b';c.fillRect(x-3,b+3,6,7);
   }
-  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23);
-  for(const x of [w*.28,w*.72]){
-    c.fillStyle='#180e32aa';c.fillRect(x-size*.31,base-3,size*.62,7);
-  }
   // The resident gestures while speaking and only listens to the hero's line.
-  drawResident(c,npc,speaker===CLS[o.cls].name?0:2,UI.t,Math.round(w*.28),base,size);
-  drawVillager(c,o.hero,0,UI.t+.4,w*.72,base,size,-1);
+  drawResident(c,npc,row,UI.t,Math.round(w*.28),base,size,1,sunSide(w*.28,w));
+  drawVillager(c,o.hero,0,UI.t+.4,w*.72,base,size,-1,sunSide(w*.72,w));
   if(o.i>=3&&ground>150){
     const cy=Math.round(ground*.56),x=Math.round(mid);
     c.save();c.translate(x,cy);

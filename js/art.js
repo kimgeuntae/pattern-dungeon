@@ -9,6 +9,8 @@ function loadArt(key,src='assets/'+key+'.webp?v='+(key==='frame'?'6.31':'6.2')){
 loadArt('ruins');loadArt('heroes');loadArt('board');loadArt('frame');loadArt('icons');
 // The village floor is ready before the hero walks in. Until then, or if a file is missing, the old street shows.
 for(const key of ['road_cobble','road_curb','decal_moss_stone','decal_gravel','decal_drain'])loadArt(key,'assets/village/'+key+'.png?v=6.33');
+loadArt('road_blend','assets/village/road_blend.webp?v=6.34');
+for(const key of ['curb','cobble'])loadArt('shine_'+key,'assets/village/light/road_'+key+'.webp?v=6.34');
 // One-off drawings run now or once the atlas settles.
 function withArt(key,fn){
   const img=art[key]||loadArt(key);

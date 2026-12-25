@@ -2,6 +2,11 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.34 — 마을 노을 조명
+- 마을과 이야기 장면이 노을 진 저녁이 되었습니다. 건물과 캐릭터는 도트 그대로 두고 해의 위치에 따라 밝은 면, 그늘, 틈새 어둠, 재질별 반사를 실시간으로 섞습니다.
+- 그림자는 건물과 캐릭터의 실제 모양대로 길에 지고, 흙과 풀이 경계석에서 자갈길로 번집니다.
+- 조명 코드는 `js/ui/light.js`에 있고, 조명 지도는 `tools/village_light.cjs`가 만듭니다. `assets/village`나 `assets/villagers`의 그림을 바꾸면 `node tools/village_light.cjs`를 다시 실행하세요(Playwright와 Chrome 필요).
+
 ## v6.33 — 새 마을 바닥
 - 마을 길을 조약돌, 잔디 낀 경계석, 바닥 소품 3종의 새 도트 그림으로 바꿨습니다. 그림이 없거나 불러오는 중이면 이전 길이 그대로 나옵니다.
 - 높이와 소품 간격은 `js/ui/village.js`의 `ROAD`와 `DECAL` 상수로 조정합니다.

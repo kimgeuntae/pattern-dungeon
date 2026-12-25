@@ -57,15 +57,23 @@ function dotSize(want){
   return Math.abs(size-want)<=want*.3?size:want;
 }
 // x is the middle of the sprite and y the ground under its feet.
-function drawVillager(c,img,row,t,x,y,size,face=1){
+// side: where the sun stands, see litSprite.
+const villagerFrame=(row,t)=>set.lowStim?[0,0,64,64]:[Math.floor(t*RESIDENT_FPS[row])%8*64,row*64,64,64];
+function drawVillager(c,img,row,t,x,y,size,face=1,side=0){
   if(!img.naturalWidth)return;
-  if(set.lowStim)row=t=0;
   const snap=v=>Math.round(v*UI.dpr)/UI.dpr;
   c.save();
   c.imageSmoothingEnabled=false;
   c.translate(snap(x),snap(y-size*59/64));c.scale(face,1);
-  c.drawImage(img,Math.floor(t*RESIDENT_FPS[row])%8*64,row*64,64,64,-size/2,0,size,size);
+  c.drawImage(litSprite(img,side*face),...villagerFrame(row,t),-size/2,0,size,size);
   c.restore();
+}
+// y is measured from the ground line. The feet sit 5 of 64 rows above the frame's edge.
+function standShadow(img,row,t,x,y,size,w,face=1){
+  if(!img.naturalWidth)return;
+  const [sx,sy]=villagerFrame(row,t);
+  castShadow(img,[sx,sy,64,59],x,y,size,size*59/64,w,face);
+  contactShade(x,y,size*.22,size*.035);
 }
 function drawResident(c,i,...at){drawVillager(c,residentArt[i],...at);}
 const villageStop=id=>villageStops.find(s=>s.id===id);
@@ -109,6 +117,7 @@ function enterVillage(){
     }
   }
   village.hero.src=villageHeroSrc(villageHero());
+  for(const img of [...villageStops.map(s=>s.img),...residentArt,village.hero])lightOf(img);
   village.width=edge-24;
   village.entering=0;
   // Come back outside the portal, not inside it.
@@ -227,27 +236,32 @@ function stepVillage(dt,half){
 }
 
 // Rows of assets/village/background.webp, back to front: [y, height, rows above the ground line, scroll speed].
-const BG_WIDTH=640,BG_MOON=1060,BG_LAYERS=[[0,420,420,0],[420,125,240,.03],[545,194,194,.07],[739,146,146,.15],[885,77,77,.3]];
+const BG_WIDTH=640,BG_LAYERS=[[0,420,420,0],[420,125,240,.03],[545,194,194,.07],[739,146,146,.15],[885,77,77,.3]];
 const BG_STREET=[962,98,0,1];
-const villageArt=new Image();
-addEventListener('load',()=>{villageArt.src='assets/village/background.webp?v=6.28';});
-function villageLayer(c,w,ground,x,k,[y,rows,above,speed]){
+const villageArt=new Image(),duskArt=new Image();
+addEventListener('load',()=>{
+  villageArt.src='assets/village/background.webp?v=6.28';
+  duskArt.src='assets/village/dusk.webp?v=6.34';
+});
+function villageLayer(c,w,ground,x,k,[y,rows,above,speed],art=villageArt){
+  if(!art.naturalWidth)return;
   const tile=BG_WIDTH*k;
   for(let left=-((Math.round(x*speed)%tile+tile)%tile);left<w;left+=tile)
-    c.drawImage(villageArt,0,y,BG_WIDTH,rows,left,ground-above*k,tile,rows*k);
+    c.drawImage(art,0,y,BG_WIDTH,rows,left,ground-above*k,tile,rows*k);
 }
 // x: how far the view has scrolled, in screen pixels.
 function villageBackdrop(c,w,h,ground,x){
-  c.fillStyle='#29265f';c.fillRect(0,0,w,ground);
+  c.fillStyle='#5d4482';c.fillRect(0,0,w,ground);
   c.fillStyle='#734a6c';c.fillRect(0,ground,w,h-ground);
-  if(!villageArt.naturalWidth)return;
   const smooth=c.imageSmoothingEnabled,k=Math.max(1,Math.ceil(ground/BG_LAYERS[0][1]));
   c.imageSmoothingEnabled=false;
-  BG_LAYERS.forEach((layer,i)=>{
-    villageLayer(c,w,ground,x,k,layer);
-    // The moon hangs behind the clouds, below the hint text.
-    if(!i)c.drawImage(villageArt,0,BG_MOON,64,64,Math.round(w*.77-x*.018)-32*k,Math.round(Math.max(ground*.27,100+24*k))-32*k,64*k,64*k);
-  });
+  // The sun sets behind the mountains, on the right at the start of the street and overhead at its end.
+  SUN.x=Math.round(w*.77-x*.018);SUN.y=Math.round(ground-176*k);
+  villageLayer(c,w,ground,x,k,BG_LAYERS[0],duskArt);
+  villageLayer(c,w,ground,x,k,BG_LAYERS[1]);
+  if(duskArt.naturalWidth)c.drawImage(duskArt,0,420,96,96,SUN.x-48*k,SUN.y-48*k,96*k,96*k);
+  for(const layer of BG_LAYERS.slice(2))villageLayer(c,w,ground,x,k,layer);
+  sunBloom(c,w,ground,k);
   villageLayer(c,w,ground,x,Math.max(2,k),BG_STREET);
   c.imageSmoothingEnabled=smooth;
 }
@@ -258,7 +272,7 @@ const ROAD={
   curbHeight:17,   // curb rows drawn, from the top of road_curb.png
   cobbleHeight:36, // cobble rows drawn, from the top of road_cobble.png
   cobbleLip:3,     // dark rows at the top of the cobbles, shown only in the first course
-  shadow:.34       // strength of the contact shadow under the houses
+  blendRise:2      // rows by which earth and grass climb up the curb
 };
 const DECAL={
   kinds:['decal_moss_stone','decal_gravel','decal_drain'],
@@ -287,37 +301,38 @@ function roadTiles(c,img,w,origin,y,k,sy,rows){
   for(let left=(origin%tile+tile)%tile-tile;left<w;left+=tile)
     c.drawImage(img,0,sy,img.naturalWidth,rows,left,y,tile,rows*k);
 }
-// Darkens the foot of each house where it meets the curb.
-function villageContact(c,w,ground,scale,toX){
-  const k=artPixel(ROAD.pixel,scale);
-  for(const s of villageStops){
-    const width=Math.floor(s.w*scale*.9),left=Math.floor(toX(s.x)-width/2);
-    if(left>w||left+width<0||!s.img||!s.img.naturalWidth)continue;
-    for(let i=0;i<4;i++){
-      c.fillStyle='rgba(20,12,36,'+ROAD.shadow*(i+1)/4+')';
-      c.fillRect(left+(3-i)*k,ground-(4-i)*k,width-(3-i)*2*k,k);
-    }
+// Lays the curb and courses of cobbles below it.
+function roadStones(c,curb,cobble,w,h,ground,origin,k){
+  const top=ground-ROAD.curbRise*k,road=top+ROAD.curbHeight*k;
+  roadTiles(c,curb,w,origin,top,k,0,ROAD.curbHeight);
+  for(let y=road,sy=0;y<h;){
+    const rows=ROAD.cobbleHeight-sy;
+    roadTiles(c,cobble,w,origin,y,k,sy,rows);
+    y+=rows*k;sy=ROAD.cobbleLip;
   }
+  return road;
+}
+// The same stones once more, but only where they shine. Drawn on the light layer, so ground is 0.
+function roadShine(c,w,h,scale,toX){
+  if(roadReady()&&artReady('shine_curb')&&artReady('shine_cobble'))
+    roadStones(c,art.shine_curb,art.shine_cobble,w,h,0,Math.floor(toX(0)),artPixel(ROAD.pixel,scale));
 }
 // Paints the curb, the cobbles and the decals over the old street. False: not ready, so the old street stays.
 function villageRoad(c,w,h,ground,scale,toX){
   if(!roadReady())return false;
   const smooth=c.imageSmoothingEnabled,k=artPixel(ROAD.pixel,scale),origin=Math.floor(toX(0));
   c.imageSmoothingEnabled=false;
-  const top=ground-ROAD.curbRise*k,road=top+ROAD.curbHeight*k;
   c.fillStyle='#181526';c.fillRect(0,ground,w,h-ground);
-  roadTiles(c,art.road_curb,w,origin,top,k,0,ROAD.curbHeight);
-  for(let y=road,sy=0;y<h;){
-    const rows=ROAD.cobbleHeight-sy;
-    roadTiles(c,art.road_cobble,w,origin,y,k,sy,rows);
-    y+=rows*k;sy=ROAD.cobbleLip;
-  }
+  const road=roadStones(c,art.road_curb,art.road_cobble,w,h,ground,origin,k);
+  // Earth and grass spill from the curb over the cobbles.
+  if(artReady('road_blend'))roadTiles(c,art.road_blend,w,origin,road-ROAD.blendRise*k,k,0,art.road_blend.naturalHeight);
   const dk=artPixel(DECAL.pixel,scale);
   for(const d of roadDecals){
     if(!artReady(d.key))continue;
     const img=art[d.key],s=villageStops[d.stop],dw=img.naturalWidth*dk,dh=img.naturalHeight*dk;
     const left=origin+Math.floor((s.x+s.w/2+12+d.dx)*scale-dw/2),y=Math.floor(ground+d.dy*scale)-dh;
-    if(left>=w||left+dw<=0)continue;
+    // The story shows this street before the houses have their places; then there is no spot for a decal.
+    if(!(left<w&&left+dw>0))continue;
     c.save();c.translate(d.flip?left+dw:left,y);if(d.flip)c.scale(-1,1);
     c.drawImage(img,0,0,dw,dh);c.restore();
   }
@@ -340,23 +355,34 @@ function drawVillage(c,A,dt){
   villageBackdrop(c,w,h,ground,v.cam*scale);
   hit({x:A.x,y:56,w,h:h-150,key:'street',walk:true,
     click:e=>walkTo(v.cam+(e.clientX-A.x-mid)/scale)});
-  for(const s of stops){
+  const seen=stops.map((s,i)=>{
     const width=s.w*scale,left=Math.round(toX(s.x)-width/2);
-    if(left>w||left+width<0||!s.img.naturalWidth)continue;
-    const height=Math.round(width*s.img.naturalHeight/s.img.naturalWidth);
-    c.drawImage(s.img,left,ground-height,Math.round(width),height);
-    hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(stops.indexOf(s))});
+    if(left>w+80||left+width<-80||!s.img.naturalWidth)return null;
+    return {s,i,width,left,height:Math.round(width*s.img.naturalHeight/s.img.naturalWidth)};
+  }).filter(Boolean);
+  const people=residents.map((r,i)=>{
+    const since=UI.t-v.gestureAt,gesture=v.talk?v.talk.id===r[0]:r===near&&since<GESTURE_TIME;
+    return {r,i,x:Math.round(toX(residentX(r[0]))),y:ground+12*scale,size:dotSize(96*scale),row:gesture?2:0,t:gesture?since:UI.t+i*.37};
+  }).filter(p=>p.x+p.size/2>=0&&p.x-p.size/2<=w);
+  // Entering: step back into the archway, shrinking and fading out.
+  const e=v.entering,heroX=toX(v.x),heroY=ground+36*scale*(1-e),heroSize=dotSize(96*scale)*(1-.35*e);
+  // Every shadow goes on one layer, relative to the ground line.
+  beginStreet(w,h-ground);
+  for(const b of seen){castShadow(b.s.img,null,b.left+b.width/2,0,b.width,b.height,w);contactShade(b.left+b.width/2,0,b.width*.5,7*scale);}
+  for(const p of people)standShadow(residentArt[p.i],p.row,p.t,p.x,p.y-ground,p.size,w);
+  if(e<.5)standShadow(v.hero,walking?1:0,UI.t,heroX,heroY-ground,heroSize,w,v.face);
+  for(const {s,i,width,left,height} of seen){
+    c.imageSmoothingEnabled=true;
+    c.drawImage(litSprite(s.img,sunSide(left+width/2,w)),left,ground-height,Math.round(width),height);
+    drawGlow(c,s.img,left,ground-height,Math.round(width),height,i);
+    if(left>w||left+width<0)continue;
+    hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(i)});
   }
-  if(roadReady())villageContact(c,w,ground,scale,toX);
   villageRoad(c,w,h,ground,scale,toX);
-  residents.forEach((r,i)=>{
+  endStreet(c,w,ground,h,g=>roadShine(g,w,h-ground,scale,toX));
+  people.forEach(({r,i,x,y,size,row,t})=>{
     const [id,name]=r;
-    const x=Math.round(toX(residentX(id))),size=dotSize(96*scale);
-    if(x+size/2<0||x-size/2>w)return;
-    const y=ground+12*scale;
-    c.fillStyle='#180f2888';c.beginPath();c.ellipse(x,y,28*scale,5*scale,0,0,Math.PI*2);c.fill();
-    const since=UI.t-v.gestureAt,gesture=v.talk?v.talk.id===id:r===near&&since<GESTURE_TIME;
-    drawResident(c,i,gesture?2:0,gesture?since:UI.t+i*.37,x,y,size);
+    drawResident(c,i,row,t,x,y,size,1,sunSide(x,w));
     if(r===near||!near&&!walking&&id===stop.id){
       const top=Math.round(y-size-22);
       c.fillStyle='#17132be8';c.fillRect(x-42,top,84,22);
@@ -366,11 +392,8 @@ function drawVillage(c,A,dt){
     hit({x:A.x+left,y:top,w:Math.min(w,x+size/2)-left,h:size+26,
       key:'npc-'+id,walk:true,click:()=>visitResident(r)});
   });
-  // Entering: step back into the archway, shrinking and fading out.
-  const e=v.entering,size=scale*(1-.35*e),heroX=toX(v.x),heroY=ground+36*scale*(1-e);
   c.save();c.globalAlpha=1-e;
-  c.fillStyle='#180f2877';c.beginPath();c.ellipse(heroX,heroY,28*size,5*size,0,0,Math.PI*2);c.fill();
-  drawVillager(c,v.hero,walking?1:0,UI.t,heroX,heroY,dotSize(96*scale)*(1-.35*e),v.face);
+  drawVillager(c,v.hero,walking?1:0,UI.t,heroX,heroY,heroSize,v.face,sunSide(heroX,w));
   c.restore();
   c.fillStyle=grad(c,h-110,h,'#10112700','#101127');c.fillRect(0,h-110,w,110);
   text(c,'별빛 마을',mid,33,fnt(19,800),'#ffdf9a','center');
