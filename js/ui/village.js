@@ -387,7 +387,7 @@ function drawVillage(c,A,dt){
   if(e<.5)standShadow(v.hero,walking?1:0,UI.t,heroX,heroY-ground,heroSize,w,v.face);
   for(const {s,i,width,left,height} of seen){
     c.imageSmoothingEnabled=true;
-    c.drawImage(litSprite(s.img,sunSide(left+width/2,w)),left,ground-height,Math.round(width),height);
+    drawHouse(c,s.id,s.img,litSprite(s.img,sunSide(left+width/2,w)),left,ground-height,Math.round(width),height,i);
     drawGlow(c,s.img,left,ground-height,Math.round(width),height,i);
     if(left>w||left+width<0)continue;
     hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(i)});

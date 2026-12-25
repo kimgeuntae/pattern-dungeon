@@ -191,6 +191,17 @@ const assert=require('node:assert/strict');
         :m.naturalWidth!==Math.ceil(i.naturalWidth/2)*LIGHT_PANELS||m.naturalHeight!==Math.ceil(i.naturalHeight/2);
     }).map(i=>i.src)),[]);
     assert.ok(await p.evaluate(()=>litSprite(lit[0],1)!==lit[0]&&litSprite(lit[0],1)!==litSprite(lit[0],-1)&&litSprite(lit[0],1)===litSprite(lit[0],.99)));
+    // Moving props sit inside their building, on whole dots, and stand still in low stimulation mode.
+    assert.deepEqual(await p.evaluate(()=>Object.entries(PROPS).flatMap(([id,list])=>{
+      const img=villageStop(id)?.img;
+      return list.filter(([kind,[x,y,w=0,h=0]])=>!img||!PROP_DRAW[kind]||x<0||y<0||x+w>img.naturalWidth||y+h>img.naturalHeight||[x,y,w].some(n=>n%2)).map(q=>id+' '+q[0]);
+    })),[]);
+    assert.deepEqual(await p.evaluate(()=>{
+      const img=villageStop('gate').img,lit=litSprite(img,.4),old=set.lowStim,n=[];
+      const c=new Proxy({},{get:(t,k)=>k==='drawImage'?()=>{n[n.length-1]++;}:()=>{},set:()=>true});
+      for(const calm of [false,true]){set.lowStim=calm;n.push(0);drawHouse(c,'gate',img,lit,0,0,10,10,0);}
+      set.lowStim=old;return [n[0]>4,n[1]];
+    }),[true,1]);
     assert.deepEqual(errors,[]);
     console.log('Village navigation and save preservation passed');
   }finally{await browser.close();}

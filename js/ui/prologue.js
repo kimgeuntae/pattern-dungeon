@@ -55,7 +55,7 @@ function drawStory(c,A){
   if(stage){castShadow(img,null,mid,0,stage.bw,stage.bh,w);contactShade(mid,0,stage.bw/2,8);}
   standShadow(residentArt[npc],row,UI.t,Math.round(w*.28),base-ground,size,w);
   standShadow(o.hero,0,UI.t+.4,w*.72,base-ground,size,w,-1);
-  if(stage){c.drawImage(litSprite(img,sunSide(mid,w)),stage.x,ground-stage.bh,stage.bw,stage.bh);drawGlow(c,img,stage.x,ground-stage.bh,stage.bw,stage.bh,1);}
+  if(stage){drawHouse(c,place,img,litSprite(img,sunSide(mid,w)),stage.x,ground-stage.bh,stage.bw,stage.bh,1);drawGlow(c,img,stage.x,ground-stage.bh,stage.bw,stage.bh,1);}
   const toX=x=>mid+x-scroll;
   villageRoad(c,w,h,ground,1,toX);
   endStreet(c,w,ground,h,g=>roadShine(g,w,h-ground,1,toX));
