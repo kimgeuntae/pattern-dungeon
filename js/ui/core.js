@@ -179,7 +179,7 @@ scr.addEventListener('pointerdown',e=>{
   try{scr.setPointerCapture(e.pointerId);}catch(_){}
   scr.focus({preventScroll:true});
   const r=regionAt(e.clientX,e.clientY);
-  UI.ptr={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,r,moved:false,t0:performance.now()};
+  UI.ptr={id:e.pointerId,type:e.pointerType,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,r,moved:false,t0:performance.now()};
   UI.press=r;
   if(r&&r.down)r.down(ptEv(e),e.clientX,e.clientY);
   if(!r||!r.perk){if(UI.tip&&!UI.tip.hover)UI.tip=null;}
@@ -215,7 +215,17 @@ function ptrEnd(e,cancel){
   }
 }
 scr.addEventListener('pointerup',e=>ptrEnd(e,false));
-scr.addEventListener('pointercancel',e=>ptrEnd(e,true));
+// The canvas owns capture, so off-screen controls need cancellation forwarded.
+for(const event of ['pointercancel','lostpointercapture']){
+  scr.addEventListener(event,e=>ptrEnd(e,true));
+}
+function cancelActivePointer(){
+  const p=UI.ptr;
+  if(p)ptrEnd({pointerId:p.id,pointerType:p.type,clientX:p.x,clientY:p.y,buttons:0},true);
+}
+window.addEventListener('blur',cancelActivePointer);
+window.addEventListener('pagehide',cancelActivePointer);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelActivePointer();});
 scr.addEventListener('wheel',e=>{const r=regionAt(e.clientX,e.clientY);let n=r;
   for(let i=UI.regions.length-1;i>=0;i--){const q=UI.regions[i];if(q.wheel&&e.clientX>=q.x&&e.clientX<q.x+q.w&&e.clientY>=q.y&&e.clientY<q.y+q.h){n=q;break;}}
   if(n&&n.wheel){n.wheel(e.deltaY);e.preventDefault();}},{passive:false});

@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
     p.setDefaultTimeout(6000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(require('node:url').pathToFileURL(process.cwd()+'/index.html').href);
+    await p.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href);
     await p.evaluate(()=>{UI.click('#bStart');finishStory();startDungeon();});
     for(const s of ['[data-i=close]','#bMenu','[data-a=saveHome]']){
       await p.waitForFunction(s=>!!UI.find(s),s);
