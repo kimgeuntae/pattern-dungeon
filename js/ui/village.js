@@ -251,6 +251,79 @@ function villageBackdrop(c,w,h,ground,x){
   villageLayer(c,w,ground,x,Math.max(2,k),BG_STREET);
   c.imageSmoothingEnabled=smooth;
 }
+// Village floor. Sizes are art pixels; one art pixel covers `k` screen pixels.
+const ROAD={
+  pixel:2,         // screen pixels per art pixel of the curb and cobbles, at scale 1
+  curbRise:6,      // curb rows above the ground line: the grass that overlaps the houses
+  curbHeight:17,   // curb rows drawn, from the top of road_curb.png
+  cobbleHeight:36, // cobble rows drawn, from the top of road_cobble.png
+  cobbleLip:3,     // dark rows at the top of the cobbles, shown only in the first course
+  shadow:.34       // strength of the contact shadow under the houses
+};
+const DECAL={
+  kinds:['decal_moss_stone','decal_gravel','decal_drain'],
+  pixel:1,         // screen pixels per art pixel, at scale 1
+  every:1,         // one decal per this many stops: 1 is the densest
+  spread:12,       // how far a decal may stray sideways, in world units
+  near:32,far:54   // the band its lower edge sits in, in world units below the ground line
+};
+const artPixel=(size,scale)=>Math.max(1,Math.round(size*scale));
+const artReady=key=>!!(art[key]&&art[key].complete&&art[key].naturalWidth);
+const roadReady=()=>artReady('road_curb')&&artReady('road_cobble');
+// The same stop always gives the same number, so nothing shakes between frames.
+function stopNoise(i,salt){
+  let n=Math.imul(i+1,374761393)^Math.imul(salt+1,668265263);
+  n=Math.imul(n^n>>>13,1274126177);
+  return ((n^n>>>16)>>>0)/4294967296;
+}
+// One decal between a stop and the next. Kinds take turns, so neighbours never match.
+const roadDecals=villageStops.slice(0,-1).map((s,i)=>i%DECAL.every?null:{
+  stop:i,key:DECAL.kinds[(Math.floor(i/DECAL.every)+Math.floor(i/DECAL.every/3))%3],
+  dx:(stopNoise(i,1)*2-1)*DECAL.spread,dy:DECAL.near+stopNoise(i,2)*(DECAL.far-DECAL.near),flip:stopNoise(i,3)<.5
+}).filter(Boolean);
+// origin: where world x=0 falls on screen. Only the tiles in view are drawn.
+function roadTiles(c,img,w,origin,y,k,sy,rows){
+  const tile=img.naturalWidth*k;
+  for(let left=(origin%tile+tile)%tile-tile;left<w;left+=tile)
+    c.drawImage(img,0,sy,img.naturalWidth,rows,left,y,tile,rows*k);
+}
+// Darkens the foot of each house where it meets the curb.
+function villageContact(c,w,ground,scale,toX){
+  const k=artPixel(ROAD.pixel,scale);
+  for(const s of villageStops){
+    const width=Math.floor(s.w*scale*.9),left=Math.floor(toX(s.x)-width/2);
+    if(left>w||left+width<0||!s.img||!s.img.naturalWidth)continue;
+    for(let i=0;i<4;i++){
+      c.fillStyle='rgba(20,12,36,'+ROAD.shadow*(i+1)/4+')';
+      c.fillRect(left+(3-i)*k,ground-(4-i)*k,width-(3-i)*2*k,k);
+    }
+  }
+}
+// Paints the curb, the cobbles and the decals over the old street. False: not ready, so the old street stays.
+function villageRoad(c,w,h,ground,scale,toX){
+  if(!roadReady())return false;
+  const smooth=c.imageSmoothingEnabled,k=artPixel(ROAD.pixel,scale),origin=Math.floor(toX(0));
+  c.imageSmoothingEnabled=false;
+  const top=ground-ROAD.curbRise*k,road=top+ROAD.curbHeight*k;
+  c.fillStyle='#181526';c.fillRect(0,ground,w,h-ground);
+  roadTiles(c,art.road_curb,w,origin,top,k,0,ROAD.curbHeight);
+  for(let y=road,sy=0;y<h;){
+    const rows=ROAD.cobbleHeight-sy;
+    roadTiles(c,art.road_cobble,w,origin,y,k,sy,rows);
+    y+=rows*k;sy=ROAD.cobbleLip;
+  }
+  const dk=artPixel(DECAL.pixel,scale);
+  for(const d of roadDecals){
+    if(!artReady(d.key))continue;
+    const img=art[d.key],s=villageStops[d.stop],dw=img.naturalWidth*dk,dh=img.naturalHeight*dk;
+    const left=origin+Math.floor((s.x+s.w/2+12+d.dx)*scale-dw/2),y=Math.floor(ground+d.dy*scale)-dh;
+    if(left>=w||left+dw<=0)continue;
+    c.save();c.translate(d.flip?left+dw:left,y);if(d.flip)c.scale(-1,1);
+    c.drawImage(img,0,0,dw,dh);c.restore();
+  }
+  c.imageSmoothingEnabled=smooth;
+  return true;
+}
 function drawVillage(c,A,dt){
   const v=village,stops=villageStops,w=A.w,h=UI.H;
   const scale=Math.max(.2,Math.min(w/370,(h-144)/390,1.32)),ground=Math.round(h-116-44*scale);
@@ -274,6 +347,8 @@ function drawVillage(c,A,dt){
     c.drawImage(s.img,left,ground-height,Math.round(width),height);
     hit({x:A.x+Math.max(0,left),y:ground-height,w:Math.min(w,left+width)-Math.max(0,left),h:height+25,key:'visit-'+s.id,walk:true,click:()=>visitStop(stops.indexOf(s))});
   }
+  if(roadReady())villageContact(c,w,ground,scale,toX);
+  villageRoad(c,w,h,ground,scale,toX);
   residents.forEach((r,i)=>{
     const [id,name]=r;
     const x=Math.round(toX(residentX(id))),size=dotSize(96*scale);

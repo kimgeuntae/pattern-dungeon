@@ -1,12 +1,14 @@
 // The original canvas sprites are a fallback for atlases that fail, not for ones still loading.
 const art={};
-function loadArt(key){
+function loadArt(key,src='assets/'+key+'.webp?v='+(key==='frame'?'6.31':'6.2')){
   const img=art[key]=new Image();
-  img.src='assets/'+key+'.webp?v='+(key==='frame'?'6.31':'6.2');
+  img.src=src;
   return img;
 }
 // Battle floors and hero select need these at once. The rest load on first use.
 loadArt('ruins');loadArt('heroes');loadArt('board');loadArt('frame');loadArt('icons');
+// The village floor is ready before the hero walks in. Until then, or if a file is missing, the old street shows.
+for(const key of ['road_cobble','road_curb','decal_moss_stone','decal_gravel','decal_drain'])loadArt(key,'assets/village/'+key+'.png?v=6.33');
 // One-off drawings run now or once the atlas settles.
 function withArt(key,fn){
   const img=art[key]||loadArt(key);
