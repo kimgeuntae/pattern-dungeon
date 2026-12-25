@@ -5,12 +5,6 @@ const villageStops=[
   ['home_loen','로엔의 망루',166,'집 구경',()=>residentHome('경비병 로엔의 망루','창문의 불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
   ['home_ethan','에단의 서재',242,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 책상 위에는 읽다 만 책이 쌓여 있습니다.')],
   ['home_lia','리아의 기록실',185,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
-  ['home_sword','검사의 집',260,'영웅 교체',()=>heroHome('sword')],
-  ['home_mage','마법사의 탑',159,'영웅 교체',()=>heroHome('mage')],
-  ['home_bard','바드의 집',292,'영웅 교체',()=>heroHome('bard')],
-  ['home_rogue','도적의 은신처',207,'영웅 교체',()=>heroHome('rogue')],
-  ['home_monk','수도승의 도장',303,'영웅 교체',()=>heroHome('monk')],
-  ['home_alchemist','연금술사의 공방',280,'영웅 교체',()=>heroHome('alchemist')],
   ['inn','달빛 여관',281,'모험 기록',()=>codex()],
   ['shop','잡화점',218,'칭호와 외형',()=>ACT.bookSkins()],
   ['forge','대장간',283,'진화 조합',()=>ACT.bookRecipes()],
@@ -24,7 +18,7 @@ const villageStops=[
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
 const village={index:villageStops.findIndex(s=>s.id==='board'),x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
-const STOP_ICON={gate:'castle',inn:'book',shop:'crown',forge:'potion',board:'quest',guild:'portal',well:'star',potions:'keys',chapel:'trophy',home:'helmet',portal:'portal'},HERO_HOME=/^home_(sword|mage|bard|rogue|monk|alchemist)$/;
+const STOP_ICON={gate:'castle',inn:'book',shop:'crown',forge:'potion',board:'quest',guild:'portal',well:'star',potions:'keys',chapel:'trophy',home:'helmet',portal:'portal'};
 const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
 const villageKeys=new Set();
 // Same order as RESIDENT_ART.
@@ -93,14 +87,6 @@ ACT.residentAction=()=>{const stop=village.talk;closeModal();openStop(stop);};
 function residentHome(title,line){
   openModal('<h2>'+title+'</h2><p class="say">'+line+'</p>'+B('close','','돌아가기','go'));
 }
-function heroHome(cls){
-  const k=CLS[cls],need=CLS_UNLOCK[cls],here=villageHero()===cls;
-  openModal('<h2>'+villageStop('home_'+cls).name+'</h2><p>'+k.desc+'</p>'+(
-    clsLocked(cls)?'<p class="sm">문이 잠겨 있습니다. '+(need===1?'첫 모험을 마치면':'최고 '+need+'층에 도달하면')+' 열립니다.</p>'
-    :here?'<p class="sm">지금 함께하는 영웅입니다.</p>'
-    :B('moveIn','data-i="'+cls+'"',k.name+' 선택하기','go'))+B('close','','돌아가기'));
-}
-ACT.moveIn=cls=>{closeModal();pickClass(cls);};
 
 function enterVillage(){
   closeModal();
@@ -413,5 +399,5 @@ function drawVillage(c,A,dt){
     button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
       {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE}).down=()=>nudgeVillage(d);
   }
-  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',icon:near?null:STOP_ICON[stop.id]||(HERO_HOME.test(stop.id)?'helmet':null)});
+  button(c,A.x+84,h-65,w-168,50,near?'대화하기':stop.label,'go',villageAct,{key:'townAction',icon:near?null:STOP_ICON[stop.id]});
 }
