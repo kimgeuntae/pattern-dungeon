@@ -2,7 +2,7 @@
 const art={};
 function loadArt(key){
   const img=art[key]=new Image();
-  img.src='assets/'+key+'.webp?v=6.2';
+  img.src='assets/'+key+'.webp?v='+(key==='frame'?'6.31':'6.2');
   return img;
 }
 // Battle floors and hero select need these at once. The rest load on first use.

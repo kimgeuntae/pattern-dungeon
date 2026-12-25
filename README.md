@@ -2,6 +2,9 @@
 패턴 던전 게임 프로젝트
 https://kimgeuntae.github.io/pattern-dungeon/
 
+## v6.31 — 전투 화면 여백 정리
+- 전투 장면의 금장 테두리를 얇게 하고, 패턴판을 조금 키우고 아래로 내려 패턴판 아래 해골 공간을 줄였습니다.
+
 ## v6.30 — 새 마을 집
 - 주민과 영웅의 집 9채를 상점과 같은 지붕·벽·문으로 다시 지었습니다.
 - 집 그림은 Pillow와 NumPy 설치 후 `python3 tools/pixel_assets/village_homes.py`로 다시 만듭니다. 함께 출력되는 너비를 `js/ui/village.js`의 `villageStops`에 씁니다. 그리기 도구는 `homes.py`에 있습니다.

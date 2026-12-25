@@ -103,9 +103,10 @@ function battleFrame(c,x,y,w,h){
   const img=art.frame;x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
   if(!img.naturalWidth)return;
   const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
-  for(let u=34;u<w-34;u+=29){const n=Math.min(29,w-34-u);c.drawImage(img,140,0,n,12,x+u,y+2,n,12);c.drawImage(img,140,13,n,12,x+u,y+h-14,n,12);}
-  for(let v=34;v<h-34;v+=28){const n=Math.min(28,h-34-v);c.drawImage(img,170,0,12,n,x+2,y+v,12,n);c.drawImage(img,183,0,12,n,x+w-14,y+v,12,n);}
-  [[0,0],[w-34,0],[w-34,h-34],[0,h-34]].forEach(([u,v],i)=>c.drawImage(img,i*35,0,34,34,x+u,y+v,34,34));
+  const C=23,T=8;
+  for(let u=C;u<w-C;u+=20){const n=Math.min(20,w-C-u);c.drawImage(img,140,0,n,T,x+u,y+1,n,T);c.drawImage(img,140,13,n,T,x+u,y+h-T-1,n,T);}
+  for(let v=C;v<h-C;v+=19){const n=Math.min(19,h-C-v);c.drawImage(img,170,0,T,n,x+1,y+v,T,n);c.drawImage(img,183,0,T,n,x+w-T-1,y+v,T,n);}
+  [[0,0],[w-C,0],[w-C,h-C],[0,h-C]].forEach(([u,v],i)=>c.drawImage(img,i*35,0,C,C,x+u,y+v,C,C));
   c.imageSmoothingEnabled=smooth;
 }
 function gameLayout(A){
@@ -127,8 +128,8 @@ function gameLayout(A){
   if(H-hudH-bh<minGrid+barH+gap*2){bh=Math.max(140,H-hudH-minGrid-barH-gap*2);bw=Math.round(bh*BW/BH);}
   const bx=A.x+(A.w-bw)/2,by=hudH;
   const g0=by+bh+gap,avail=H-g0-gap;
-  const side=Math.max(150,Math.floor(Math.min(A.w*.92,avail-barH,400)));
-  const gy=g0+barH+Math.max(0,Math.min(26,(avail-barH-side)*.35)),gxp=A.x+(A.w-side)/2;
+  const side=Math.max(150,Math.floor(Math.min(A.w*.928,avail-barH,430)));
+  const gy=g0+barH+Math.max(0,(avail-barH-side)*.6),gxp=A.x+(A.w-side)/2;
   Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
   setRect(gc,gxp,gy,side,side);
   return GL;
@@ -167,10 +168,10 @@ function hpCapsule(c,x,y,w,h,v,ghost,max,col,label,right,alignR){
 function battleHP(c,L){
   const band=L.bh*20/BH,y0=L.by+L.bh-band-6;
   c.fillStyle=grad(c,y0-16,L.by+L.bh,'rgba(10,12,28,0)','rgba(10,12,28,.9)');c.fillRect(L.bx,y0-16,L.bw,L.bh-(y0-16-L.by));
-  const w=(L.bw-68)/2,h=10,yy=L.by+L.bh-27;
+  const w=(L.bw-56)/2,h=10,yy=L.by+L.bh-23;
   const crit=S.hp<=S.maxHp*.1&&Math.floor(UI.t*5)%2,low=S.hp<=S.maxHp*.3;
-  hpCapsule(c,L.bx+26,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
-  if(M)hpCapsule(c,L.bx+L.bw-26-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
+  hpCapsule(c,L.bx+20,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
+  if(M)hpCapsule(c,L.bx+L.bw-20-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
 }
 function chip(c,x,y,h,parts){
   /* parts: [{t,f,col}|{icon:fn,w}] */
