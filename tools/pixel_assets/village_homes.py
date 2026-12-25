@@ -1,7 +1,7 @@
 """Build the nine villager and hero homes from the shops' roofs, walls and doors.
 
 Needs Pillow and numpy; run from anywhere, optionally with names (sword mage ...).
-Reads the shops in assets/village and writes assets/village/home_*.webp there.
+Reads the shop pictures kept in shops/ (some look different in the game now) and writes assets/village/home_*.webp there.
 One art pixel is 2x2 image pixels. The printed widths belong in js/ui/village.js.
 """
 import sys
@@ -14,6 +14,7 @@ from homes import (House, grow, shift, rgb, INK, WOOD, DOOR, STONE, PLASTER, GLO
                    TEAL, SLATE, GREEN, LILAC, CLAY, CREAM, IRON)
 
 ART = Path(__file__).resolve().parents[2]/'assets/village'
+SHOPS = Path(__file__).resolve().parent/'shops'
 FULL = dict(gate=276, inn=256, shop=247, forge=268, guild=274, potions=190, chapel=232)
 ACID = '#eaffa0 #b4ea4c #6fbf35 #35803a'.split()
 COPPER = '#ffc07a #ee8a3c #bf5a2a #7c3026'.split()
@@ -25,7 +26,7 @@ def shop(name, width=None):
     width = width or FULL[name]
     if (name, width) in cache:
         return cache[name, width].copy()
-    im = Image.open(ART/f'{name}.webp').convert('RGBA')
+    im = Image.open(SHOPS/f'{name}.webp').convert('RGBA')
     im = im.crop(im.getchannel('A').point(lambda a: 255*(a > 127)).getbbox())
     w, h = width-2, round(im.height*(width-2)/im.width)
     a = np.array(im).astype(np.float32)

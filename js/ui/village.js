@@ -14,13 +14,13 @@ const villageStops=[
   ['inn','달빛 여관',270,'모험 기록',()=>codex()],
   ['shop','잡화점',260,'칭호와 외형',()=>ACT.bookSkins()],
   ['forge','대장간',282,'진화 조합',()=>ACT.bookRecipes()],
-  ['board','의뢰 게시판',108,'오늘의 임무',()=>missionsModal()],
-  ['guild','모험가 길드',288,'데일리 도전',()=>dailyMenu()],
-  ['well','별빛 우물',102,'별 보상',()=>worldMap()],
-  ['potions','물약 상점',200,'패턴 족보',()=>ACT.bookHands()],
-  ['chapel','빛의 성당',244,'숙련도',()=>ACT.bookTrials()],
-  ['home','영웅의 집',270,'영웅 선택',()=>showSelect()],
-  ['portal','던전 포탈',184,'던전 입장',()=>enterPortal()]
+  ['board','의뢰 게시판',125,'오늘의 임무',()=>missionsModal()],
+  ['guild','모험가 길드',268,'데일리 도전',()=>dailyMenu()],
+  ['well','별빛 우물',133,'별 보상',()=>worldMap()],
+  ['potions','물약 상점',195,'패턴 족보',()=>ACT.bookHands()],
+  ['chapel','빛의 성당',220,'숙련도',()=>ACT.bookTrials()],
+  ['home','영웅의 집',263,'영웅 선택',()=>showSelect()],
+  ['portal','던전 포탈',224,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
 const village={index:villageStops.findIndex(s=>s.id==='board'),x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
@@ -105,7 +105,7 @@ function enterVillage(){
     edge+=stop.w+24;
     if(!stop.img){
       stop.img=new Image();
-      stop.img.src='assets/village/'+stop.id+'.webp?v=6.30';
+      stop.img.src='assets/village/'+stop.id+'.webp?v=6.32';
     }
   }
   village.hero.src=villageHeroSrc(villageHero());

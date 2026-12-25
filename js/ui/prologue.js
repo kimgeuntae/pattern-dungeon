@@ -7,7 +7,7 @@ function beginStory(cls='sword'){
   loadResidents();
   const places={};
   for(const key of ['inn','board','well','portal']){
-    const img=new Image();img.src='assets/village/'+key+'.webp';places[key]=img;
+    const img=new Image();img.src='assets/village/'+key+'.webp?v=6.32';places[key]=img;
   }
   const scenes=[
     ['inn',3,'여관 주인 미라','일곱 그릇을 차렸는데 왜 한 자리가 비었지? 매일 저 창가에 앉던 사람인데… 이름이 생각나지 않아.'],
