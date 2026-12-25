@@ -303,8 +303,8 @@ const MENU_ICONS=['gear','sound','mute','shake','calm','keys','image','close','p
 // What each dialog button (data-a) does.
 const ACT_ICON={resume:'play',build:'book',saveHome:'save',rst:'retry',spng:'image',town:'castle',startOver:'retry',close:'close',newg:'play',newgNo:'close',
   yes:'close',no:'play',retryStroke:'retry',shareResult:'image',lastReport:'quest',home:'castle',reload:'castle',finish:'save',exchange:'star',dailyGo:'portal',dailyStart:'portal',dailyResume:'play',dailyMenu:'play',
-  codex:'book',recipes:'potion',bookHands:'keys',bookRecipes:'potion',bookTrials:'trophy',bookSkins:'crown',seedEntry:'portal',seedGo:'portal',mclaim:'star',mbonus:'star',reportBack:'quest'};
-const TITLE_ICON={PAUSE:'pause',Settings:'gear','새 모험':'portal','모험 도감':'book','패턴 족보':'keys','패턴 숙련도':'trophy','칭호와 외형':'crown','일일 임무':'quest','모험 지도':'castle','별조각 교환소':'star','오늘의 폐광':'portal','던전 포탈':'portal','모험의 기록':'quest'};
+  codex:'book',recipes:'potion',bookHands:'keys',bookRecipes:'potion',bookTrials:'trophy',bookTitles:'crown',seedEntry:'portal',seedGo:'portal',mclaim:'star',mbonus:'star',reportBack:'quest'};
+const TITLE_ICON={PAUSE:'pause',Settings:'gear','새 모험':'portal','모험 도감':'book','패턴 족보':'keys','패턴 숙련도':'trophy',칭호:'crown','일일 임무':'quest','모험 지도':'castle','별조각 교환소':'star','오늘의 폐광':'portal','던전 포탈':'portal','모험의 기록':'quest'};
 const ICON_PX=24,SWITCH_W=46,SWITCH_H=26;
 function menuIcon(c,name,x,y,s=ICON_PX){
   const i=MENU_ICONS.indexOf(name),img=art.icons;if(i<0||!img.naturalWidth)return;

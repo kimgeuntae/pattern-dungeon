@@ -44,7 +44,6 @@ function motionPose(tm){
 function paintMotion(c,pose,x,y=0){
   c.save();
   c.imageSmoothingEnabled=false;
-  if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];
   c.drawImage(heroMotion.img,pose.frame*HERO_CELL,pose.row*HERO_CELL,HERO_CELL,HERO_CELL,Math.round(x)-27,GROUND-70+Math.round(y),HERO_CELL,HERO_CELL);
   c.restore();
 }

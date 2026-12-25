@@ -30,6 +30,21 @@ const url=process.argv[2]||pathToFileURL(resolve(__dirname,'../index.html')).hre
   await stroke([0,3]);assert(await page.evaluate(()=>PZ.fails===1&&!S));
   await stroke([0,1,4,7,8]);
   await page.waitForFunction(()=>curScr==='game'&&S.stage===1&&S.mode==='play');
+  // The first battle is explained with the clock stopped; the board does not react meanwhile.
+  for(let i=0;i<3;i++){
+    await page.waitForFunction(i=>coach?.name==='fight'&&coach.i===i&&UI.rect('coachNext'),i);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const left=await page.evaluate(()=>UI.bar.left);
+    if(!i){await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>UI.bar.left),left);assert(await page.evaluate(()=>{const r=UI.rect('grid');return regionAt(r.x+9,r.y+r.height/2).key.startsWith('coach');}));}
+    const r=await page.evaluate(()=>UI.rect('coachNext'));
+    assert(r.x>=0&&r.x+r.width<=390&&r.y+r.height<=844);
+    await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
+  }
+  await page.waitForFunction(()=>!coach&&suspendedAt===null);
+  assert.equal(await page.evaluate(()=>localStorage.getItem(COACH_KEY)),'combo,guard,perk');
+  await page.evaluate(()=>startCoach(false));
+  // Winning the first perk must not move or resize the battle.
+  assert(await page.evaluate(()=>{const a=JSON.stringify(gameLayout(UI.app));S.perks.push(1);const b=JSON.stringify(gameLayout(UI.app));S.perks.pop();return a===b;}));
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.patternDungeonActiveRunV32));
   await page.waitForFunction(()=>UI.bar.left>0);
   // The three pips open perks and battle facts, and the clock stops meanwhile.

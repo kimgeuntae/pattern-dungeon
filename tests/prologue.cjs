@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   // After the first adventure the house opens; another hero's run is not replaced without asking.
   await p.evaluate(()=>{sto('patternDungeonBestStage',1);enterVillage();village.x=villageStop('home').x;});
   await p.waitForFunction(()=>villageStops[village.index].id==='home');
-  await tap('townAction');
+  await tap('stopSign');
   await ui('[data-k=bard]');
   assert.deepEqual(await p.evaluate(()=>[curScr,villageHero(),readSnapshot().cls]),['sel','bard','sword']);
   await tap('backTitle');await p.waitForFunction(()=>curScr==='village');

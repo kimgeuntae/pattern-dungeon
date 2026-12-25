@@ -8,7 +8,7 @@ const FX_NAMES={
 const readBook=()=>{
   let data;
   try{data=JSON.parse(localStorage.getItem(BOOK_KEY));}catch{}
-  return Object.assign({daily:{},trials:{},hands:{},titles:[],friends:{},story:[],fallen:0,skin:0,last:null},data||{});
+  return Object.assign({daily:{},trials:{},hands:{},titles:[],friends:{},story:[],fallen:0,last:null},data||{});
 };
 function writeBook(book){
   try{localStorage.setItem(BOOK_KEY,JSON.stringify(book));}
@@ -171,35 +171,34 @@ function codex(){
   openModal('<h2>모험 도감</h2>'+recHtml()+
     '<p class="sm">모험을 마치면 족보와 패턴 기록이 쌓입니다.</p>'+
     '<div class="row">'+B('bookHands','','족보 10종','go')+B('bookTrials','','숙련도')+'</div>'+
-    '<div class="row">'+B('bookRecipes','','진화 조합')+B('bookSkins','','칭호 · 외형')+'</div>'+
+    '<div class="row">'+B('bookRecipes','','진화 조합')+B('bookTitles','','칭호')+'</div>'+
     (book.last?B('lastReport','','최근 모험 기록'):'')+B('seedEntry','','시드로 시작')+B('close','','닫기'));
 }
 ACT.codex=codex;
 ACT.bookRecipes=()=>showBuild('codex');
-ACT.bookHands=()=>{
+// back: where the button at the end leads, the book or the street.
+function bookHands(back='codex'){
   const book=readBook();
   openModal('<h2>패턴 족보</h2><p class="sm">한 획이 여러 족보를 동시에 만족할 수 있습니다.</p>'+
     HANDS.map(h=>'<article class="hand"><canvas width="72" height="72"></canvas><div><b>'+h.name+
     ' · '+(book.hands[h.id]||0)+'회</b><small>'+h.rule+'<br>'+h.effect+'</small></div></article>').join('')+
-    B('codex','','돌아가기','go'));
+    B(back,'','돌아가기','go'));
   mbox.querySelectorAll('.hand canvas').forEach((c,i)=>drawTrail(c,[...HANDS[i].demo].map(n=>Number(n)-1)));
-};
-ACT.bookTrials=()=>{
+}
+ACT.bookHands=()=>bookHands();
+function bookTrials(back='codex'){
   const book=readBook();
   openModal('<h2>패턴 숙련도</h2>'+Object.entries(FX_NAMES).map(([k,v])=>{
     const t=book.trials[k];
     return '<div class="trial"><b>'+v+'</b><small>'+(t?t.ok+'/'+t.n+' · '+accuracy(t.ok,t.n)+' · '+meanTime(t.ms,t.n):'미발견')+'</small></div>';
-  }).join('')+B('codex','','돌아가기','go'));
-};
-const SKINS=['원본','푸른 서리','노을빛','달의 수호자'];
-ACT.bookSkins=()=>{
-  const book=readBook();
-  openModal('<h2>칭호와 외형</h2><p class="say">'+(book.titles.join(' · ')||'첫 공격에 성공하고 모험을 마쳐 보세요.')+'</p>'+
-    '<p class="sm">칭호 1 · 3 · 5개를 모으면 외형이 열립니다. 능력은 같습니다.</p>'+
-    SKINS.map((n,i)=>B('setSkin','data-i="'+i+'" '+(book.titles.length<[0,1,3,5][i]?'disabled':''),
-    '<i class="swatch skin'+i+'"></i>'+n+(i===book.skin?' · 적용 중':''))).join('')+B('codex','','돌아가기','go'));
-};
-ACT.setSkin=i=>{const b=readBook();if(b.titles.length<[0,1,3,5][+i])return;b.skin=+i;writeBook(b);ACT.bookSkins();};
+  }).join('')+B(back,'','돌아가기','go'));
+}
+ACT.bookTrials=()=>bookTrials();
+function bookTitles(back='codex'){
+  openModal('<h2>칭호</h2><p class="say">'+(readBook().titles.join(' · ')||'첫 공격에 성공하고 모험을 마쳐 보세요.')+'</p>'+
+    '<p class="sm">모험에서 이룬 일에 따라 칭호가 쌓입니다.</p>'+B(back,'','돌아가기','go'));
+}
+ACT.bookTitles=()=>bookTitles();
 let seedRequest='';
 ACT.seedEntry=()=>{
   openModal('<h2>시드 모험</h2><p class="sm">같은 시드와 직업으로 같은 출발 조건에서 플레이합니다. 선택에 따라 결과가 달라집니다.</p>'+

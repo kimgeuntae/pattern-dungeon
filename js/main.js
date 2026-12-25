@@ -18,11 +18,12 @@ function settingsModal(){
   const tg=k=>B('stog','data-i="'+k+'" aria-pressed="'+(SETL[k][1](set[k])==='ON')+'"',SETL[k][0]);
   openModal('<h2>'+(inGame?'PAUSE':'Settings')+'</h2>'+(inGame?'<p class="sm">일시정지 중 · 제한 시간이 멈춰 있습니다</p>'+B('resume','','계속하기','go'):'')+
     '<div class="setg">'+tg('num')+tg('mute')+tg('noShake')+tg('lowStim')+'</div>'+
-    (inGame?'':B('spng','','PNG 스프라이트 불러오기'))+
+    (inGame?'':B('spng','','PNG 스프라이트 불러오기')+B('lesson','','튜토리얼 다시 보기'))+
     (inGame?B('build','','전투 기록 · 진화')+B('saveHome','','저장 후 타이틀로')+B('rst','','처음부터 다시 시작','bad'):'<h3>기록</h3>'+recHtml())+
     (inGame?'':(curScr==='village'?'':B('town','','마을로 가기'))+(hasSave()?B('startOver','','새 모험','bad'):'')+B('close','','닫기')));
 }
 ACT.stog=k=>{set[k]=!set[k];applySet();settingsModal();};
+ACT.lesson=()=>{closeModal();firstStroke();};
 ACT.resume=()=>closeModal();
 ACT.town=()=>enterVillage();
 ACT.startOver=()=>confirmNewGame();

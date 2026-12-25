@@ -32,7 +32,7 @@ function uiFrame(dt){
   else if(curScr==='prologue')drawStory(c,A);
   else if(curScr==='sel')drawSelect(c,A,dt);
   else if(curScr==='game'&&S)drawGame(c,A);
-  if(curScr==='game')drawBanner(c,A);
+  if(curScr==='game'){drawBanner(c,A);if(S)drawCoach(c,A);}
   drawModal();
   drawNotice(c,A);
   drawTip(c,A);
@@ -62,6 +62,8 @@ function battleFrame(c,x,y,w,h){
   c.drawImage(frameCv,x,y);
   c.imageSmoothingEnabled=smooth;
 }
+// The perk strip under the top row is exactly as tall as its icons.
+const PERK_GAP=5,perkSize=w=>Math.min(30,(w-(MAXPERK-1)*PERK_GAP)/MAXPERK);
 function gameLayout(A){
   const H=UI.H;
   if(UI.wide){ /* landscape: battle left, board right */
@@ -73,7 +75,7 @@ function gameLayout(A){
     Object.assign(GL,{hudH,bx,by,bw,bh,side,gx:gxp,gy,barY:gy-27,barH:22});
     setRect(gc,gxp,gy,side,side);return GL;
   }
-  const hudH=S.perks.length?88:54,gap=8,barH=28;
+  const hudH=Math.ceil(54+perkSize(A.w-20)),gap=8,barH=28;
   // Uniform zoom on roomy displays. Keep the full arena on short phones.
   const sw=Math.max(222,Math.min(BW,Math.ceil(A.w*BH/Math.max(1,H-hudH-barH-2*gap-A.w*.86))));
   let bw=A.w,bh=Math.round(A.w*BH/sw);
@@ -157,9 +159,11 @@ function drawHUD(c,A,L){
   btnBg(c,rx,y-2,pw,h,'def',ps)();
   for(let i=0;i<3;i++){const u=rx+8+i*11,q=y-2+h/2-4+(ps.press?4:0);c.fillStyle=INK;c.fillRect(u,q,8,8);c.fillStyle=i<S.cr?'#ffd95c':'#8a5a44';c.fillRect(u+2,q+2,4,4);}
   /* perk strip */
-  const wide=UI.wide,py=wide?y:y+h+8,ph=34,n=S.perks.length,px0=wide?x+14:A.x+10;
-  if(!n)return;
-  const s=Math.min(30,((wide?rx-12-px0:A.w-20)-(MAXPERK-1)*5)/MAXPERK),g=5;
+  const wide=UI.wide,py=wide?y:y+h+4,ph=wide?34:perkSize(A.w-20),n=S.perks.length,px0=wide?x+14:A.x+10;
+  if(wide&&!n)return;
+  const s=perkSize(wide?rx-12-px0:A.w-20),g=PERK_GAP;
+  // The strip is always there, so the first perk does not move the battle.
+  if(!wide)for(let i=n;i<MAXPERK;i++){const q=Math.round(px0+i*(s+g)),u=Math.round(py+(ph-s)/2);c.fillStyle='#0b071266';c.fillRect(q,u,s,s);c.fillStyle='#a8693a44';c.fillRect(q,u+s-2,s,2);}
   S.perks.forEach((id,i)=>{const px=px0+i*(s+g),pyy=py+(ph-s)/2;
     const r=hit({x:px,y:pyy,w:s,h:s,key:'hp:'+id,perk:id});const st=regState(r);
     c.imageSmoothingEnabled=false;c.drawImage(perkCanvas(id),px,pyy-(st.hover?2:0),s,s);c.imageSmoothingEnabled=true;});

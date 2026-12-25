@@ -66,7 +66,7 @@ function visitHero(k){
 const byDistance=()=>house.who.map((k,i)=>[Math.abs(house.x-ROOM.spots[i]),k]).sort((a,b)=>a[0]-b[0])[0];
 const houseAct=()=>{if(!modalOn)visitHero(byDistance()[1]);};
 function drawSelect(c,A,dt){
-  const v=house,w=A.w,H=UI.H,top=64,info=H>=600?92:0,free=H-top-78-info,mid=w/2;
+  const v=house,w=A.w,H=UI.H,top=64,info=H>=600?92:0,foot=touchScreen()?82:12,free=H-top-foot-info,mid=w/2;
   if(modalOn)halt(v);
   else stepWalker(v,dt,ROOM.left,ROOM.right);
   // Whole device pixels per room pixel keep the art crisp.
@@ -110,7 +110,7 @@ function drawSelect(c,A,dt){
   nameTag(c,CLS[hero].nick,me.X,me.top-8);
   if(info){
     // Who is in front of you, or who you are.
-    const cls=near||hero,K=CLS[cls],y=H-78-info+4,locked=clsLocked(cls);
+    const cls=near||hero,K=CLS[cls],y=H-foot-info+4,locked=clsLocked(cls);
     plate(c,12,y,w-24,info-12,'slab');
     text(c,heroName(cls),28,y+20,fnt(16,800),TH.text);
     text(c,near?'HP '+K.hp+' · ATK '+K.atk:'지금 함께하는 영웅',w-28,y+20,fnt(12,700),near?TH.gold:TH.mute,'right');
@@ -122,7 +122,5 @@ function drawSelect(c,A,dt){
   c.restore();
   const br=hit({x:A.x+8,y:12,w:44,h:44,key:'backTitle',click:clickReg('backTitle')}),bs=regState(br);
   btnBg(c,A.x+10,10,40,40,'ghost',bs)();icoBack(c,A.x+30,30+(bs.press?4:0),14);
-  for(const d of [-1,1])button(c,A.x+(d<0?16:w-72),H-65,56,50,d<0?'◀':'▶','ghost',null,
-    {key:d<0?'townLeft':'townRight',disabled:v.x===(d<0?ROOM.left:ROOM.right)}).down=()=>walkHouse(v.x+d*8);
-  button(c,A.x+84,H-65,w-168,50,near?'대화하기':'다가가기','go',houseAct,{key:'houseAction'});
+  drawWalkSwitch(c,A,dt,d=>walkHouse(v.x+d*8));
 }

@@ -17,15 +17,19 @@ const assert=require('node:assert/strict');
     const before=await saved();
     assert.ok(before);
     const tap=async key=>{
+      // Two frames, so the rect is where things are now and not where they were.
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       await p.waitForFunction(k=>UI.rect(k),key);
       const r=await p.evaluate(k=>UI.rect(k),key);
       await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
     };
     const x=()=>p.evaluate(()=>village.x);
     const still=()=>p.waitForFunction(()=>!village.walking&&village.goal===null&&!UI.ptr);
-    const hold=async(key,ms)=>{
-      const r=await p.evaluate(k=>UI.rect(k),key);
-      await p.mouse.move(r.x+r.width/2,r.y+r.height/2);
+    // The walking switch: push the knob to one side for a while.
+    const hold=async(dir,ms)=>{
+      await p.waitForFunction(()=>UI.rect('walkSwitch'));
+      const r=await p.evaluate(()=>UI.rect('walkSwitch'));
+      await p.mouse.move(r.x+r.width/2+dir*60,r.y+r.height/2);
       await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();
     };
     await tap('bSet');await p.waitForFunction(()=>UI.find('[data-a=town]'));await p.evaluate(()=>UI.click('[data-a=town]'));
@@ -34,7 +38,7 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>residentArt.every(img=>img.naturalWidth===512&&img.naturalHeight===192));
     if(process.env.VILLAGE_PREVIEW)await p.screenshot({path:process.env.VILLAGE_PREVIEW});
     for(const id of ['gate','inn','shop','forge','chapel','board']){
-      await p.evaluate(id=>{const s=villageStop(id);village.x=s.x+s.w;visitStop(villageStops.indexOf(s));},id);
+      await p.evaluate(id=>{const s=villageStop(id);village.x=s.x;},id);
       await p.waitForFunction(()=>village.x===villageStops[village.index].x);
       await tap('npc-'+id);
       await p.waitForFunction(()=>!!UI.find('[data-a=residentAction]'));
@@ -48,7 +52,7 @@ const assert=require('node:assert/strict');
       await p.evaluate(id=>{village.x=villageStop(id).x;},id);
       await p.waitForFunction(id=>villageStops[village.index].id===id&&!nearResident(),id);
       if(process.env.HOME_PREVIEW)await p.screenshot({path:process.env.HOME_PREVIEW+id+'.png'});
-      await tap('townAction');
+      await tap('stopSign');
     };
     for(const id of ['home_loen','home_ethan','home_lia']){
       await goHome(id);await p.waitForFunction(()=>modalOn);await p.evaluate(()=>closeModal());
@@ -64,16 +68,16 @@ const assert=require('node:assert/strict');
         await p.evaluate(k=>{house.x=ROOM.spots[house.who.indexOf(k)]-ROOM.beside;},k);
         await p.waitForFunction(k=>UI.rect('cls:'+k),k);
         assert.equal(await p.evaluate(()=>byDistance()[1]),k);
-        await tap('houseAction');await p.waitForFunction(()=>modalOn);
+        await tap('cls:'+k);await p.waitForFunction(()=>modalOn);
         assert.equal(await p.evaluate(()=>!!UI.find('[data-a=moveIn]')),open.includes(k),k+' at stage '+stage);
         await p.evaluate(()=>closeModal());
       }
       await p.evaluate(()=>enterVillage());
     }
     await goHome('home');await p.waitForFunction(()=>curScr==='sel');
-    // From across the room, one tap on the button walks over and starts the talk.
-    await p.evaluate(()=>{house.x=ROOM.start;});await tap('houseAction');
-    await p.waitForFunction(()=>modalOn&&Math.abs(house.x-ROOM.start)>5);await p.evaluate(()=>closeModal());
+    // From across the room, one tap on a hero walks over and starts the talk.
+    await p.evaluate(()=>{house.x=ROOM.start-10;});await tap('cls:rogue');
+    await p.waitForFunction(()=>modalOn&&house.x>ROOM.start-8);await p.evaluate(()=>closeModal());
     await p.evaluate(()=>visitHero('alchemist'));await p.waitForFunction(()=>UI.find('[data-a=moveIn]'));
     await p.evaluate(()=>UI.click('[data-a=moveIn]'));
     await p.waitForFunction(()=>!modalOn&&villageHero()==='alchemist');
@@ -108,12 +112,12 @@ const assert=require('node:assert/strict');
     await p.evaluate(()=>closeModal());
     // Holding walks freely, not from stop to stop; a quick tap takes one step.
     let from=await x();
-    await hold('townRight',500);await still();
+    await hold(1,500);await still();
     let to=await x();
     assert.ok(to-from>80&&to-from<260,'held button walked '+(to-from));
     assert.ok(await p.evaluate(()=>villageStops.every(s=>s.x!==village.x)));
-    await tap('townLeft');await still();
-    assert.ok(Math.abs(to-await x()-36)<6,'tap steps once');
+    await hold(-1,30);await still();
+    assert.ok(Math.abs(to-await x()-36)<14,'tap steps once');
     from=await x();
     await p.keyboard.down('KeyA');await p.waitForTimeout(400);await p.keyboard.up('KeyA');await still();
     assert.ok(from-await x()>60);
@@ -148,19 +152,32 @@ const assert=require('node:assert/strict');
     // The gap between two buildings still opens the nearer one.
     await p.evaluate(()=>{const s=villageStop('board');village.x=s.x+s.w/2+6;});
     await p.waitForFunction(()=>villageStops[village.index].id==='board');
-    await tap('townAction');
+    await p.keyboard.press('Enter');
     await p.waitForFunction(()=>modalOn);
     await p.evaluate(()=>closeModal());
     // The menu in the top right corner.
-    for(const [a,done] of [['townSet','settings'],['townBook','book'],['townMap','map'],['townHouse','house']]){
+    for(const [a,done] of [['townSet','settings'],['townBook','book']]){
       await p.waitForFunction(()=>!modalOn&&UI.rect('townMenu'));await tap('townMenu');
       await p.waitForFunction(a=>UI.find('[data-a='+a+']'),a);await p.evaluate(a=>UI.click('[data-a='+a+']'),a);
       assert.ok(await p.evaluate(()=>!UI.find('[data-a=townSet]')&&(modalOn||curScr==='sel')),done);
       await p.evaluate(()=>{if(curScr==='sel')enterVillage();else closeModal();});
     }
     assert.equal(await p.evaluate(()=>new Set(Object.keys(CLS).map(k=>CLS[k].nick).filter(Boolean)).size),6);
-    await p.waitForFunction(()=>regionAt(45,32)?.key==='townExit');
-    await tap('townExit');
+    assert.deepEqual(await p.evaluate(()=>['townExit','townLeft','townRight','townAction'].filter(k=>UI.rect(k))),[],'old buttons are gone');
+    // Every building's dialog leads back to the street, and a long one keeps the way back in view.
+    for(const id of await p.evaluate(()=>villageStops.map(s=>s.id).filter(id=>!['home','portal'].includes(id)))){
+      await p.evaluate(id=>openStop(villageStop(id)),id);
+      await p.waitForFunction(()=>modalOn&&UIM.lay&&!mbox._dirty);
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      if(await p.evaluate(()=>UIM.maxScroll>0))await tap('modalBack');
+      else await p.evaluate(()=>UI.click('[data-a=close]'));
+      assert.deepEqual(await p.evaluate(()=>[modalOn,curScr]),[false,'village'],id);
+    }
+    // One tap on a building walks there and opens it.
+    await p.evaluate(()=>{village.x=villageStop('potions').x-200;visitStop(villageStops.indexOf(villageStop('potions')));});
+    await p.waitForFunction(()=>modalOn&&UI.count('.hand')===10);
+    await p.evaluate(()=>closeModal());
+    await tap('townMenu');await p.waitForFunction(()=>UI.find('[data-a=townTitle]'));await p.evaluate(()=>UI.click('[data-a=townTitle]'));
     await p.waitForFunction(()=>curScr==='title');
     assert.equal(await saved(),before);
     // Walking into the portal resumes the saved run.

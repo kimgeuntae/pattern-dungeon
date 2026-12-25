@@ -89,7 +89,7 @@ function pauseClock(){
   }
 }
 function resumeClock(){
-  if(suspendedAt===null||document.hidden||modalOn)return;
+  if(suspendedAt===null||document.hidden||modalOn||coach)return;
   const dt=performance.now()-suspendedAt;suspendedAt=null;
   if(!S)return;
   if(S.mode==='play')S.t0+=dt;
@@ -152,7 +152,7 @@ function newGame(cls='sword',saved,config={}){
   Object.assign(F,{hx:0,shake:0,flash:0,meteor:null,hhurt:0,heal:0,hkx:0,slash:null,stopUntil:0,zoom:0,lines:0});
   Object.assign(C,{n:0,pop:0,rays:0,tier:0,label:'',lt:0,brk:0,glow:0,red:0,vis:0});
   heroImg=custom[cls]||null;M=null;
-  heroSkin=readBook().skin;S=mkS(cls);initAdventure(config);
+  S=mkS(cls);initAdventure(config);
   if(saved){
     const keys=saved.v===1?PERSIST:Object.keys(saved);
     for(const k of keys)if(saved[k]!==undefined&&!['__proto__','prototype','constructor','v','t','ms','enemy'].includes(k)&&!VOLATILE.has(k))S[k]=saved[k];

@@ -50,11 +50,4 @@ function enemyArt(c,tm){
 // Portrait order in beasts.webp and depths.webp.
 const PIXMON=['skel','spider','mimic','ghost','dmage','vamp','golem','mino','assn','lich','reaper'];
 function pixDims(id){return PIXMON.includes(id)?{w:48,h:49}:null;}
-let heroSkin=0;
-const SKIN_FILTERS=['none','hue-rotate(170deg)','hue-rotate(320deg) saturate(1.6)','hue-rotate(240deg) brightness(1.25)'];
-function heroAtlas(c,i,x,y,size){
-  c.save();
-  if(heroSkin)c.filter=SKIN_FILTERS[heroSkin];
-  const ok=atlas(c,'party',i,x,y,size);
-  c.restore();return ok;
-}
+const heroAtlas=(c,i,x,y,size)=>atlas(c,'party',i,x,y,size);

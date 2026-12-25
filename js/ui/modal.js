@@ -5,7 +5,6 @@
    ========================================================= */
 const UIM={lay:null,scroll:0,maxScroll:0,openT:-1,mt:-1,caret:0};
 const BLOCK=new Set(['div','p','h1','h2','h3','ul','ol','li','article','section','canvas','input','button','hr','table']);
-const SKINC={skin0:'#c9b48a',skin1:'#5eeaff',skin2:'#ff9748',skin3:'#bb88ff'};
 const hasC=(n,c)=>n.tag!=='#text'&&(' '+(n.attrs.class||'')+' ').includes(' '+c+' ');
 
 /* ---------- inline styles ---------- */
@@ -35,7 +34,6 @@ function collectRuns(n,st,out){
     if(ch.tag==='br'){out.push({br:1,s:st.s});continue;}
     if(ch.tag==='kbd'){out.push({kbd:1,t:ch.textContent,s:st.s-1,col:TH.text});continue;}
     if(ch.tag==='img'){out.push({img:ch._img,s:st.s});continue;}
-    if(hasC(ch,'swatch')){const k=(ch.attrs.class.match(/skin\d/)||['skin0'])[0];out.push({sw:SKINC[k]||TH.sub,s:st.s});continue;}
     if(ch.tag==='em'&&(hasC(ch,'b')||hasC(ch,'g'))&&out.length&&!out[out.length-1].br)out.push({br:1,s:st.s});
     if((ch.tag==='small')&&st.smallBlock&&out.length&&!out[out.length-1].br)out.push({br:1,s:st.s});
     collectRuns(ch,inlineStyle(ch,st),out);
@@ -341,8 +339,15 @@ function drawModal(){
   c.restore();
   if(UIM.maxScroll>0){const th=Math.max(30,boxH*boxH/(boxH+UIM.maxScroll)),ty=by0+18+(boxH-36-th)*UIM.scroll/UIM.maxScroll;c.fillStyle='#ffe4a2';c.fillRect(Math.round(bx0+g.w-6),Math.round(ty),4,Math.round(th));
     if(UIM.scroll<UIM.maxScroll-2){c.fillStyle=grad(c,by0+boxH-32,by0+boxH-8,'rgba(19,14,37,0)','rgba(19,14,37,.95)');c.fillRect(bx0+8,by0+boxH-32,g.w-16,24);}}
+  // A long dialog keeps its way back in the corner, wherever it is scrolled.
+  const back=UIM.maxScroll>0&&BACK_ACTS.map(a=>root.querySelector('[data-a='+a+']')).find(n=>n&&!n.disabled);
+  if(back){
+    const r=hit({x:bx0+8,y:by0+8,w:44,h:44,key:'modalBack',click:()=>clickNode(back)}),s=regState(r);
+    btnBg(c,bx0+10,by0+10,38,38,'ghost',s)();icoBack(c,bx0+29,by0+29+(s.press?4:0),13);
+  }
   c.restore();
 }
+const BACK_ACTS=['close','codex','resume','backSafe','dailyMenu','reportBack'];
 const PZ_ACTIVE=()=>typeof PZ!=='undefined'&&PZ&&PZ.drag;
 function drawOps(c,ops,ox,oy,clip){
   for(const o of ops){
