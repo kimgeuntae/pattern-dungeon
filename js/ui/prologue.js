@@ -7,14 +7,14 @@ function beginStory(cls='sword'){
   loadResidents();
   const places={};
   for(const key of ['inn','board','well','portal']){
-    const img=new Image();img.src='assets/village/'+key+'.webp?v=6.32';places[key]=img;
+    const img=new Image();img.src='assets/village/'+key+'.webp?v=6.38';places[key]=img;
   }
   const scenes=[
     ['inn',3,'여관 주인 미라','일곱 그릇을 차렸는데 왜 한 자리가 비었지? 매일 저 창가에 앉던 사람인데… 이름이 생각나지 않아.'],
     ['board',4,'리아','어젯밤 광장 등불 하나가 꺼졌어. 그 순간 내 수첩에서 광부 한 명의 이름이 사라졌어.'],
     ['well',4,'리아','우물에서 솟은 바람이 수첩을 폐광으로 날려 버렸어. 그 자리에 이 금화가 떨어졌지.'],
     ['well',5,'무명','그건 내 형의 금화야. 나도 형의 이름이 기억나지 않아. 뒷면에 새겨진 점들이 보여?'],
-    ['portal',5,CLS[cls].name,'이 검에 새겨진 표식이야. 내가 앞장설게.'],
+    ['portal',5,heroName(cls),'이 검에 새겨진 표식이야. 내가 앞장설게.'],
     ['portal',5,'무명','금화의 점을 한 획으로 이으면 문이 열릴 거야. 폐광 10층에서 리아의 수첩을 찾아 줘.']
   ];
   opening={cls,hero,places,scenes,i:0};
@@ -50,7 +50,7 @@ function drawStory(c,A){
     const bw=Math.round(img.naturalWidth*scale),bh=Math.round(img.naturalHeight*scale);
     stage={img,x:Math.round(mid-bw/2),bw,bh};
   }
-  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23),row=speaker===CLS[o.cls].name?0:2;
+  const size=dotSize(Math.max(30,Math.min(w*.32,(ground-70)*.64))),base=ground+(short?8:23),row=speaker===heroName(o.cls)?0:2;
   beginStreet(w,h-ground);
   if(stage){castShadow(img,null,mid,0,stage.bw,stage.bh,w);contactShade(mid,0,stage.bw/2,8);}
   standShadow(residentArt[npc],row,UI.t,Math.round(w*.28),base-ground,size,w);

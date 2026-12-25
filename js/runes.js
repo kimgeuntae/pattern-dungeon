@@ -111,7 +111,7 @@ function showBattleInfo(){
   if(bt.glyph)extra.push(['문양 공명','이번 전투 교차·나이트 피해 +8%']);
   openModal('<h2>전투 정보</h2>'+B('resume','','계속하기','go')+
     '<h3>얻은 퍽 '+S.perks.length+' / '+MAXPERK+'</h3>'+perkRows()+
-    '<h3>'+K.name+'</h3>'+stats(mine)+'<p class="sm">'+K.res+'</p>'+
+    '<h3>'+K.name+' '+K.nick+'</h3>'+stats(mine)+'<p class="sm">'+K.res+'</p>'+
     '<h3>'+(M.kr||M.name)+'</h3>'+stats(foe)+(M.boss?'<p class="sm">'+bossClue()+'</p>':'')+
     (extra.length?'<h3>유물 · 저주 · 임시 효과</h3>'+extra.map(([a,b])=>'<article><b>'+a+'</b><div>'+b+'</div></article>').join(''):'')+
     '<h3>최근 공격</h3>'+recentAttack()+B('recipes','','퍽 조합 보기'));

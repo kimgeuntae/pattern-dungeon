@@ -59,14 +59,14 @@ const sheets=/assets\/(motion|foes)\//;
   assert.ok(d.motion&&d.foes);
   await ctx.close();
 
-  // Class select while every image is pending.
+  // The hero house while every image is pending.
   ({ctx,p}=await visit(async r=>{await new Promise(f=>setTimeout(f,1200));await r.continue().catch(()=>{});}));
   await p.evaluate(()=>{finishStory();showSelect();});
   await p.waitForTimeout(500);
   d=await p.evaluate(()=>({scr:curScr,...drawn}));
-  console.log('class select    ',d);
+  console.log('hero house      ',d);
   assert.deepEqual(d,{scr:'sel'});
-  await p.waitForFunction(()=>drawn.heroes);
+  await p.waitForFunction(()=>house.room.naturalWidth&&Object.keys(CLS).every(k=>house.art[k].naturalWidth));
   await ctx.close();
 
   // A sheet that really fails still falls back to the legacy portrait.

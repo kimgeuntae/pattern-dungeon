@@ -13,13 +13,13 @@ const villageStops=[
   ['well','별빛 우물',133,'별 보상',()=>worldMap()],
   ['potions','물약 상점',195,'패턴 족보',()=>ACT.bookHands()],
   ['chapel','빛의 성당',220,'숙련도',()=>ACT.bookTrials()],
-  ['home','영웅의 집',260,'영웅 선택',()=>showSelect()],
+  ['home','영웅의 집',260,'들어가기',()=>showSelect()],
   ['portal','던전 포탈',224,'던전 입장',()=>enterPortal()]
 ].map(([id,name,w,label,action])=>({id,name,w,label,action}));
 // x: hero, cam: view centre, goal: where a tap sent the hero, then: what to do on arrival.
-const village={index:villageStops.findIndex(s=>s.id==='board'),x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
+const village={index:villageStops.findIndex(s=>s.id==='board'),x:null,cam:0,width:0,face:1,walking:false,goal:null,then:null,speed:280,entering:0,talk:null,near:null,gestureAt:0,hero:new Image()};
 const STOP_ICON={gate:'castle',inn:'book',shop:'crown',forge:'potion',board:'quest',guild:'portal',well:'star',potions:'keys',chapel:'trophy',home:'helmet',portal:'portal'};
-const VILLAGE_SPEED=280,VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
+const VILLAGE_EDGE=40,RESIDENT_DX=-82,TALK_RANGE=52;
 const villageKeys=new Set();
 // Same order as RESIDENT_ART.
 const residents=[
@@ -110,29 +110,45 @@ function enterVillage(){
   village.x=Math.min(village.x??villageStops[village.index].x,portalX()-90);
   showScreen('village');
 }
-function haltVillage(){
-  village.goal=village.then=null;
-  village.walking=false;
+function halt(v){
+  v.goal=v.then=null;
+  v.walking=false;
   villageKeys.clear();
 }
+const haltVillage=()=>halt(village);
 // The street ends inside the dungeon portal: walking that far enters it.
 const portalX=()=>villageStop('portal').x;
 function enterPortal(){
   if(modalOn||village.entering)return;
   if(village.x<portalX())return walkTo(portalX());
   haltVillage();
-  sfx.ok();
-  village.entering=.01;
+  const run=readSnapshot(),hero=villageHero();
+  if(run&&run.cls!==hero)return otherRunModal(run,hero);
+  openModal('<h2>던전 포탈</h2><p>던전에 들어갈까요?</p><p class="sm">'+heroName(hero)+' · '+(run?run.stage+'층부터 이어집니다.':'1층부터 시작합니다.')+'</p>'+
+    B('dungeonGo','','들어가기','go')+B('dungeonStay','','돌아가기'));
 }
+ACT.dungeonGo=()=>{closeModal();sfx.ok();village.entering=.01;};
+// Step away from the portal, so walking right asks again.
+ACT.dungeonStay=()=>{closeModal();village.x=portalX()-90;};
+// The saved run belongs to another hero: ask before replacing it.
+function otherRunModal(run,hero){
+  openModal('<h2>던전 포탈</h2><p>'+heroName(run.cls)+'의 '+run.stage+'층 모험이 남아 있습니다.</p>'+
+    B('cont','',CLS[run.cls].nick+'의 모험 이어하기','go')+B('newRun','',CLS[hero].nick+'의 새 모험 (기존 모험 삭제)')+B('dungeonStay','','돌아가기'));
+}
+function townMenu(){
+  if(modalOn||village.entering)return;
+  ensureAudio();sfx.click();haltVillage();
+  openModal('<h2>마을 메뉴</h2><p class="sm">함께하는 영웅 · '+heroName(villageHero())+'</p>'+
+    B('townHouse','','영웅의 집')+B('townMap','','세계 지도')+B('townBook','','모험 기록')+B('townSet','','설정')+B('townTitle','','타이틀로')+B('close','','닫기','go'));
+}
+ACT.townHouse=()=>showSelect();ACT.townMap=()=>worldMap();ACT.townBook=()=>codex();ACT.townSet=()=>settingsModal();ACT.townTitle=()=>showTitle();
 function startDungeon(){
   const run=readSnapshot(),hero=villageHero();
   if(!run)return strokeDone()?newRun():firstStroke();
   if(run.cls===hero)return ACT.cont();
-  // The saved run belongs to another hero: ask before replacing it.
   village.entering=0;
   village.x=portalX()-90;
-  openModal('<h2>던전 포탈</h2><p>'+CLS[run.cls].name+'의 '+run.stage+'층 모험이 남아 있습니다.</p>'+
-    B('cont','',CLS[run.cls].name+' 모험 이어하기','go')+B('newRun','',CLS[hero].name+' 새 모험 (기존 모험 삭제)')+B('close','','돌아가기'));
+  otherRunModal(run,hero);
 }
 function newRun(){
   closeModal();
@@ -168,13 +184,14 @@ function villageAct(){
 function nudgeVillage(dir){walkTo(village.x+dir*36);}
 const villageDir=e=>({ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code]);
 window.addEventListener('keydown',e=>{
-  if(curScr!=='village'||modalOn||e.altKey||e.metaKey||e.ctrlKey)return;
+  const home=curScr==='sel';
+  if(!home&&curScr!=='village'||modalOn||e.altKey||e.metaKey||e.ctrlKey)return;
   const dir=villageDir(e);
   if(dir){
-    if(!e.repeat)nudgeVillage(dir);
+    if(!e.repeat)home?walkHouse(house.x+dir*8):nudgeVillage(dir);
     villageKeys.add(e.code);
-  }else if(e.key==='Escape')showTitle();
-  else if(['Enter','ArrowUp','KeyW'].includes(e.code)){if(!e.repeat)villageAct();}
+  }else if(e.key==='Escape')home?enterVillage():showTitle();
+  else if(['Enter','ArrowUp','KeyW'].includes(e.code)){if(!e.repeat)home?houseAct():villageAct();}
   else return;
   e.preventDefault();
 });
@@ -191,6 +208,24 @@ function heldDir(){
   for(const code of villageKeys)dir+=villageDir({code});
   return Math.sign(dir);
 }
+// Moves a walker by the held direction or towards its goal. The street and the hero house share it.
+function stepWalker(v,dt,min,max){
+  const from=v.x,dir=heldDir(),step=dt*v.speed;
+  if(dir){
+    v.x+=dir*step;v.face=dir;
+    if(v.then||v.goal!==null&&(v.goal-v.x)*dir<=0)v.goal=v.then=null;
+  }else if(v.goal!==null){
+    const dx=v.goal-v.x;
+    if(dx)v.face=Math.sign(dx);
+    if(Math.abs(dx)<=step||set.lowStim){
+      const then=v.then;
+      v.x=v.goal;v.goal=v.then=null;
+      if(then)then();
+    }else v.x+=v.face*step;
+  }
+  v.x=Math.max(min,Math.min(max,v.x));
+  v.walking=v.x!==from;
+}
 function stepVillage(dt,half){
   const v=village,from=v.x;
   if(modalOn)haltVillage();
@@ -198,20 +233,7 @@ function stepVillage(dt,half){
     v.entering+=dt*1.8;
     if(v.entering>=1||set.lowStim){startDungeon();return;}
   }else{
-    const dir=heldDir(),step=dt*VILLAGE_SPEED;
-    if(dir){
-      v.x+=dir*step;v.face=dir;
-      if(v.then||v.goal!==null&&(v.goal-v.x)*dir<=0)v.goal=v.then=null;
-    }else if(v.goal!==null){
-      const dx=v.goal-v.x;
-      if(dx)v.face=Math.sign(dx);
-      if(Math.abs(dx)<=step||set.lowStim){
-        const then=v.then;
-        v.x=v.goal;v.goal=v.then=null;
-        if(then)then();
-      }else v.x+=v.face*step;
-    }
-    v.x=Math.max(VILLAGE_EDGE,Math.min(portalX(),v.x));
+    stepWalker(v,dt,VILLAGE_EDGE,portalX());
     if(v.x===portalX()&&from<v.x)enterPortal();
   }
   v.walking=v.x!==from||v.entering>0;
@@ -325,6 +347,12 @@ function villageRoad(c,w,h,ground,scale,toX){
   c.imageSmoothingEnabled=smooth;
   return true;
 }
+function nameTag(c,name,x,y){
+  const f=fnt(12,700),half=Math.ceil(tw(c,name,f)/2)+7;
+  x=Math.round(x);y=Math.round(y);
+  c.fillStyle='#4a1d2ce8';c.fillRect(x-half,y,half*2,20);c.fillStyle='#ffb13d';c.fillRect(x-half,y+18,half*2,2);
+  text(c,name,x,y+9,f,'#fff1cc','center');
+}
 function drawVillage(c,A,dt){
   const v=village,stops=villageStops,w=A.w,h=UI.H;
   const scale=Math.max(.2,Math.min(w/370,(h-144)/390,1.32)),ground=Math.round(h-116-44*scale);
@@ -380,10 +408,10 @@ function drawVillage(c,A,dt){
   });
   c.save();c.globalAlpha=1-e;
   drawVillager(c,v.hero,walking?1:0,UI.t,heroX,heroY,heroSize,v.face,sunSide(heroX,w));
+  if(!e)nameTag(c,CLS[villageHero()].nick,heroX,heroY-heroSize-8);
   c.restore();
   c.fillStyle=grad(c,h-110,h,'#10112700','#101127');c.fillRect(0,h-110,w,110);
   text(c,'별빛 마을',mid,33,fnt(19,800),'#ffdf9a','center');
-  text(c,(v.index+1)+' / '+stops.length,w-18,33,fnt(13,700),'#eee2ff','right');
   stops.forEach((s,i)=>{
     c.fillStyle=i===v.index?'#ffdd80':'#ffffff55';
     c.fillRect(mid+(i-(stops.length-1)/2)*10-3,56,6,4);
@@ -395,6 +423,8 @@ function drawVillage(c,A,dt){
   text(c,near?near[1]:stop.name,mid,h-87,fnt(17,800),'#fff1cc','center');
   c.restore();
   button(c,A.x+12,10,68,44,'타이틀','ghost',showTitle,{key:'townExit',size:13});
+  const mr=hit({x:A.x+w-56,y:10,w:44,h:44,key:'townMenu',click:townMenu}),ms=regState(mr);
+  btnBg(c,A.x+w-56,10,44,44,'ghost',ms)();icoMenu(c,A.x+w-34,32+(ms.press?4:0),16);
   for(const d of [-1,1]){
     button(c,A.x+(d<0?16:w-72),h-65,56,50,d<0?'◀':'▶','ghost',null,
       {key:d<0?'townLeft':'townRight',disabled:v.entering>0||d<0&&v.x===VILLAGE_EDGE}).down=()=>nudgeVillage(d);

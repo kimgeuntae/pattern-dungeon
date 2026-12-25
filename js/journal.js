@@ -123,7 +123,7 @@ function reportModal(r,past=false){
   viewedReport={r,past};
   const lines=recordLines(r);
   openModal('<h2>'+(r.daily?'오늘의 폐광 · ':'')+(r.win?'돌파 성공':'모험의 기록')+'</h2>'+
-    '<p>'+CLS[r.cls].name+' · '+(r.daily?r.daily+' · '+r.score+'점':'시드 '+r.seed)+'</p>'+
+    '<p>'+heroName(r.cls)+' · '+(r.daily?r.daily+' · '+r.score+'점':'시드 '+r.seed)+'</p>'+
     (r.reason?'<p class="say">'+r.reason+'</p>':'')+
     '<div class="stats">'+lines.map(([k,v])=>'<span>'+k+'</span><b>'+v+'</b>').join('')+'</div>'+
     (r.unlocked?.length?'<p class="gold">새 칭호 · '+r.unlocked.join(' / ')+'</p>':'')+
@@ -160,7 +160,7 @@ function shareCard(r){
   }
   label('패턴 던전',360,96,54,PC.gold);
   atlas(c,'party',Object.keys(CLS).indexOf(r.cls),268,118,184);
-  label(CLS[r.cls].name+' · '+(r.win?'돌파 성공':'모험의 기록'),360,346,36,PC.cream);
+  label(heroName(r.cls)+' · '+(r.win?'돌파 성공':'모험의 기록'),360,346,36,PC.cream);
   label(r.daily?r.daily+'  /  '+r.score+'점':'SEED  '+r.seed,360,386,25,PC.ice);
   recordLines(r).forEach(([k,v],i)=>{label(k,68,462+i*45,27,PC.parch,'left');label(String(v),650,462+i*45,28,PC.cream,'right');});
   label('kimgeuntae.github.io/pattern-dungeon',360,882,22,PC.gold);

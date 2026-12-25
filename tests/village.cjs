@@ -54,15 +54,32 @@ const assert=require('node:assert/strict');
       await goHome(id);await p.waitForFunction(()=>modalOn);await p.evaluate(()=>closeModal());
     }
     const best=await p.evaluate(()=>localStorage.patternDungeonBestStage);
-    for(const [stage,open] of [[0,['sword']],[1,['sword','mage','bard']],[10,['sword','mage','bard','rogue','monk']],[15,['sword','mage','bard','rogue','monk','alchemist']]]){
+    // In the living room locked heroes answer but never offer to come; the others trade places.
+    const roomies=['mage','bard','rogue','monk','alchemist'];
+    for(const [stage,open] of [[0,[]],[1,['mage','bard']],[10,['mage','bard','rogue','monk']],[15,roomies]]){
       await p.evaluate(n=>localStorage.setItem('patternDungeonBestStage',n),stage);
       await goHome('home');await p.waitForFunction(()=>curScr==='sel');
-      assert.deepEqual(await p.evaluate(()=>Object.keys(CLS).filter(k=>UI.find('[data-k='+k+']')).sort()),open.sort(),'heroes at stage '+stage);
+      assert.deepEqual(await p.evaluate(()=>house.who),roomies);
+      for(const k of roomies){
+        await p.evaluate(k=>{house.x=ROOM.spots[house.who.indexOf(k)]-ROOM.beside;},k);
+        await p.waitForFunction(k=>UI.rect('cls:'+k),k);
+        assert.equal(await p.evaluate(()=>byDistance()[1]),k);
+        await tap('houseAction');await p.waitForFunction(()=>modalOn);
+        assert.equal(await p.evaluate(()=>!!UI.find('[data-a=moveIn]')),open.includes(k),k+' at stage '+stage);
+        await p.evaluate(()=>closeModal());
+      }
       await p.evaluate(()=>enterVillage());
     }
     await goHome('home');await p.waitForFunction(()=>curScr==='sel');
-    await p.evaluate(()=>UI.click('[data-k=alchemist]'));
-    await p.waitForFunction(()=>curScr==='village'&&villageHero()==='alchemist'&&village.hero.src.includes('alchemist')&&village.hero.complete);
+    // From across the room, one tap on the button walks over and starts the talk.
+    await p.evaluate(()=>{house.x=ROOM.start;});await tap('houseAction');
+    await p.waitForFunction(()=>modalOn&&Math.abs(house.x-ROOM.start)>5);await p.evaluate(()=>closeModal());
+    await p.evaluate(()=>visitHero('alchemist'));await p.waitForFunction(()=>UI.find('[data-a=moveIn]'));
+    await p.evaluate(()=>UI.click('[data-a=moveIn]'));
+    await p.waitForFunction(()=>!modalOn&&villageHero()==='alchemist');
+    assert.deepEqual(await p.evaluate(()=>[curScr,house.who]),['sel',['mage','bard','rogue','monk','sword']]);
+    await tap('backTitle');
+    await p.waitForFunction(()=>curScr==='village'&&village.hero.src.includes('alchemist')&&village.hero.complete);
     assert.equal(await p.evaluate(()=>village.x===villageStop('home').x),true,'stays at the house');
     assert.equal(await saved(),before);
     await p.evaluate(b=>{
@@ -134,6 +151,14 @@ const assert=require('node:assert/strict');
     await tap('townAction');
     await p.waitForFunction(()=>modalOn);
     await p.evaluate(()=>closeModal());
+    // The menu in the top right corner.
+    for(const [a,done] of [['townSet','settings'],['townBook','book'],['townMap','map'],['townHouse','house']]){
+      await p.waitForFunction(()=>!modalOn&&UI.rect('townMenu'));await tap('townMenu');
+      await p.waitForFunction(a=>UI.find('[data-a='+a+']'),a);await p.evaluate(a=>UI.click('[data-a='+a+']'),a);
+      assert.ok(await p.evaluate(()=>!UI.find('[data-a=townSet]')&&(modalOn||curScr==='sel')),done);
+      await p.evaluate(()=>{if(curScr==='sel')enterVillage();else closeModal();});
+    }
+    assert.equal(await p.evaluate(()=>new Set(Object.keys(CLS).map(k=>CLS[k].nick).filter(Boolean)).size),6);
     await p.waitForFunction(()=>regionAt(45,32)?.key==='townExit');
     await tap('townExit');
     await p.waitForFunction(()=>curScr==='title');
@@ -143,10 +168,18 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>curScr==='village'&&village.x<portalX());
     await p.evaluate(()=>{village.x=portalX()-90;});
     await p.keyboard.down('ArrowRight');
-    await p.waitForFunction(()=>curScr==='game'&&!!S);
+    await p.waitForFunction(()=>modalOn&&UI.find('[data-a=dungeonStay]'));
     await p.keyboard.up('ArrowRight');
+    // Saying no steps back outside; asking again and saying yes goes in.
+    assert.equal(await p.evaluate(()=>curScr),'village');
+    await p.evaluate(()=>UI.click('[data-a=dungeonStay]'));
+    assert.equal(await p.evaluate(()=>!modalOn&&!S&&village.x===portalX()-90),true);
+    await p.evaluate(()=>visitStop(villageStops.length-1));
+    await p.waitForFunction(()=>UI.find('[data-a=dungeonGo]'));await p.evaluate(()=>UI.click('[data-a=dungeonGo]'));
+    await p.waitForFunction(()=>curScr==='game'&&!!S);
     // Without a save the picked hero starts a new run.
     await p.evaluate(()=>{showTitle();clearSave();sto('patternDungeonBestStage',1);localStorage.setItem(HERO_KEY,'mage');enterVillage();village.x=portalX()-90;visitStop(villageStops.length-1);});
+    await p.waitForFunction(()=>UI.find('[data-a=dungeonGo]'));await p.evaluate(()=>UI.click('[data-a=dungeonGo]'));
     await p.waitForFunction(()=>curScr==='game'&&S?.cls==='mage');
     // Every sprite has light maps baked from its current size, and the sun side changes how it is lit.
     // A failure here means: run tools/village_light.cjs.

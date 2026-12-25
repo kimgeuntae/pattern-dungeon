@@ -9,7 +9,6 @@ function hudIcons(){
   if(HUDI.ok||typeof pixIcon!=='function')return;
   HUDI.ok=1;HUDI.boss=uiImage(pixIcon('demon',30,{a:PC.crimson,b:PC.ink,w:PC.gold}));
 }
-const SEL={scroll:0,max:0};
 let bannerOnT=-1,bannerWas=false,fadeA=0;
 
 /* ---------- frame ---------- */
@@ -31,7 +30,7 @@ function uiFrame(dt){
   }else if(curScr==='title')drawTitle(c,A);
   else if(curScr==='village')drawVillage(c,A,dt);
   else if(curScr==='prologue')drawStory(c,A);
-  else if(curScr==='sel')drawSelect(c,A);
+  else if(curScr==='sel')drawSelect(c,A,dt);
   else if(curScr==='game'&&S)drawGame(c,A);
   if(curScr==='game')drawBanner(c,A);
   drawModal();
@@ -45,64 +44,6 @@ function uiFrame(dt){
   UIBUS.dirty=false;
 }
 const clickReg=id=>()=>{ensureAudio();UIREG[id].dispatch('click',{bubbles:false});};
-
-/* ---------- hero select ---------- */
-// Filters are slow, so each darkened portrait is made once per screen density.
-const lockedCv=[];
-function lockedHero(i,size){
-  const px=Math.round(size*UI.dpr);
-  if(lockedCv[i]?.width!==px)lockedCv[i]=pixelCanvas(px,px,g=>{
-    g.filter='grayscale(1) brightness(.35)';atlas(g,'heroes',i,0,0,px);
-  });
-  return lockedCv[i];
-}
-function drawSelect(c,A){
-  const H=UI.H,top=64;
-  const ks=Object.keys(CLS),pad=16,cardH=118,gap=12,hero=villageHero();
-  const listH=ks.length*(cardH+gap)-gap+pad*2;
-  SEL.max=Math.max(0,listH-(H-top));SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll));
-  const area=hit({x:A.x,y:top,w:A.w,h:H-top,key:'selArea',wheel:d=>{SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll+d));}});
-  let lastY=0;const scrollMv=(e,x,y,p)=>{if(p.moved)SEL.scroll=Math.max(0,Math.min(SEL.max,SEL.scroll-(y-lastY)));lastY=y;};
-  area.down=(e,x,y)=>{lastY=y;};area.move=scrollMv;
-  c.save();c.beginPath();c.rect(A.x,top,A.w,H-top);c.clip();
-  bricks(c,A.x,top,A.w,H-top);
-  ks.forEach((k,i)=>{
-    const K=CLS[k],x=A.x+pad,y=top+pad+i*(cardH+gap)-SEL.scroll,w=A.w-pad*2;
-    if(y>H||y+cardH<top)return;
-    const locked=clsLocked(k);
-    const r=hit({x,y,w,h:cardH,key:'cls:'+k,clip:{x:A.x,y:top,w:A.w,h:H-top},click:()=>{if(locked){sfx.click&&sfx.click();UI.lockT={k,t:UI.t};return;}pickClass(k);}});
-    r.down=(e,xx,yy)=>{lastY=yy;};r.move=scrollMv;
-    const s=regState(r);
-    c.save();if(s.press){c.translate(x+w/2,y+cardH/2);c.scale(.98,.98);c.translate(-(x+w/2),-(y+cardH/2));}
-    fillRR(c,x,y+4,w,cardH,4,'rgba(8,4,14,.75)');plate(c,x,y,w,cardH,k===hero?'lit':'slab',k===hero?'#ffd95c':s.hover?'#ecc17a':'#a8693a');
-    const ps=cardH-20;plate(c,x+10,y+10,ps,ps,'slot');
-    c.save();c.beginPath();c.rect(x+14,y+14,ps-8,ps-8);c.clip();c.imageSmoothingEnabled=true;
-    if(locked&&art.heroes.naturalWidth)c.drawImage(lockedHero(i,ps),x+10,Math.round(y+10),ps,ps);
-    else if(!atlas(c,'heroes',i,x+10,y+10,ps)){c.imageSmoothingEnabled=false;spr(c,K.spr,x+10+ps/2-24,y+18,4,false);}
-    c.restore();
-    if(locked){
-      const shake=UI.lockT&&UI.lockT.k===k&&UI.t-UI.lockT.t<.35?Math.sin((UI.t-UI.lockT.t)*60)*3:0;
-      icoLock(c,x+10+ps/2+shake,y+10+ps/2,26,'#e9cf98');
-      c.save();c.globalAlpha=.55;}
-    const tx=x+ps+24,tw2=w-ps-34;
-    text(c,K.name,tx,y+24,fnt(18,800),TH.text);
-    text(c,K.en,tx+tw(c,K.name,fnt(18,800))+8,y+25,fnt(11,700),TH.mute);
-    let cx=tx;[['HP',K.hp,TH.green],['ATK',K.atk,TH.ember]].forEach(([l,v,col])=>{const t2=l+' '+v,f=fnt(11.5,700),w2=tw(c,t2,f)+16;plate(c,cx,y+38,w2,20,'slot');text(c,t2,cx+w2/2,y+48.5,f,col,'center');cx+=w2+6;});
-    const dl=plainLines(c,K.desc,12.5,500,TH.sub,tw2,1.4).slice(0,2);drawLines(c,dl,tx,y+62,tw2,'left');
-    const rl=plainLines(c,locked?'■ 잠김 · '+(CLS_UNLOCK[k]===1?'첫 모험을 마치면':'최고 '+CLS_UNLOCK[k]+'층 도달 시')+' 해금':'◆ '+K.res,11.5,locked?800:500,locked?TH.gold:'#e9cf98',tw2,1.35).slice(0,1);if(rl[0]){const it=rl[0].items[rl[0].items.length-1];if(it)it.t=fitText(c,it.t,fnt(11.5,500),tw2-it.x);}
-    drawLines(c,rl,tx,y+62+linesH(dl)+1,tw2,'left');
-    if(locked)c.restore();
-    c.restore();
-  });
-  c.restore();
-  /* header */
-  bricks(c,A.x,0,A.w,top);c.fillStyle='#a8693a';c.fillRect(A.x,top-4,A.w,4);c.fillStyle='#ecc17a';c.fillRect(A.x,top-4,A.w,2);
-  const br=hit({x:A.x+8,y:12,w:44,h:44,key:'backTitle',click:clickReg('backTitle')});
-  const bs=regState(br);btnBg(c,A.x+10,12,40,40,'ghost',bs)();icoBack(c,A.x+30,32+(bs.press?4:0),14);
-  text(c,'영웅의 집',A.x+A.w/2,28,fnt(19,800),TH.text,'center');
-  text(c,'전투에 나갈 영웅을 고르세요',A.x+A.w/2,48,fnt(12,500),TH.sub,'center');
-}
-function pickClass(k){if(clsLocked(k))return;ensureAudio();sfx.ok();if(hasLS)localStorage.setItem(HERO_KEY,k);enterVillage();}
 
 /* ---------- battle screen ---------- */
 const GL={};
@@ -182,7 +123,7 @@ function battleHP(c,L){
   c.fillStyle=grad(c,y0-16,L.by+L.bh,'rgba(10,12,28,0)','rgba(10,12,28,.9)');c.fillRect(L.bx,y0-16,L.bw,L.bh-(y0-16-L.by));
   const w=(L.bw-56)/2,h=10,yy=L.by+L.bh-23;
   const crit=S.hp<=S.maxHp*.1&&Math.floor(UI.t*5)%2,low=S.hp<=S.maxHp*.3;
-  hpCapsule(c,L.bx+20,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,CLS[S.cls].name,S.shield>0?'보호막 '+S.shield:'');
+  hpCapsule(c,L.bx+20,yy,w,h,S.hp,S.ghost,S.maxHp,crit?'#e0414e':low?TH.ember:TH.green,heroName(S.cls),S.shield>0?'보호막 '+S.shield:'');
   if(M)hpCapsule(c,L.bx+L.bw-20-w,yy,w,h,M.hp,M.ghost,M.maxHp,'#e2485a',(M.kr||M.name),'',true);
 }
 function chip(c,x,y,h,parts){
