@@ -1,19 +1,19 @@
 // World positions are independent of the viewport and of the active run.
 const villageStops=[
-  ['gate','마을 성문',290,'세계 지도',()=>worldMap()],
+  ['gate','마을 성문',270,'세계 지도',()=>worldMap()],
   // Homes sit left of the start, so the walk to the portal stays short. Widths keep their pixels as large as the other buildings'.
-  ['home_loen','로엔의 망루',129,'집 구경',()=>residentHome('경비병 로엔의 망루','꼭대기 등불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
-  ['home_ethan','에단의 서재',280,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 문 앞에는 읽다 만 책이 쌓여 있습니다.')],
-  ['home_lia','리아의 기록실',212,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
-  ['home_sword','검사의 집',280,'영웅 교체',()=>heroHome('sword')],
-  ['home_mage','마법사의 탑',164,'영웅 교체',()=>heroHome('mage')],
+  ['home_loen','로엔의 망루',166,'집 구경',()=>residentHome('경비병 로엔의 망루','창문의 불은 밤새 켜 둡니다. 창대는 언제든 집을 수 있게 문 옆에 세워 두었습니다.')],
+  ['home_ethan','에단의 서재',242,'집 구경',()=>residentHome('장로 에단의 서재','망원경은 오늘도 별빛 우물 위의 하늘을 향해 있습니다. 책상 위에는 읽다 만 책이 쌓여 있습니다.')],
+  ['home_lia','리아의 기록실',185,'집 구경',()=>residentHome('리아의 기록실','처마에 등불 일곱 개가 걸려 있습니다. 마지막 하나는 아직 꺼져 있습니다.')],
+  ['home_sword','검사의 집',260,'영웅 교체',()=>heroHome('sword')],
+  ['home_mage','마법사의 탑',159,'영웅 교체',()=>heroHome('mage')],
   ['home_bard','바드의 집',292,'영웅 교체',()=>heroHome('bard')],
   ['home_rogue','도적의 은신처',207,'영웅 교체',()=>heroHome('rogue')],
   ['home_monk','수도승의 도장',303,'영웅 교체',()=>heroHome('monk')],
   ['home_alchemist','연금술사의 공방',280,'영웅 교체',()=>heroHome('alchemist')],
-  ['inn','달빛 여관',270,'모험 기록',()=>codex()],
-  ['shop','잡화점',260,'칭호와 외형',()=>ACT.bookSkins()],
-  ['forge','대장간',282,'진화 조합',()=>ACT.bookRecipes()],
+  ['inn','달빛 여관',281,'모험 기록',()=>codex()],
+  ['shop','잡화점',218,'칭호와 외형',()=>ACT.bookSkins()],
+  ['forge','대장간',283,'진화 조합',()=>ACT.bookRecipes()],
   ['board','의뢰 게시판',125,'오늘의 임무',()=>missionsModal()],
   ['guild','모험가 길드',268,'데일리 도전',()=>dailyMenu()],
   ['well','별빛 우물',133,'별 보상',()=>worldMap()],
@@ -113,7 +113,7 @@ function enterVillage(){
     edge+=stop.w+24;
     if(!stop.img){
       stop.img=new Image();
-      stop.img.src='assets/village/'+stop.id+'.webp?v=6.32';
+      stop.img.src='assets/village/'+stop.id+'.webp?v=6.36';
     }
   }
   village.hero.src=villageHeroSrc(villageHero());

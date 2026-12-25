@@ -1,7 +1,7 @@
 // Sunset light for the village. tools/village_light.cjs bakes, for every sprite, eight masks that follow
 // from its relief and material; here they are mixed by where the sun stands on screen. No pixels are read
 // back, so this also works from file:// where canvases are tainted.
-const LIGHT_V='?v=6.34',LP={right:0,left:1,darkRight:2,darkLeft:3,sky:4,ao:5,gloss:6,glow:7},LIGHT_PANELS=8;
+const LIGHT_V='?v=6.36',LP={right:0,left:1,darkRight:2,darkLeft:3,sky:4,ao:5,gloss:6,glow:7},LIGHT_PANELS=8;
 const SUN={x:0,y:0},SHADOW_LEN=.24,lights=new WeakMap();
 function lightOf(img){
   let l=lights.get(img);
